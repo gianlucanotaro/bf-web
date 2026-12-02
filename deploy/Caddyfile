@@ -1,0 +1,20 @@
+{
+	auto_https off
+}
+
+https://{$API_HOST}:443 {
+	tls /etc/caddy/tls/leaf.pem /etc/caddy/tls/leaf.key {
+		protocols tls1.2 tls1.3
+	}
+	reverse_proxy game:9960
+}
+
+http://{$API_HOST}:80 {
+	@downloads path /content/* /mst/* //content/* //mst/*
+	handle @downloads {
+		reverse_proxy game:9960
+	}
+	handle {
+		respond 404
+	}
+}

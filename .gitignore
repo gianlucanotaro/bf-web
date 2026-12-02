@@ -22,3 +22,5 @@ work/extracted-full/
 *.key
 *.keystore
 work/reviews/*.log
+deploy/tls/
+deploy/.ship.*

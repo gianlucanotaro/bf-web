@@ -1,0 +1,46 @@
+name: bf
+
+services:
+  game:
+    image: bf-server:prod
+    pull_policy: never
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - bf-data:/data
+      - ./config.json:/app/config.json:ro
+      - /opt/bf/balance:/app/balance:ro
+      - type: bind
+        source: /opt/bf/assets
+        target: /app/game_content
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9960"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    depends_on:
+      - game
+    environment:
+      API_HOST: "${API_HOST:?set API_HOST in .env}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tls:/etc/caddy/tls:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  bf-data:
+  caddy-data:
+  caddy-config:
