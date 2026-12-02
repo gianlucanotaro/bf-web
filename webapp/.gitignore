@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# generated from APK-derived keys / game data: never commit
+src/net/keys.generated.ts
+public/data/
