@@ -5,14 +5,21 @@ import { decodeAll, type Row } from './schema.ts';
 interface TableFile { table: string; file_key: string; version: number; rows: Row[] }
 export interface IndexEntry { file: string; version: number; rows: number }
 
-const BASE = `${import.meta.env.BASE_URL}data/`;
+const BASE = `${import.meta.env?.BASE_URL ?? '/'}data/`;
 const cache = new Map<string, Promise<unknown[]>>();
 let indexPromise: Promise<Record<string, IndexEntry>> | undefined;
 
-async function getJson<T>(url: string): Promise<T> {
+type JsonSource = (url: string) => Promise<unknown>;
+let source: JsonSource = async (url) => {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return (await r.json()) as T;
+  return r.json();
+};
+/** Tests (Node) can read the built files from disk instead of fetching. */
+export function setTableSource(fn: JsonSource) { source = fn; cache.clear(); indexPromise = undefined; }
+
+async function getJson<T>(url: string): Promise<T> {
+  return (await source(url)) as T;
 }
 
 export function tableIndex(): Promise<Record<string, IndexEntry>> {

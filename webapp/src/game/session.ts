@@ -63,6 +63,7 @@ class Session {
   }
 
   get team(): TeamInfo | undefined { return this.user?.teamInfo?.[0]; }
+  get userId(): string { return this.user?.loginInfo?.[0]?.user_id ?? ''; }
   get name(): string { return this.user?.loginInfo?.[0]?.handle_name ?? ''; }
   get units(): UserUnit[] { return this.user?.unitInfo ?? []; }
 }
