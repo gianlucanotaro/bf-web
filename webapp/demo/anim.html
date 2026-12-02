@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BF unit animation demo</title>
+    <style>
+      body { margin: 0; background: #111; color: #ddd; font: 14px system-ui, sans-serif; }
+      header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; background: #1d1d1d; }
+      input { width: 7em; }
+      button.active { outline: 2px solid #e0b040; }
+      canvas { display: block; margin: 8px auto; background: #2a3340; image-rendering: pixelated; max-width: 100%; }
+      #info { padding: 0 8px; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <label>Unit id <input id="unit" inputmode="numeric" /></label>
+      <button id="load">Load</button>
+      <button data-anim="idle">idle</button>
+      <button data-anim="move">move</button>
+      <button data-anim="atk">atk</button>
+      <label><input id="cycle" type="checkbox" checked /> cycle</label>
+      <label><input id="mirror" type="checkbox" /> mirror</label>
+      <label>scale <select id="scale"><option>1</option><option selected>2</option><option>3</option></select></label>
+      <label><input id="bounds" type="checkbox" /> bounds</label>
+    </header>
+    <canvas id="c" width="480" height="320"></canvas>
+    <div id="info"></div>
+    <script type="module" src="./anim.ts"></script>
+  </body>
+</html>

@@ -13,10 +13,19 @@ export function schema(name: string): Schema {
   return s;
 }
 
+// Nested schema references: "Type", "[Type]", "[Type]::size(1)".
+const NESTED = /^(\[)?(\w+)\]?(?:::size\(\d+\))?$/;
+
 function convert(value: unknown, type: string): unknown {
   if (NUMERIC.test(type) && typeof value === 'string' && value !== '') {
     const n = Number(value);
     return Number.isNaN(n) ? value : n;
+  }
+  const m = NESTED.exec(type);
+  if (m && SCHEMAS[m[2]!] && value && typeof value === 'object') {
+    const name = m[2]!;
+    if (Array.isArray(value)) return value.map((v) => (v && typeof v === 'object' ? decode(v as Row, name) : v));
+    return decode(value as Row, name);
   }
   return value;
 }
