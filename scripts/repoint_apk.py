@@ -28,6 +28,7 @@ Usage:
 import argparse
 import hashlib
 import importlib.util
+import os
 import re
 import subprocess
 import sys
@@ -42,8 +43,13 @@ DEFAULT_PATCHER = HERE.parent / 'work/server-src/bf-private-server/tools/patch_a
 KNOWN_INPUTS = {
     '2eab8e305f720ef7e3262d96c179fc02b7718e7d0a1c09b20c0f2c5a05b5b314': 'BF Revive V25 (https mode, BF Revive Root CA)',
 }
-SIG_FILE = re.compile(r'^META-INF/[^/]+\.(SF|RSA|EC|DSA)$|^META-INF/MANIFEST\.MF$')
-HOST_RE = re.compile(r'^[A-Za-z0-9.-]+(:\d{1,5})?$')
+SIG_FILE = re.compile(r'^META-INF/(?:[^/]+\.(?:SF|RSA|EC|DSA)|SIG-[^/]*|MANIFEST\.MF)$', re.IGNORECASE)
+HOST_RE = re.compile(r'[A-Za-z0-9.-]+(?::(\d{1,5}))?')
+
+
+def valid_host(host: str) -> bool:
+    m = HOST_RE.fullmatch(host)
+    return bool(m) and (m.group(1) is None or 1 <= int(m.group(1)) <= 65535)
 
 
 def load_patcher(path: Path):
@@ -60,13 +66,13 @@ def slot_host(data: bytes, offset: int, size: int, what: str) -> bytes:
     """Current NUL-padded host in a slot; refuses anything that is not ASCII host[:port] + zeros."""
     slot = data[offset:offset + size]
     host = slot.split(b'\0', 1)[0]
-    if not host or slot[len(host):] != bytes(size - len(host)) or not HOST_RE.match(host.decode('latin1')):
+    if not host or len(host) >= size or slot[len(host):] != bytes(size - len(host)) or not valid_host(host.decode('latin1')):
         raise SystemExit(f'{what} slot at {offset:#x} does not hold a NUL-padded host: {slot!r}')
     return host
 
 
 def host_slot_patch(data: bytes, offset: int, size: int, host: str, flag: str, what: str):
-    if not HOST_RE.match(host) or '://' in host:
+    if not valid_host(host):
         raise SystemExit(f'{flag} must be host[:port] (no scheme/path), got {host!r}')
     enc = host.encode('ascii')
     if len(enc) >= size:
@@ -136,17 +142,23 @@ def apply(data: bytes, patches: list) -> bytes:
 
 def rebuild_zip(src: Path, dst: Path, lib_name: str, lib: bytes) -> list:
     dropped = []
-    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, 'w') as zout:
-        for info in zin.infolist():
-            name = info.filename
-            if SIG_FILE.match(name):
-                dropped.append(name)
-                continue
-            data = lib if name == lib_name else zin.read(name)
-            new_info = zipfile.ZipInfo(name, date_time=info.date_time)
-            new_info.compress_type = info.compress_type
-            new_info.external_attr = info.external_attr
-            zout.writestr(new_info, data)
+    tmp = dst.with_name(dst.name + '.tmp')
+    with zipfile.ZipFile(src) as zin:
+        names = [i.filename for i in zin.infolist()]
+        if len(names) != len(set(names)):
+            raise SystemExit('input APK has duplicate zip entry names; refusing')
+        with zipfile.ZipFile(tmp, 'w') as zout:
+            for info in zin.infolist():
+                name = info.filename
+                if SIG_FILE.match(name):
+                    dropped.append(name)
+                    continue
+                data = lib if name == lib_name else zin.read(info)
+                new_info = zipfile.ZipInfo(name, date_time=info.date_time)
+                new_info.compress_type = info.compress_type
+                new_info.external_attr = info.external_attr
+                zout.writestr(new_info, data)
+    os.replace(tmp, dst)  # only a complete archive ever appears at --out
     return dropped
 
 
@@ -161,7 +173,7 @@ def main() -> int:
     mode.add_argument('--root-ca', type=Path, help='root CA PEM to pin (keeps https)')
     ap.add_argument('--patcher', type=Path, default=DEFAULT_PATCHER, help='path to bf-private-server tools/patch_apk.py')
     args = ap.parse_args()
-    if args.apk.resolve() == args.out.resolve():
+    if args.apk.resolve() == args.out.resolve() or (args.out.exists() and args.out.samefile(args.apk)):
         raise SystemExit('--out must differ from --apk (the input is never modified)')
 
     P = load_patcher(args.patcher)
@@ -176,7 +188,8 @@ def main() -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     dropped = rebuild_zip(args.apk, args.out, P.LIB, patched)
     print(f'Wrote {args.out} (UNSIGNED; removed {", ".join(dropped) or "no v1 signature files"})')
-    print('Next: zipalign -f -p 4 OUT aligned.apk && apksigner sign --ks KEYSTORE --out signed.apk aligned.apk')
+    # -P 16: 16 KiB alignment for uncompressed .so entries (Android 15+ page-size rules); -p alone gives 4 KiB.
+    print('Next: zipalign -f -P 16 4 OUT aligned.apk && zipalign -c -P 16 4 aligned.apk && apksigner sign --ks KEYSTORE --out signed.apk aligned.apk')
     return 0
 
 
