@@ -21,3 +21,4 @@ work/extracted-full/
 *.pem
 *.key
 *.keystore
+work/reviews/*.log
