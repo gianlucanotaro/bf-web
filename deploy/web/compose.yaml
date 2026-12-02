@@ -1,0 +1,59 @@
+name: bf-web
+
+services:
+  game:
+    image: bf-server:prod
+    pull_policy: never
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - bf-data:/data
+      - ./config.json:/app/config.json:ro
+      - /opt/bf/balance:/app/balance:ro
+      - type: bind
+        source: /opt/bf/assets
+        target: /app/game_content
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9960"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    depends_on:
+      - game
+    environment:
+      WEB_HOST: "${WEB_HOST:?set WEB_HOST in .env}"
+      BASIC_AUTH_USER: "${BASIC_AUTH_USER:-player}"
+      BASIC_AUTH_HASH: "${BASIC_AUTH_HASH:?set BASIC_AUTH_HASH in .env (caddy hash-password); the site is private by default}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - type: bind
+        source: ./dist
+        target: /srv/webapp
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./webdata
+        target: /srv/webdata
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  bf-data:
+  caddy-data:
+  caddy-config:

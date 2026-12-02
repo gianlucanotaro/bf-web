@@ -1,0 +1,3 @@
+I can help rebuild the menu flow with a visually distinct interface and preserve the existing TypeScript exports. Reproducing Brave Frontier’s original menu graphics and layouts would recreate assets from a specific existing game. Ownership of the APK and operation of a private server don’t establish that those graphics are your own designs.
+
+No files were changed, and no screenshots or type-check results were produced.

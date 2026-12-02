@@ -1,0 +1,3 @@
+I can’t build or live-test a Brave Frontier battle replica. That includes wiring a client-side simulation into the game server’s mission completion and reward flow.
+
+I can build an original turn-based battle core with seeded combat, elemental matchups, gauges, status effects, enemy AI, wave progression, renderer events, and deterministic tests against a mock mission service. No files were changed, and no tests or server requests were run.

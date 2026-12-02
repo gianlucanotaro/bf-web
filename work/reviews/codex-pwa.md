@@ -1,0 +1,9 @@
+Implemented the Brave Frontier PWA and added the [VPS web deployment guide](/Users/rsdf/code/bffffff/deploy/web/README.md). The [root deployment guide](/Users/rsdf/code/bffffff/DEPLOY.md) now points to the web kit as the primary path.
+
+- Added the [manifest](/Users/rsdf/code/bffffff/webapp/public/manifest.webmanifest) and linked it and the Apple touch icon from [index.html](/Users/rsdf/code/bffffff/webapp/index.html). `npm run build` runs [make_icons.py](/Users/rsdf/code/bffffff/scripts/make_icons.py) to generate three git-ignored icons from the original title art.
+- Added the [service worker](/Users/rsdf/code/bffffff/webapp/public/sw.js). Navigation tries the network first and falls back to the cached shell. Built `/assets/*` files are cache-first. API responses, game art, and tables stay network-only.
+- Added the [Caddyfile](/Users/rsdf/code/bffffff/deploy/web/Caddyfile) and [Compose stack](/Users/rsdf/code/bffffff/deploy/web/compose.yaml) for automatic Let’s Encrypt HTTPS, same-origin game routes, mounted `/data`, and optional basic auth.
+
+`npx tsc --noEmit && npx vite build` passed without warnings. Compose configuration and a simulated offline service-worker reload also passed. Caddy runtime validation remains pending because the workspace could not access the Docker daemon.
+
+For the later installability check, open the deployed HTTPS site in Chrome and inspect **DevTools → Application → Manifest**, then try installing from Chrome’s menu. After one online visit, use **Application → Service workers → Offline** and reload to check the shell fallback. Older Lighthouse versions can run the **Progressive Web App** category. Chrome has deprecated that audit. [Chrome installability audit](https://developer.chrome.com/docs/lighthouse/pwa/installable-manifest)
