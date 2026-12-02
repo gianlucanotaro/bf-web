@@ -1,0 +1,19 @@
+# Untrusted / copyrighted / large material: never commit
+*.apk
+*.zip
+work/apk-copy.apk
+work/extracted/
+work/downloads/
+work/mst-enc/
+work/mst-dec/
+work/server-src/
+work/assets/
+work/*.log
+# Recovered client keys (secrets from the APK)
+work/mst-keys.json
+# Local tooling
+.venv/
+__pycache__/
+.DS_Store
+signing/
+build/
