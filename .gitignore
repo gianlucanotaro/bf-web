@@ -24,3 +24,4 @@ work/extracted-full/
 work/reviews/*.log
 deploy/tls/
 deploy/.ship.*
+work/shots/

@@ -17,7 +17,7 @@ export function mountStage(root: HTMLElement): HTMLElement {
 
 /** Create an absolutely positioned element in logical (320×568) coordinates. */
 export function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K, style: Partial<CSSStyleDeclaration> & { x?: number; y?: number; w?: number; h?: number } = {},
+  tag: K, style: Omit<Partial<CSSStyleDeclaration>, 'x' | 'y'> & { x?: number; y?: number; w?: number; h?: number } = {},
   parent?: HTMLElement,
 ): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
