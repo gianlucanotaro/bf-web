@@ -7,6 +7,7 @@ import { go, type Screen } from '../ui/router.ts';
 import { session } from '../game/session.ts';
 import { placeholderScreen } from './placeholder.ts';
 import { unitListScreen } from './units.ts';
+import { questScreen } from './quest.ts';
 
 export function header(root: HTMLElement) {
   const t = session.team;
@@ -50,7 +51,7 @@ export async function footer(root: HTMLElement) {
 }
 
 const WINDOWS = [
-  { img: 'home/new_home_win_quest.png', label: 'Quest', go: () => placeholderScreen('Quest') },
+  { img: 'home/new_home_win_quest.png', label: 'Quest', go: () => questScreen() },
   { img: 'home/home_win_arena.png', label: 'Arena', go: () => placeholderScreen('Arena') },
   { img: 'home/home_win_summoner.png', label: 'Summoner', go: () => placeholderScreen('Summoner') },
   { img: 'home/home_win_randall.png', label: 'Randall', go: () => placeholderScreen('Randall') },
