@@ -15,7 +15,7 @@ import { UnitPanel, emptyPanel } from '../../battle/view/panel.ts';
 import { Hud } from '../../battle/view/hud.ts';
 import { loadBattleLayout, PARTY_POS, OFFSET_Y } from '../../battle/view/layout.ts';
 import { openResult } from '../routes.ts';
-import { battleAssets, battleBackground } from './assets.ts';
+import { battleAssets, battleBackground, preloadBattleAssets } from './assets.ts';
 import { BattleClock } from '../../battle/view/clock.ts';
 
 export const battleScene = (
@@ -47,7 +47,11 @@ export const battleScene = (
         if (!submitted) void abandon().catch(error => console.error('Quest reconciliation failed', error));
       });
       signal.throwIfAborted();
-      const battle = new Battle(party, buildWaves(attempt.waves));
+      const waves = buildWaves(attempt.waves);
+      const { lease, animations } = await preloadBattleAssets(party, waves, signal);
+      onDispose(() => lease.release());
+      signal.throwIfAborted();
+      const battle = new Battle(party, waves);
       const f = new Field(root, clock);
       // Display state lags the engine so numbers and gauges change when the animation shows it.
       const shown = new Map<string, { hp: number; bc: number }>();
@@ -93,7 +97,7 @@ export const battleScene = (
       };
       party.forEach((p, i) => {
         const [x, y] = PARTY_POS[i] ?? PARTY_POS[0]!;
-        f.addActor(p, x, y + OFFSET_Y, 1);
+        f.addActor(p, x, y + OFFSET_Y, 1, animations.get(String(p.unitId)));
         panels.set(p.key, new UnitPanel(root, p, i, L, clock, (k) => command(k, 'attack'), (k) => command(k, 'burst')));
       });
       for (let i = party.length; i < 6; i++) emptyPanel(root, i, L);
@@ -101,7 +105,7 @@ export const battleScene = (
         f.removeEnemies();
         for (const e of enemies) {
           show(e);
-          f.addActor(e, (e.pos?.x ?? 240) / 2, (e.pos?.y ?? 300) / 2 + OFFSET_Y, -1);
+          f.addActor(e, (e.pos?.x ?? 240) / 2, (e.pos?.y ?? 300) / 2 + OFFSET_Y, -1, animations.get(String(e.unitId)));
         }
         f.targetKey = undefined;
       };

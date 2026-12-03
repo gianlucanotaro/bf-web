@@ -1,6 +1,6 @@
 // work/re/MENU_UI_SPEC.md#new-player-screenscreatets
 import { STARTERS } from '../../game/session.ts';
-import { imageAsset, textAsset } from '../../ui/chromeAssets.ts';
+import { imageAsset, layoutAsset } from '../../ui/chromeAssets.ts';
 
 export const createLayout = 'layout_user_create';
 export const createBackground = 'common/base.jpg';
@@ -11,7 +11,7 @@ export const createLabel = 'common/button/sub_m_btn_decide_label';
 export const starterArt = (id: number) => `unit/img/unit_ills_full_${id}.png`;
 
 export const createAssets = [
-  textAsset(`_dlcbundle/${createLayout}.csv`),
+  layoutAsset(createLayout),
   imageAsset(createBackground),
   imageAsset(cardBackground),
   imageAsset(nameFrame),

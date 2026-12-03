@@ -1,5 +1,5 @@
 // Layout, button states, and menu window order from work/re/MENU_UI_SPEC.md#home-screenshomets.
-import { chromeAssets, imageAsset, textAsset } from '../../ui/chromeAssets.ts';
+import { chromeAssets, imageAsset, layoutAsset } from '../../ui/chromeAssets.ts';
 
 export const homeLayout = 'layout_home2';
 export const homeBackground = '/apk/base.jpg';
@@ -26,7 +26,7 @@ export const homeWindows = [
 // Owned unit art depends on the live roster and loads when a slot is drawn.
 export const homeAssets = [
   ...chromeAssets,
-  textAsset(`_dlcbundle/${homeLayout}.csv`),
+  layoutAsset(homeLayout),
   ...[homeBackground, slotBackground, partyFrame, pageMark].map(imageAsset),
   ...homeWindows.map(({ art }) => imageAsset(art)),
   ...homeButtons.flatMap(({ art }) => buttonStates.map(suffix => imageAsset(art + suffix))),

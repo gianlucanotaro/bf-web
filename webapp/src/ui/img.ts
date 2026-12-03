@@ -1,3 +1,4 @@
+import { loadImage } from '../gfx/assets.ts';
 // Original-art helpers: images at half size (art is 2x), sub-rectangles of sheets,
 // two-state buttons (…1.png / …2.png pressed), 9-slice windows (content/wide_use/).
 import { el } from './stage.ts';
@@ -22,21 +23,13 @@ export function img(parent: HTMLElement, path: string, b: Box): HTMLImageElement
   return i;
 }
 
-const sizes = new Map<string, Promise<[number, number]>>();
-function naturalSize(url: string): Promise<[number, number]> {
-  let p = sizes.get(url);
-  if (!p) {
-    p = new Promise((res) => { const i = new Image(); i.onload = () => res([i.naturalWidth, i.naturalHeight]); i.onerror = () => res([0, 0]); i.src = url; });
-    sizes.set(url, p);
-  }
-  return p;
-}
-
 /** A sub-rectangle (sheet pixels) of an image, drawn at half size at x,y (optionally stretched to w). */
 export function sprite(parent: HTMLElement, path: string, src: { x: number; y: number; w: number; h: number }, b: Box): HTMLElement {
   const url = artUrl(path);
   const d = el('div', { x: b.x, y: b.y, w: b.w ?? src.w / 2, h: b.h ?? src.h / 2, backgroundImage: `url("${url}")`, backgroundRepeat: 'no-repeat' }, parent);
-  naturalSize(url).then(([nw, nh]) => {
+  void loadImage(url).then(image => {
+    if (!image) return;
+    const { naturalWidth: nw, naturalHeight: nh } = image;
     const sx = (b.w ?? src.w / 2) / src.w;
     const sy = (b.h ?? src.h / 2) / src.h;
     d.style.backgroundSize = `${nw * sx}px ${nh * sy}px`;

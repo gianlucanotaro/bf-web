@@ -1,11 +1,11 @@
 // Cocos2d / TexturePacker "format 2" plist atlases (content/<screen>/<name>.plist + .png).
 // Each frame is cut out once into an object URL, so screens can use plain <img>/CSS.
-import { contentUrl } from './paths.ts';
+import { assets, contentUrl } from '../gfx/assets.ts';
 
 interface Frame { x: number; y: number; w: number; h: number; rotated: boolean; srcW: number; srcH: number; ox: number; oy: number }
-export interface Atlas { frames: Map<string, Frame>; image: HTMLImageElement; urls: Map<string, Promise<string>> }
+export interface Atlas { frames: Map<string, Frame>; image: HTMLImageElement }
 
-const atlases = new Map<string, Promise<Atlas>>();
+const framesByPath = new Map<string, Map<string, Promise<string>>>();
 const nums = (s: string) => (s.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
 
 function parsePlist(xml: string): Map<string, Frame> {
@@ -34,40 +34,22 @@ function parsePlist(xml: string): Map<string, Frame> {
   return frames;
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`image ${url}`));
-    img.src = url;
-  });
-}
-
-/** Load content/<path>.plist + .png (path without extension, e.g. 'footer/footer_btn'). */
-export function loadAtlas(path: string): Promise<Atlas> {
-  let p = atlases.get(path);
-  if (!p) {
-    p = (async () => {
-      const [xml, image] = await Promise.all([
-        fetch(contentUrl(`${path}.plist`)).then((r) => {
-          if (!r.ok) throw new Error(`atlas ${path}: HTTP ${r.status}`);
-          return r.text();
-        }),
-        loadImage(contentUrl(`${path}.png`)),
-      ]);
-      return { frames: parsePlist(xml), image, urls: new Map() };
-    })();
-    atlases.set(path, p);
-  }
-  return p;
+async function loadAtlas(path: string): Promise<Atlas> {
+  const [xml, image] = await Promise.all([
+    assets.text(contentUrl(`${path}.plist`)),
+    assets.image(contentUrl(`${path}.png`)),
+  ]);
+  return { frames: parsePlist(xml), image };
 }
 
 /** Object URL of one frame at its original (untrimmed) size. */
 export async function frameUrl(path: string, frame: string): Promise<string> {
-  const atlas = await loadAtlas(path);
-  let u = atlas.urls.get(frame);
+  let urls = framesByPath.get(path);
+  if (!urls) framesByPath.set(path, urls = new Map());
+  let u = urls.get(frame);
   if (!u) {
     u = (async () => {
+      const atlas = await loadAtlas(path);
       const f = atlas.frames.get(frame);
       if (!f) throw new Error(`atlas ${path} has no frame ${frame}`);
       const c = document.createElement('canvas');
@@ -87,7 +69,9 @@ export async function frameUrl(path: string, frame: string): Promise<string> {
       const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
       return URL.createObjectURL(blob);
     })();
-    atlas.urls.set(frame, u);
+    urls.set(frame, u);
+    const pending = urls;
+    void u.catch(() => pending.delete(frame));
   }
   return u;
 }

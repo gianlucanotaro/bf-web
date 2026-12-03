@@ -1,3 +1,4 @@
+import { assets } from '../gfx/assets.ts';
 import { el } from './stage.ts';
 import type { AssetLoader, Router, Scene } from './scene.ts';
 
@@ -232,6 +233,7 @@ export function initRouter(root: HTMLElement): Router {
       },
       clearOverlay,
     },
+    assets,
     history: browserBack(window),
     transition() {},
   });

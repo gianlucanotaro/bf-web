@@ -1,6 +1,6 @@
 // Runtime layout and art from work/re/MENU_UI_SPEC.md#quest-dungeon-select-screensquestts-questscreen
 // and #quest-mission-select-screensquestts-missionlistscreen.
-import { chromeAssets, imageAsset, textAsset } from '../../ui/chromeAssets.ts';
+import { chromeAssets, imageAsset, layoutAsset, subHeaderAssets } from '../../ui/chromeAssets.ts';
 
 export const dungeonLayout = 'layout_dungeon_select';
 export const missionLayout = 'layout_mission_select2';
@@ -16,20 +16,20 @@ export const homeLabel = 'common/button/home_btn_label';
 
 const questChrome = [
   ...chromeAssets,
-  ...['header_title_base.png', 'header_back_btn1.png', 'header_back_btn2.png'].map(path => imageAsset('/apk/' + path)),
+  ...subHeaderAssets,
   imageAsset(clearMark),
 ];
 
 // The area background comes from AreaMst and loads at runtime.
 export const dungeonAssets = [
   ...questChrome,
-  textAsset(`_dlcbundle/${dungeonLayout}.csv`),
+  layoutAsset(dungeonLayout),
   ...[areaFrame, dungeonFrame, dungeonLight].map(imageAsset),
 ];
 
 export const missionAssets = [
   ...questChrome,
-  textAsset(`_dlcbundle/${missionLayout}.csv`),
+  layoutAsset(missionLayout),
   ...[missionBackground, missionFrame, missionLight].map(imageAsset),
   ...[homePlate, homeLabel].flatMap(base => [imageAsset(base + '1.png'), imageAsset(base + '2.png')]),
 ];

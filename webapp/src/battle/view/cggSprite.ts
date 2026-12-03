@@ -6,35 +6,40 @@ import { bundleUrls, loadImage, loadText } from './assets.ts';
 
 export interface CggAnim { frames: CggFrame[]; steps: CgsStep[]; sheet: HTMLImageElement; durationMs: number }
 
-const cache = new Map<string, Promise<CggAnim>>();
-
-async function firstImage(urls: string[]): Promise<HTMLImageElement> {
+async function firstImage(urls: readonly string[]): Promise<HTMLImageElement> {
   for (const u of urls) {
     try { return await loadImage(u); } catch { /* next */ }
   }
   throw new Error(`image ${urls[0]}`);
 }
 
-/**
- * Load <base>.png + <base>_cgg.csv + <base>_cgs.csv from content/_dlcbundle/ (or the APK built-ins),
- * or from explicit URLs.
- */
-export function loadCggAnim(base: string, _dir = '_dlcbundle', urls?: { png: string; cgg: string; cgs: string }): Promise<CggAnim> {
-  let p = cache.get(base);
-  if (!p) {
-    p = (async () => {
-      const [sheet, cgg, cgs] = await Promise.all([
-        firstImage(urls ? [urls.png] : bundleUrls(`${base}.png`)),
-        loadText(urls ? [urls.cgg] : bundleUrls(`${base}_cgg.csv`)),
-        loadText(urls ? [urls.cgs] : bundleUrls(`${base}_cgs.csv`)),
-      ]);
-      const frames = parseCgg(cgg);
-      const steps = parseCgs(cgs).filter((s) => s.frameIndex < frames.length);
-      return { frames, steps, sheet, durationMs: steps.reduce((t, s) => t + s.delay, 0) * TICK_MS };
-    })();
-    cache.set(base, p);
+type CggSequence = Omit<CggAnim, 'sheet'>;
+const sequences = new Map<string, Promise<CggSequence>>();
+
+async function loadSequence(cggUrls: readonly string[], cgsUrls: readonly string[]): Promise<CggSequence> {
+  const [cgg, cgs] = await Promise.all([loadText(cggUrls), loadText(cgsUrls)]);
+  const frames = parseCgg(cgg);
+  const steps = parseCgs(cgs).filter((s) => s.frameIndex < frames.length);
+  return { frames, steps, durationMs: steps.reduce((t, s) => t + s.delay, 0) * TICK_MS };
+}
+
+/** Load a bundle animation or an effect with explicit URLs. */
+export async function loadCggAnim(base: string, urls?: { png: string; cgg: string; cgs: string }): Promise<CggAnim> {
+  const key = urls?.cgg ?? base;
+  let sequence = sequences.get(key);
+  if (!sequence) {
+    sequence = loadSequence(
+      urls ? [urls.cgg] : bundleUrls(`${base}_cgg.csv`),
+      urls ? [urls.cgs] : bundleUrls(`${base}_cgs.csv`),
+    );
+    sequences.set(key, sequence);
+    void sequence.catch(() => sequences.delete(key));
   }
-  return p;
+  const [sheet, parsed] = await Promise.all([
+    firstImage(urls ? [urls.png] : bundleUrls(`${base}.png`)),
+    sequence,
+  ]);
+  return { ...parsed, sheet };
 }
 
 /** Draw the animation at time t (ms since start). Returns false once a non-looping run is over. */

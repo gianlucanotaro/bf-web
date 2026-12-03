@@ -1,6 +1,9 @@
 // Bump the version when changing the cache format or retiring old bundles.
 const CACHE_PREFIX = 'bf-app-shell-';
 const CACHE_NAME = CACHE_PREFIX + 'v1';
+const ART_CACHE_PREFIX = 'bf-content-art-';
+// Set to null to disable art caching and retire all art caches on activation.
+const ART_CACHE = ART_CACHE_PREFIX + 'v1';
 const SHELL = '/index.html';
 const INSTALL_FILES = [
   '/manifest.webmanifest',
@@ -8,6 +11,26 @@ const INSTALL_FILES = [
   '/icons/icon-512.png',
   '/icons/maskable-512.png',
 ];
+async function cacheArt(request) {
+  let cache;
+  try {
+    cache = await caches.open(ART_CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  } catch { /* Cache Storage may be unavailable. */ }
+
+  const response = await fetch(request);
+  const mime = response.headers.get('content-type') ?? '';
+  if (cache && response.status === 200 && response.type === 'basic' &&
+      !response.redirected && !response.headers.has('content-range') &&
+      !/html/i.test(mime)) {
+    try {
+      await cache.put(request, response.clone());
+    } catch { /* Keep serving art if Cache Storage is full. */ }
+  }
+  return response;
+}
+
 const NETWORK_ONLY = /^\/(?:dls|accounts|bf|content|mst|data)(?:\/|$)/;
 
 async function cacheAsset(cache, request) {
@@ -51,7 +74,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+    await Promise.all(names.filter((name) =>
+      (name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME) ||
+      (name.startsWith(ART_CACHE_PREFIX) && name !== ART_CACHE))
       .map((name) => caches.delete(name)));
     await self.clients.claim();
   })());
@@ -82,7 +107,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin || request.method !== 'GET') return;
 
   const path = url.pathname;
-  if (NETWORK_ONLY.test(path)) {
+  if (ART_CACHE && path.startsWith('/content/') && request.mode !== 'navigate' &&
+      !request.headers.has('range') && !/\.x?html?$/i.test(path)) {
+    event.respondWith(cacheArt(request));
+  } else if (NETWORK_ONLY.test(path)) {
     event.respondWith(fetch(request, { cache: 'no-store' }));
   } else if (path.startsWith('/assets/')) {
     event.respondWith(caches.open(CACHE_NAME).then((cache) => cacheAsset(cache, request)));

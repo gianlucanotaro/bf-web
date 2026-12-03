@@ -1,37 +1,32 @@
 // AngelCode BMFont (.fnt text format) number fonts from the APK (num16_font, num32_font, ...).
 // Rendered into a <canvas> at the art's 2x resolution and shown at half size.
+import { assets } from '../gfx/assets.ts';
+
 interface Glyph { x: number; y: number; w: number; h: number; xo: number; yo: number; adv: number }
 interface Font { glyphs: Map<number, Glyph>; image: HTMLImageElement; lineHeight: number }
 
-const fonts = new Map<string, Promise<Font>>();
+const metrics = new Map<string, ReturnType<typeof parseFont>>();
 
-function loadImg(url: string): Promise<HTMLImageElement> {
-  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(url)); i.src = url; });
+function parseFont(name: string, text: string) {
+  const glyphs = new Map<number, Glyph>();
+  let file = `${name}.png`;
+  let lineHeight = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const kv = Object.fromEntries([...line.matchAll(/(\w+)=("[^"]*"|\S+)/g)].map((m) => [m[1], m[2]!.replace(/"/g, '')]));
+    if (line.startsWith('page ')) file = kv.file ?? file;
+    if (line.startsWith('common ')) lineHeight = Number(kv.lineHeight ?? 0);
+    if (line.startsWith('char ')) {
+      glyphs.set(Number(kv.id), { x: +kv.x!, y: +kv.y!, w: +kv.width!, h: +kv.height!, xo: +(kv.xoffset ?? 0), yo: +(kv.yoffset ?? 0), adv: +kv.xadvance! });
+      lineHeight = Math.max(lineHeight, +kv.height! + +(kv.yoffset ?? 0));
+    }
+  }
+  return { glyphs, file, lineHeight };
 }
 
-export function loadFont(name: string): Promise<Font> {
-  let p = fonts.get(name);
-  if (!p) {
-    p = (async () => {
-      const text = await (await fetch(`/apk/${name}.fnt`)).text();
-      const glyphs = new Map<number, Glyph>();
-      let file = `${name}.png`;
-      let lineHeight = 0;
-      for (const line of text.split(/\r?\n/)) {
-        const kv = Object.fromEntries([...line.matchAll(/(\w+)=("[^"]*"|\S+)/g)].map((m) => [m[1], m[2]!.replace(/"/g, '')]));
-        if (line.startsWith('page ')) file = kv.file ?? file;
-        if (line.startsWith('common ')) lineHeight = Number(kv.lineHeight ?? 0);
-        if (line.startsWith('char ')) {
-          glyphs.set(Number(kv.id), { x: +kv.x!, y: +kv.y!, w: +kv.width!, h: +kv.height!, xo: +(kv.xoffset ?? 0), yo: +(kv.yoffset ?? 0), adv: +kv.xadvance! });
-          lineHeight = Math.max(lineHeight, +kv.height! + +(kv.yoffset ?? 0));
-        }
-      }
-      return { glyphs, image: await loadImg(`/apk/${file}`), lineHeight };
-    })();
-    p.catch(() => fonts.delete(name));
-    fonts.set(name, p);
-  }
-  return p;
+export async function loadFont(name: string): Promise<Font> {
+  const font = metrics.get(name) ?? parseFont(name, await assets.text(`/apk/${name}.fnt`));
+  metrics.set(name, font);
+  return { ...font, image: await assets.image(`/apk/${font.file}`) };
 }
 
 export type Align = 'left' | 'right' | 'center';

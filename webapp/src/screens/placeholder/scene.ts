@@ -1,3 +1,4 @@
+import { placeholderAssets } from './assets.ts';
 // "Coming soon" placeholder for features not built yet (Town, Summon, Friends, Shop, Arena, …).
 // Our own screen, not an original one: original background (common/base.jpg), the shared header,
 // sub-header plate with Back, and footer, so navigation works. No original spec or layout CSV.
@@ -12,7 +13,7 @@ import { header, footerWith } from '../home.ts';
 
 export function placeholderScene(title: string): () => Scene {
   return () => ({
-    assets: [],
+    assets: placeholderAssets,
     async mount({ root, router }) {
       img(root, 'common/base.jpg', { x: 0, y: 0, w: 320, h: 568 });
       subHeader(root, title, () => void router.back());

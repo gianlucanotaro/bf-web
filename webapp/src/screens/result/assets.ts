@@ -1,9 +1,9 @@
 // MissionResultScene art and layout (work/re/MENU_UI_SPEC.md).
-import { imageAsset, textAsset } from '../../ui/chromeAssets.ts';
+import { imageAsset, layoutAsset, textAsset } from '../../ui/chromeAssets.ts';
 
 export const resultLayout = 'layout_mission_result_top';
 export const resultAssets = [
-  textAsset(`_dlcbundle/${resultLayout}.csv`),
+  layoutAsset(resultLayout),
   textAsset('/apk/num32_font.fnt'),
   ...[
     'common/base.jpg', 'mission_result/mission_result_get_cap_frame.png',

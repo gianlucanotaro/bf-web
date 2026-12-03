@@ -2,12 +2,11 @@
 // (content/effect cgg 101/102), bitmap damage/heal numbers,
 // BC/HC crystals flying from the hit enemy to the receiving unit, target mark, BB darkening.
 import type { BattleClock } from './clock.ts';
-import { UnitAnimator, TICK_MS } from '../../gfx/unitAnimator.ts';
+import { type UnitAnimData, UnitAnimator, TICK_MS } from '../../gfx/unitAnimator.ts';
 import type { Fighter } from '../engine.ts';
 import { drawCggAt, loadCggAnim, type CggAnim } from './cggSprite.ts';
 import { loadBmFont, drawText, type BmFont } from './numbers.ts';
-import { battleArt, loadImage } from './assets.ts';
-import { contentUrl } from '../../ui/paths.ts';
+import { battleArt, hitEffectUrls, loadImage } from './assets.ts';
 
 export const FIELD_H = 276; // stage y where the unit panel starts (layout_battle frame1 y=465/2+44)
 const ease = (t: number) => 1 - (1 - t) * (1 - t);
@@ -18,13 +17,6 @@ export interface Actor {
 }
 
 interface Fx { update(dt: number): void; draw(g: CanvasRenderingContext2D): void; done: boolean }
-
-/** Hit effect source: an effect_cgg animation (content/effect/{cgg,cgs,img}). */
-async function loadEffectCgg(id: string): Promise<CggAnim> {
-  return loadCggAnim(`effect_${id}`, 'effect', {
-    png: contentUrl(`effect/img/effect_anime_${id}.png`), cgg: contentUrl(`effect/cgg/effect_cgg_${id}.csv`), cgs: contentUrl(`effect/cgs/effect_cgs_${id}.csv`),
-  });
-}
 
 export class Field {
   readonly canvas: HTMLCanvasElement;
@@ -58,10 +50,10 @@ export class Field {
     this.clock.frame(this.frame);
   }
 
-  addActor(f: Fighter, x: number, y: number, facing: 1 | -1): Actor {
+  addActor(f: Fighter, x: number, y: number, facing: 1 | -1, animation?: UnitAnimData): Actor {
     const a: Actor = { f, x, y, homeX: x, homeY: y, facing, alpha: 1, flash: 0, dying: false };
     this.actors.set(f.key, a);
-    UnitAnimator.load(String(f.unitId)).then((an) => { a.anim = an; an.play('idle'); }).catch((e) => console.warn('unit anim', f.unitId, e));
+    if (animation) a.anim = new UnitAnimator(animation);
     return a;
   }
 
@@ -133,7 +125,8 @@ export class Field {
     const [cx, cy] = this.centre(target);
     const x = cx + (Math.random() * 14 - 7), y = cy + (Math.random() * 14 - 7);
     try {
-      const anim = await loadEffectCgg(big ? '101' : '102');
+      const id = big ? '101' : '102';
+      const anim = await loadCggAnim(`effect_${id}`, hitEffectUrls(id));
       if (this.clock.signal.aborted) return;
       let t = 0;
       const fx: Fx = { done: false, update: (dt) => { t += dt; }, draw: (g) => { fx.done = !drawCggAt(g, anim, t, x, y, big ? 0.7 : 0.6); } };

@@ -2,13 +2,12 @@
 // ./layoutCsv.ts (unit-tested); this module only fetches the text at runtime from the downloaded
 // content (/content/_dlcbundle/) or the APK built-ins (/apk/, scripts/copy_apk_assets.py).
 // Nothing here is bundled: the CSVs stay on the local server.
-import { contentUrl } from './paths.ts';
+import { assets, bundleUrls } from '../gfx/assets.ts';
 import { Layout as CsvLayout, parseLayoutCsv, type Anchor, type LayoutItem } from './layoutCsv.ts';
 
 export { LayoutMissingError, ANCHOR_DY, ANCHORS, parseLayoutCsv, layoutNumber } from './layoutCsv.ts';
 export type { Anchor, LayoutItem, LayoutIssue, ParsedLayout } from './layoutCsv.ts';
 
-const texts = new Map<string, Promise<string>>();
 const layouts = new Map<string, Promise<Layout>>();
 const warned = new Set<string>();
 
@@ -17,26 +16,11 @@ export class Layout extends CsvLayout {
   static load(name: string, anchor: Anchor = 'body'): Promise<Layout> { return loadLayout(name, anchor); }
 }
 
-async function fetchText(urls: string[]): Promise<string> {
-  for (const u of urls) {
-    const r = await fetch(u).catch(() => undefined);
-    if (r?.ok) {
-      const t = await r.text();
-      if (!t.trimStart().startsWith('<')) return t; // dev server's index.html fallback
-    }
+async function layoutText(name: string): Promise<string> {
+  for (const url of bundleUrls(`${name}.csv`)) {
+    try { return await assets.text(url); } catch { /* try next */ }
   }
-  throw new Error(`layout not found: ${urls[0]}`);
-}
-
-function layoutText(name: string): Promise<string> {
-  let p = texts.get(name);
-  if (!p) {
-    p = fetchText([contentUrl(`_dlcbundle/${name}.csv`), `/apk/${name}.csv`]);
-    // A failed fetch is retried on the next load instead of being cached.
-    p.catch(() => texts.delete(name));
-    texts.set(name, p);
-  }
-  return p;
+  throw new Error(`layout not found: ${name}`);
 }
 
 /** Fetch and parse one layout for an anchor; skipped rows are reported once with the CSV name. */

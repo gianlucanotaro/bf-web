@@ -1,0 +1,9 @@
+Implemented step 13. The router preloads each scene’s static manifest before mount. After MissionStart, Battle takes a second lease for party portraits and animations for the party and all enemy waves. The shared loader deduplicates pending loads, decodes each cached image once, retries failures, cancels work when the last caller leaves, and evicts unused decoded images in LRU order against a 64 MiB budget. Art still loads at runtime from the operator’s server. Zero runtime dependencies added.
+
+The service worker uses a separately versioned, cache-first store for eligible same-origin `GET /content/` responses. Navigations, HTML, range requests, and failed, redirected, opaque, or partial responses bypass art storage. API and table routes stay network-only, and the app-shell offline fallback still works. Activation removes retired caches, including the art cache when art caching is disabled.
+
+**Measured in Chromium:** Cache Storage served 29 of 32 repeated content responses after reload, reducing network-sourced responses from 32 to 3. Initial title requests can precede service-worker control. DLS, guest login, and game POSTs still reached the server. With preview stopped, an offline reload displayed the cached title screen. I inspected the production captures and the Vite dev Home → Quest → mission → Battle captures. [Screenshots](/Users/rsdf/code/bffffff/work/shots/phase0/step13)
+
+**Verification passed:** typecheck, 71 unit tests, 4 fixture tests, 6 wire tests against `127.0.0.1:9960`, and the production build. Typecheck and unit tests also passed with `keys.generated.ts` moved aside. The original file was restored and verified. [Review notes](/Users/rsdf/code/bffffff/work/reviews/codex-step13.md)
+
+**Deferred:** SAM and audio remain in their later roadmap steps.

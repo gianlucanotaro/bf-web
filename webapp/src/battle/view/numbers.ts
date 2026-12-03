@@ -8,7 +8,7 @@ import { bundleUrls, loadBundleImage, loadText } from './assets.ts';
 interface Glyph { x: number; y: number; w: number; h: number; xo: number; yo: number; adv: number }
 export interface BmFont { glyphs: Map<number, Glyph>; image: HTMLImageElement; lineHeight: number }
 
-const fonts = new Map<string, Promise<BmFont>>();
+const metrics = new Map<string, ReturnType<typeof parseFnt>>();
 
 function parseFnt(text: string) {
   const glyphs = new Map<number, Glyph>();
@@ -28,18 +28,11 @@ function parseFnt(text: string) {
 }
 
 /** Load a .fnt font. `imageName` overrides the page file (battle_recover_font reuses the damage grid). */
-export function loadBmFont(name: string, imageName?: string): Promise<BmFont> {
-  const key = `${name}:${imageName ?? ''}`;
-  let p = fonts.get(key);
-  if (!p) {
-    p = (async () => {
-      const f = parseFnt(await loadText(bundleUrls(`${name}.fnt`)));
-      const image = await loadBundleImage(imageName ?? (f.file || `${name}.png`));
-      return { glyphs: f.glyphs, image, lineHeight: f.lineHeight };
-    })();
-    fonts.set(key, p);
-  }
-  return p;
+export async function loadBmFont(name: string, imageName?: string): Promise<BmFont> {
+  const f = metrics.get(name) ?? parseFnt(await loadText(bundleUrls(`${name}.fnt`)));
+  metrics.set(name, f);
+  const image = await loadBundleImage(imageName ?? (f.file || `${name}.png`));
+  return { glyphs: f.glyphs, image, lineHeight: f.lineHeight };
 }
 
 export function textWidth(f: BmFont, text: string): number {

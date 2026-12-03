@@ -19,8 +19,8 @@ import {
   parseCgg,
   parseCgs,
   parseCgsManifest,
-} from './cgg';
-import { AssetMissing, animationIdCandidates, firstText, loadUnitSheets, unitPaths } from './assets';
+} from './cgg.ts';
+import { assets, AssetMissing, animationIdCandidates, firstText, loadUnitSheets, unitPaths } from './assets.ts';
 
 export const TICK_MS = 1000 / 60;
 const ANIM_NAMES: AnimName[] = ['idle', 'move', 'atk', 'skill'];
@@ -47,7 +47,7 @@ export interface LoadOptions {
 }
 
 /** Load sheets, frames and every available animation for a unit. */
-export async function loadUnitAnimation(unitId: string, opts: LoadOptions = {}): Promise<UnitAnimData> {
+export async function loadUnitAnimation(unitId: string, opts: LoadOptions = {}, loader: Pick<typeof assets, 'image' | 'text'> = assets): Promise<UnitAnimData> {
   const manifest = opts.manifest ? parseCgsManifest(opts.manifest) : null;
   if (manifest && !manifest.csv) {
     throw new UnsupportedAnimation(unitId, 'uses .sam animation files (not supported yet)');
@@ -55,7 +55,7 @@ export async function loadUnitAnimation(unitId: string, opts: LoadOptions = {}):
   const manifestId = manifest?.files.idle ? cgsFileId(manifest.files.idle) : null;
   const ids = animationIdCandidates(unitId, manifestId);
 
-  const cgg = await firstText(ids.map(unitPaths.cgg));
+  const cgg = await firstText(ids.map(unitPaths.cgg), loader);
   const animId = ids.find((id) => cgg.url === unitPaths.cgg(id)) ?? unitId;
   const frames = parseCgg(cgg.text);
 
@@ -66,7 +66,7 @@ export async function loadUnitAnimation(unitId: string, opts: LoadOptions = {}):
       const urls = named ? [unitPaths.cgs(named)] : [];
       urls.push(...[animId, ...ids].map((id) => unitPaths.cgsByName(name, id)));
       try {
-        const { text } = await firstText([...new Set(urls)]);
+        const { text } = await firstText([...new Set(urls)], loader);
         const steps = parseCgs(text).filter((s) => s.frameIndex < frames.length);
         if (steps.length) anims[name] = steps;
       } catch (e) {
@@ -80,10 +80,10 @@ export async function loadUnitAnimation(unitId: string, opts: LoadOptions = {}):
 
   let sheets: HTMLImageElement[];
   try {
-    sheets = await loadUnitSheets(unitId);
+    sheets = await loadUnitSheets(unitId, loader);
   } catch (e) {
     if (!(e instanceof AssetMissing) || animId === unitId) throw e;
-    sheets = await loadUnitSheets(animId);
+    sheets = await loadUnitSheets(animId, loader);
   }
   return { unitId, animId, frames, anims, sheets };
 }

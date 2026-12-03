@@ -25,6 +25,7 @@ export type AssetRef = {
   url: string;
   kind: 'image' | 'text' | 'binary' | 'audio';
   optional?: boolean;
+  fallback?: readonly string[];
 };
 
 export interface AssetLease { release(): void }
