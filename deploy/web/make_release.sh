@@ -46,9 +46,9 @@ done
 cp "$SRV/prod/Dockerfile" "$SRV/prod/config.json" "$OUT/server-build/prod/"
 [[ -d "$SRV/.vcpkg-downloads" ]] && rsync -a "$SRV/.vcpkg-downloads/" "$OUT/server-build/.vcpkg-downloads/"
 
-cp "$ROOT/deploy/web/compose.yaml" "$ROOT/deploy/web/Caddyfile" "$ROOT/deploy/web/install.sh" "$OUT/"
+cp "$ROOT/deploy/web/compose.yaml" "$ROOT/deploy/web/Caddyfile" "$ROOT/deploy/web/install.sh" "$ROOT/deploy/web/fetch_assets.sh" "$OUT/"
 cp "$ROOT/deploy/config.json" "$OUT/config.template.json"
-chmod +x "$OUT/install.sh"
+chmod +x "$OUT/install.sh" "$OUT/fetch_assets.sh"
 git -C "$ROOT" rev-parse --short HEAD > "$OUT/VERSION" 2>/dev/null || date +%Y%m%d > "$OUT/VERSION"
 
 du -sh "$OUT" | awk '{print "==> Release ready: " $2 " (" $1 ")"}'

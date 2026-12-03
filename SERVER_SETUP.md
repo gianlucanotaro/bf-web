@@ -37,13 +37,24 @@ Replace `SERVER` with your server's IP or name:
 
 ```sh
 SERVER=root@203.0.113.10
-
 ssh $SERVER 'mkdir -p /opt/bf/release /opt/bf/assets'
 rsync -az --delete --info=progress2 release/bf-web/ $SERVER:/opt/bf/release/
-rsync -az --info=progress2 work/assets/content work/assets/mst $SERVER:/opt/bf/assets/   # 3.5 GB, first time only
 ```
 
-The art copy is resumable: if it's interrupted, run the same line again.
+Then get the **game art** (3.5 GB) onto the server, first time only. Pick one:
+
+- **A. Server downloads it itself (recommended, fastest):**
+  ```sh
+  ssh $SERVER /opt/bf/release/fetch_assets.sh
+  ```
+  It downloads the community archive (3.3 GB, resumable), checks it and unpacks it to `/opt/bf/assets`. It needs ~7 GB free while unpacking.
+- **B. Copy it from the Mac** (if the archive is ever offline; slow on a home upload):
+  ```sh
+  rsync -az --info=progress2 work/assets/content work/assets/mst $SERVER:/opt/bf/assets/
+  ```
+  This is resumable: if it's interrupted, run the same line again.
+
+The players never download or install art themselves: their browsers load it from your server as they play.
 
 ## 3. Install (on the server)
 
@@ -135,8 +146,8 @@ docker compose start game
 | Browser shows a certificate error right after install | DNS not pointing at the server yet, or port 80 blocked. Check `dig +short bf.example.com` and the provider's firewall, then `docker compose restart caddy` and look at `docker compose logs caddy`. |
 | Title screen says the server is unreachable | `docker compose ps`: is `game` healthy? Check `docker compose logs game`. |
 | Image build is killed / "Killed signal" | Not enough RAM: `JOBS=1 REBUILD=1 /opt/bf/release/install.sh` (the installer adds swap on small servers). |
-| Black/missing images | The art copy (step 2) is incomplete. Rerun that rsync. |
-| `install.sh` says "game art missing" | Step 2's second rsync hasn't run. |
+| Black/missing images | The art (step 2) is incomplete. Rerun `fetch_assets.sh` with `FORCE=1`, or rerun the rsync. |
+| `install.sh` says "game art missing" | Do step 2's art part (A or B). |
 | Port 80/443 already in use | Another web server is running on the box; stop it (`systemctl stop nginx apache2`). |
 
 ## Notes

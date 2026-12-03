@@ -15,7 +15,7 @@ die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ $EUID -eq 0 ]] || die "run as root (sudo $0)"
 [[ -f "$REL/compose.yaml" && -d "$REL/web/dist" && -d "$REL/server-build" ]] || die "run from the unpacked release folder"
-[[ -d "$ASSETS/content" && -d "$ASSETS/mst" ]] || die "game art missing: copy work/assets/content and work/assets/mst to $ASSETS/ first"
+[[ -d "$ASSETS/content" && -d "$ASSETS/mst" ]] || die "game art missing: run $REL/fetch_assets.sh (or rsync work/assets/{content,mst} from the Mac to $ASSETS/)"
 
 # --- Docker -------------------------------------------------------------------------------
 if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; then
