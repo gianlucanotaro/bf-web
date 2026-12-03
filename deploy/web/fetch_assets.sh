@@ -12,7 +12,9 @@ TMP="${TMP:-/opt/bf/tmp}"
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ $EUID -eq 0 ]] || die "run as root"
-command -v unzip >/dev/null || { apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null; }
+if ! command -v unzip >/dev/null; then
+  if command -v dnf >/dev/null; then dnf install -y -q unzip curl; else apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null; fi
+fi
 if [[ -d "$DEST/content" && -d "$DEST/mst" && -z "${FORCE:-}" ]]; then
   echo "$DEST already has content/ and mst/ (set FORCE=1 to re-download)."; exit 0
 fi

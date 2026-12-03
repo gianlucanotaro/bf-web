@@ -23,8 +23,15 @@ fi
 
 # --- Docker -------------------------------------------------------------------------------
 if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; then
-  say "Installing Docker (official convenience script)"
-  curl -fsSL https://get.docker.com | sh
+  if command -v dnf >/dev/null; then
+    say "Installing Docker CE (RHEL/Rocky/Alma repo)"
+    dnf -y -q install dnf-plugins-core
+    dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo
+    dnf -y -q install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  else
+    say "Installing Docker (official convenience script)"
+    curl -fsSL https://get.docker.com | sh
+  fi
 fi
 systemctl enable --now docker >/dev/null 2>&1 || true
 
@@ -89,6 +96,13 @@ fi
 # --- Firewall -----------------------------------------------------------------------------
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
   ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+fi
+if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
+  firewall-cmd -q --permanent --add-service=http --add-service=https && firewall-cmd -q --reload
+fi
+# SELinux (Rocky/RHEL): let containers read the bind-mounted folders.
+if command -v selinuxenabled >/dev/null && selinuxenabled; then
+  chcon -R -t container_file_t "$WEB" "$ASSETS" "$BASE/balance"
 fi
 
 # --- Start --------------------------------------------------------------------------------
