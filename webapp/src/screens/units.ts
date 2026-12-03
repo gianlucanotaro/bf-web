@@ -1,44 +1,52 @@
-// Unit list: the player's units with name, rarity, element, level and stats.
+// Unit list (UnitListBaseScene, layout_unit_list.csv): thumbnail grid of unit_ills_thum
+// in rarity frames (common/item_frame_<rarity>.png), element mark, level, unit count,
+// sort button (sub_square2_btn + sub_square2_btn_sort_label).
 import { el } from '../ui/stage.ts';
-import { unitView } from '../ui/unitView.ts';
-import { type Screen } from '../ui/router.ts';
-import { session, type UserUnit } from '../game/session.ts';
+import { Layout } from '../ui/layout.ts';
+import { img, elementMark, labeledButton } from '../ui/img.ts';
+import { bmText } from '../ui/bmfont.ts';
+import { subHeader } from '../ui/chrome.ts';
+import { go, type Screen } from '../ui/router.ts';
+import { session } from '../game/session.ts';
 import { loadTable } from '../data/tables.ts';
-import { header, footer } from './home.ts';
+import { header, footer, homeScreen } from './home.ts';
 
-interface UnitMstRow { id: number; unit_name: string; rarity: number; element?: string | number; max_lv?: number }
+interface UnitMstRow { id: number; unit_name: string; rarity: number; element?: number; max_lv?: number }
+
 // Element ids as used by the tables and the server (1 fire … 6 dark).
 export const ELEMENTS: Record<string, [string, string]> = {
   1: ['Fire', '#e64a2e'], 2: ['Water', '#2e8be6'], 3: ['Earth', '#4caf3a'],
   4: ['Thunder', '#e6c22e'], 5: ['Light', '#f5f0c8'], 6: ['Dark', '#a66be6'],
 };
 
-const stat = (u: UserUnit, s: 'hp' | 'atk' | 'def' | 'rec') =>
-  (u[`base_${s}`] ?? 0) + (u[`add_${s}`] ?? 0) + (u[`ext_${s}`] ?? 0);
-
 export const unitListScreen = (): Screen => ({
   async mount(root) {
+    const L = await Layout.load('layout_unit_list', 'body');
     const mst = new Map((await loadTable<UnitMstRow>('F_UNIT_MST', 'UnitMst')).map((u) => [u.id, u]));
-    const list = el('div', { x: 0, y: 46, w: 320, h: 466, overflowY: 'auto' }, root);
-    const title = el('div', { x: 8, y: 4, fontSize: '13px' }, list);
-    title.className = 'label';
-    title.textContent = `Units ${session.units.length}/${session.team?.add_unit_count ?? 0}`;
+    img(root, 'common/base.jpg', { x: 0, y: 0, w: 320, h: 568 });
+    subHeader(root, 'Units', () => go(homeScreen()));
+    const num = L.get('unit_num');
+    bmText(root, 'num16_font', `${session.units.length}/${session.team?.add_unit_count ?? 0}`, num, 'right');
+
+    const cell = L.get('unit_thum');
+    // The list clip starts a little above unit_thum so the element marks (which overhang the
+    // frame's top-left corner) are not cut off.
+    const scroll = el('div', { x: 0, y: cell.y - 4, w: 320, h: 470 - cell.y, overflowY: 'auto', scrollbarWidth: 'none' }, root);
+    const pitch = 60; // 5 per row across 300px, as in the original grid
     session.units.forEach((u, i) => {
       const m = mst.get(u.unit_id);
-      const row = el('div', { x: 6, y: 24 + i * 86, w: 308, h: 80, borderRadius: '6px', background: 'rgba(40,32,60,0.9)', border: '1px solid #6b5a2e' }, list);
-      const v = unitView(u.unit_id, { w: 80, h: 76, scale: 0.6 });
-      v.style.position = 'absolute';
-      v.style.left = '2px';
-      row.appendChild(v);
-      const [elName, elColor] = ELEMENTS[String(m?.element ?? '')] ?? [String(m?.element ?? '?'), '#ccc'];
-      const info = el('div', { x: 88, y: 6, w: 216, fontSize: '11px', lineHeight: '16px' }, row);
-      info.className = 'label';
-      info.innerHTML =
-        `${m?.unit_name ?? `Unit ${u.unit_id}`} <span style="color:#ffd76a">${'★'.repeat(m?.rarity ?? 0)}</span><br>` +
-        `<span style="color:${elColor}">${elName}</span> · Lv ${u.unit_lvl}/${m?.max_lv ?? '?'}<br>` +
-        `HP ${stat(u, 'hp')}  ATK ${stat(u, 'atk')}<br>DEF ${stat(u, 'def')}  REC ${stat(u, 'rec')}`;
+      const x = cell.x + (i % 5) * pitch;
+      const y = 4 + Math.floor(i / 5) * (cell.h + 12);
+      const c = el('div', { x, y, w: cell.w, h: cell.h + 8 }, scroll);
+      img(c, `unit/img/unit_ills_thum_${u.unit_id}.png`, { x: 0, y: 0, w: cell.w, h: cell.h });
+      img(c, `common/item_frame_${Math.min(7, Math.max(0, (m?.rarity ?? 1) - 1))}.png`, { x: 0, y: 0, w: cell.w, h: cell.h });
+      elementMark(c, Number(m?.element ?? 1), { x: -2, y: -2, w: 14, h: 14 });
+      bmText(c, 'num16_s_font', `${u.unit_lvl}`, { x: 0, y: cell.h - 2, w: cell.w, h: 10 }, 'center');
+      c.title = m?.unit_name ?? '';
     });
-    header(root);
-    await footer(root);
+
+    const sb = L.get('sort_btn');
+    labeledButton(root, '/apk/sub_square2_btn', 'common/button/sub_square2_btn_sort_label', { x: sb.x + (sb.w - 52.5) / 2, y: sb.y + (sb.h - 41.5) / 2, w: 52.5, h: 41.5 }, () => {});
+    await Promise.all([header(root), footer(root)]);
   },
 });

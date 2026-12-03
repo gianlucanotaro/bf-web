@@ -1,90 +1,127 @@
-// Home: player header, leader unit, the four big menu windows and the footer bar.
+// Home (AnotherHomeScene, layout_home2.csv): base.jpg background, five-slot party frame with
+// each unit's full art cropped by UnitMst.home_img_pos, the button row (menu / mission /
+// shortcut / exchange / notice / present, *_new_btn), the paged menu windows and the footer.
 import { el } from '../ui/stage.ts';
+import { Layout } from '../ui/layout.ts';
+import { img, button } from '../ui/img.ts';
+import { header as drawHeader, footer as drawFooter, type FooterTarget } from '../ui/chrome.ts';
 import { contentUrl } from '../ui/paths.ts';
-import { frameUrl } from '../ui/atlas.ts';
-import { unitView } from '../ui/unitView.ts';
 import { go, type Screen } from '../ui/router.ts';
 import { session } from '../game/session.ts';
+import { loadTable } from '../data/tables.ts';
 import { placeholderScreen } from './placeholder.ts';
 import { unitListScreen } from './units.ts';
 import { questScreen } from './quest.ts';
 
-export function header(root: HTMLElement) {
-  const t = session.team;
-  const bar = el('div', { x: 0, y: 0, w: 320, h: 44, background: 'linear-gradient(#2a2440,#120f1f)', borderBottom: '1px solid #b89b52' }, root);
-  const name = el('div', { x: 6, y: 4, fontSize: '12px' }, bar);
-  name.className = 'label';
-  name.textContent = `${session.name}  Lv ${t?.level ?? 1}`;
-  const stats = el('div', { x: 6, y: 22, w: 308, fontSize: '10px', display: 'flex', justifyContent: 'space-between' }, bar);
-  stats.className = 'label';
-  stats.innerHTML = [
-    `<span style="color:#7fd3ff">Energy ${t?.energy ?? 0}/${t?.max_action_point ?? 0}</span>`,
-    `<span style="color:#ffd76a">Zel ${(t?.zel ?? 0).toLocaleString()}</span>`,
-    `<span style="color:#ff8ad8">Gems ${(t?.free_gems ?? 0) + (t?.paid_gems ?? 0)}</span>`,
-    `<span style="color:#9eff8a">Karma ${(t?.karma ?? 0).toLocaleString()}</span>`,
-  ].join('');
-}
+export function header(root: HTMLElement) { return drawHeader(root); }
 
-const FOOTER = [
-  { frame: 'btn_home', go: () => homeScreen() },
-  { frame: 'btn_unit', go: () => unitListScreen() },
-  { frame: 'btn_village', go: () => placeholderScreen('Town') },
-  { frame: 'btn_Summon', go: () => placeholderScreen('Summon') },
-  { frame: 'btn_friend', go: () => placeholderScreen('Friends') },
-  { frame: 'btn_shop', go: () => placeholderScreen('Shop') },
+const FOOTER: FooterTarget[] = [
+  { id: 'footer_home', frame: 'btn_home', go: () => go(homeScreen()) },
+  { id: 'footer_unit', frame: 'btn_unit', go: () => go(unitListScreen()) },
+  { id: 'footer_dungeon', frame: 'btn_village', go: () => go(placeholderScreen('Town')) },
+  { id: 'footer_raid', frame: 'btn_Summon', go: () => go(placeholderScreen('Summon')) },
+  { id: 'footer_friend', frame: 'btn_friend', go: () => go(placeholderScreen('Friends')) },
+  { id: 'footer_shop', frame: 'btn_shop', go: () => go(placeholderScreen('Shop')) },
 ];
+export function footer(root: HTMLElement) { return drawFooter(root, FOOTER); }
 
-export async function footer(root: HTMLElement) {
-  const bar = el('div', { x: 0, y: 514, w: 320, h: 54, background: 'linear-gradient(#1b1626,#05040a)', borderTop: '1px solid #b89b52' }, root);
-  await Promise.all(FOOTER.map(async (b, i) => {
-    const img = el('img', { x: 2 + i * 53, y: 0, w: 52, h: 52 }, bar);
-    img.className = 'btn';
-    const [up, down] = await Promise.all([
-      frameUrl('footer/footer_btn', `${b.frame}_01.png`),
-      frameUrl('footer/footer_btn', `${b.frame}_02.png`),
-    ]);
-    img.src = up;
-    img.onpointerdown = () => (img.src = down);
-    img.onpointerup = img.onpointerleave = () => (img.src = up);
-    img.onclick = () => go(b.go());
-  }));
-}
-
+// The home windows in AnotherHomeScene::initialize (@0x16df200): a paged ScrlObjectList over
+// menu_area (list x -48, width menu_area.w + 96, object pitch 170) holding three HomeScrlIcons in
+// this order: home_win_arena2.png, new_home_win_quest.png (the page shown first),
+// home_win_smn_lab(_off/_close).png. Arena and Summoner Lab are not on the private server yet.
 const WINDOWS = [
-  { img: 'home/new_home_win_quest.png', label: 'Quest', go: () => questScreen() },
-  { img: 'home/home_win_arena.png', label: 'Arena', go: () => placeholderScreen('Arena') },
-  { img: 'home/home_win_summoner.png', label: 'Summoner', go: () => placeholderScreen('Summoner') },
-  { img: 'home/home_win_randall.png', label: 'Randall', go: () => placeholderScreen('Randall') },
+  { img: 'home/home_win_arena2.png', go: () => placeholderScreen('Arena') },
+  { img: 'home/new_home_win_quest.png', go: () => questScreen() },
+  { img: 'home/home_win_smn_lab_off.png', go: () => placeholderScreen('Summoner Lab') },
 ];
+const START_PAGE = 1;
+const PITCH = 170;
+
+interface UnitMstArt { id: number; home_img_pos: string }
+
+/** Full art cropped into a 64x175 slot: home_img_pos = "x,y,w,h" in unit_ills_full pixels. */
+function slotArt(slot: HTMLElement, unitId: number, pos: string | undefined) {
+  const [sx = 0, sy = 0, sw = 174, sh = 475] = (pos ?? '').split(',').map(Number);
+  const W = 64;
+  const H = 175;
+  const k = W / sw;
+  const art = new Image();
+  art.src = contentUrl(`unit/img/unit_ills_full_${unitId}.png`);
+  art.onload = () => {
+    Object.assign(art.style, {
+      position: 'absolute', width: `${art.naturalWidth * k}px`, height: `${art.naturalHeight * k}px`,
+      left: `${-sx * k}px`, top: `${-sy * k + (H - sh * k) / 2}px`,
+    });
+  };
+  slot.appendChild(art);
+}
 
 export const homeScreen = (): Screen => ({
   async mount(root) {
-    const bg = el('img', { x: 0, y: 44, w: 320, h: 175 }, root);
-    bg.src = contentUrl('home/home_character_frame_bg.png');
-    bg.style.objectFit = 'cover';
-    const frame = el('img', { x: 0, y: 44, w: 320, h: 175 }, root);
-    frame.src = contentUrl('home/home_character_frame.png');
+    const L = await Layout.load('layout_home2', 'body');
+    img(root, '/apk/base.jpg', { x: 0, y: 0, w: 320, h: 568 });
 
-    // The frame has five squad slots; show the first five units, one per slot.
-    session.units.slice(0, 5).forEach((u, i) => {
-      const v = unitView(u.unit_id, { w: 64, h: 120, scale: 0.75 });
-      v.style.position = 'absolute';
-      v.style.left = `${i * 64}px`;
-      v.style.top = '90px';
-      root.appendChild(v);
+    // Party frame + five unit slots.
+    const mst = new Map((await loadTable<UnitMstArt>('F_UNIT_MST', 'UnitMst')).map((u) => [u.id, u]));
+    const units = session.units.slice(0, 5);
+    for (let i = 0; i < 5; i++) {
+      const s = L.get(`unit${i + 1}`);
+      const slot = el('div', { x: s.x, y: s.y, w: s.w, h: s.h - 2, overflow: 'hidden' }, root);
+      img(slot, 'home/home_character_frame_bg.png', { x: 0, y: 0, w: s.w, h: s.h });
+      const u = units[i];
+      if (u) {
+        slotArt(slot, u.unit_id, mst.get(u.unit_id)?.home_img_pos);
+        slot.className = 'btn';
+        slot.onclick = () => go(unitListScreen());
+      }
+    }
+    const pf = L.get('party_frame');
+    img(root, 'home/home_character_frame.png', { x: pf.x, y: pf.y, w: pf.w, h: pf.h }).style.pointerEvents = 'none';
+
+    // Button row (setLayoutControl @0x16e28bc: *_new_btn use the …3/…4 images).
+    const row: [string, string, () => void][] = [
+      ['menu_new_btn', 'home/home_new_btn_menu', () => go(placeholderScreen('Menu'))],
+      ['mission_new_btn', 'home/home_new_btn_mission', () => go(placeholderScreen('Daily Tasks'))],
+      ['overlay_menu_new_btn', 'home/home_new_btn_shortcut', () => go(questScreen())],
+      ['exchange_menu_new_btn', 'home/home_new_btn_exchange', () => go(placeholderScreen('Exchange'))],
+      ['notice_new_btn', 'home/home_new_btn_info', () => go(placeholderScreen('News'))],
+      ['present_new_btn', 'home/home_new_btn_box', () => go(placeholderScreen('Gift Box'))],
+    ];
+    for (const [id, base, fn] of row) {
+      const b = L.get(id);
+      button(root, base, { x: b.x, y: b.y, w: b.w, h: b.h }, fn, ['3.png', '4.png']);
+    }
+
+    // Paged menu windows (scrolled horizontally, page marks below).
+    const area = L.get('menu_area');
+    const winW = 225 * 0.62;
+    const winH = 158 * 0.62;
+    const strip = el('div', { x: 0, y: area.y + 4, w: 320, h: winH + 4, overflowX: 'auto', overflowY: 'hidden', scrollSnapType: 'x mandatory', display: 'flex', gap: `${PITCH - winW}px`, paddingLeft: `${(320 - winW) / 2}px`, paddingRight: `${(320 - winW) / 2}px`, boxSizing: 'border-box', scrollbarWidth: 'none' }, root);
+    for (const w of WINDOWS) {
+      const i = document.createElement('img');
+      i.src = contentUrl(w.img);
+      Object.assign(i.style, { width: `${winW}px`, height: `${winH}px`, flex: '0 0 auto', scrollSnapAlign: 'center' });
+      i.className = 'btn';
+      i.draggable = false;
+      i.onclick = () => go(w.go());
+      strip.appendChild(i);
+    }
+    const pm = L.get('page_mark');
+    const marks = el('div', { x: pm.x, y: pm.y, w: pm.w, h: pm.h, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '2px', zIndex: '2', pointerEvents: 'none' }, root);
+    const dots = WINDOWS.map(() => {
+      const d = document.createElement('div');
+      Object.assign(d.style, { width: '20px', height: '20px', backgroundImage: `url("${contentUrl('home/home_position_mark.png')}")`, backgroundSize: '40px 20px', backgroundPosition: '-20px 0' });
+      marks.appendChild(d);
+      return d;
     });
+    const sync = () => {
+      const idx = Math.round(strip.scrollLeft / PITCH);
+      dots.forEach((d, j) => (d.style.backgroundPosition = j === idx ? '0 0' : '-20px 0'));
+    };
+    strip.onscroll = sync;
+    requestAnimationFrame(() => { strip.scrollLeft = START_PAGE * PITCH; sync(); });
+    sync();
 
-    WINDOWS.forEach((w, i) => {
-      const img = el('img', { x: 4 + (i % 2) * 158, y: 226 + Math.floor(i / 2) * 142, w: 154, h: 108 }, root);
-      img.src = contentUrl(w.img);
-      img.className = 'btn';
-      img.onclick = () => go(w.go());
-      const l = el('div', { x: 4 + (i % 2) * 158, y: 336 + Math.floor(i / 2) * 142, w: 154, textAlign: 'center', fontSize: '12px' }, root);
-      l.className = 'label';
-      l.textContent = w.label;
-    });
-
-    header(root);
-    await footer(root);
+    await Promise.all([header(root), footer(root)]);
   },
 });

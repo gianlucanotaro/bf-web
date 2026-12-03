@@ -49,3 +49,8 @@ html, body {
 
 .blink { animation: blink 1.6s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: 0.2; } }
+
+/* "…_light.png" highlight overlays drawn over the "…_off.png" frames (new / not cleared) */
+.glow { mix-blend-mode: screen; animation: glow 1.6s ease-in-out infinite; pointer-events: none; }
+@keyframes glow { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.55; } }
+.wrap { white-space: normal; }
