@@ -2,6 +2,8 @@ import { stackRouter } from '../ui/router.ts';
 import type { Router, Scene } from '../ui/scene.ts';
 
 interface Routes {
+  title: () => Scene;
+  create: () => Scene;
   home: () => Scene;
   units: () => Scene;
   quest: () => Scene;
@@ -12,6 +14,14 @@ let routes: Routes;
 
 export function registerRoutes(factories: Routes): void {
   routes = factories;
+}
+
+export function openTitle(router: Router): Promise<void> {
+  return router.reset(routes.title);
+}
+
+export function openCreate(router: Router): Promise<void> {
+  return router.replace(routes.create);
 }
 
 export function openHome(router: Router = stackRouter()): Promise<void> {

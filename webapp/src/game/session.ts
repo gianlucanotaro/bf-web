@@ -35,6 +35,7 @@ export class Session {
   gumiId = '';
   init: Readonly<Partial<InitializeResp>> = {};
   private api?: Api;
+  private creationAcknowledged = false;
   readonly client: BfClient;
   private readonly store: Pick<Store, 'get'>;
   private readonly beginAccount: () => Api;
@@ -52,6 +53,7 @@ export class Session {
   /** Discovery + login + Initialize. Returns true when the account still needs CreateUser. */
   async start(storage?: DeviceStorage): Promise<boolean> {
     this.gumiId = '';
+    this.creationAcknowledged = false;
     this.init = {};
     const api = this.api = this.beginAccount();
     await this.client.dls();
@@ -65,10 +67,14 @@ export class Session {
   }
 
   async createUser(name: string, element: number): Promise<void> {
-    await this.accountApi.createUser({
-      loginInfo: [{ ...this.loginInfo, handle_name: name }],
-      selectedElement: [{ element }],
-    });
+    // After an acknowledgment, a failed bootstrap retries GetUserInfo only.
+    if (!this.creationAcknowledged) {
+      await this.accountApi.createUser({
+        loginInfo: [{ ...this.loginInfo, handle_name: name }],
+        selectedElement: [{ element }],
+      });
+      this.creationAcknowledged = true;
+    }
     await this.refresh();
   }
 
