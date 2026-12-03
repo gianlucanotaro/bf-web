@@ -56,6 +56,12 @@ Then get the **game art** (3.5 GB) onto the server, first time only. Pick one:
 
 The players never download or install art themselves: their browsers load it from your server as they play.
 
+**Optional: skip the 30–90 min server build (ARM64 servers only).** If the server's CPU is ARM64 (`ssh $SERVER uname -m` prints `aarch64`), you can copy the server image you built and tested on the Mac instead:
+```sh
+docker save bf-server:prod | gzip | ssh $SERVER 'gunzip | docker load'
+```
+`install.sh` then finds the image and doesn't rebuild. On x86_64 servers, let `install.sh` build it.
+
 ## 3. Install (on the server)
 
 ```sh
