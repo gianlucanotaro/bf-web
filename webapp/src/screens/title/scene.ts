@@ -1,3 +1,4 @@
+import { music } from '../../audio/catalog.ts';
 import type { Session } from '../../game/session.ts';
 import { img } from '../../ui/img.ts';
 import { Layout } from '../../ui/layout.ts';
@@ -9,6 +10,7 @@ import { titleAssets, titleBackground, titleLayout, titlePrompt } from './assets
 
 export const titleScene = (session: Pick<Session, 'start'>): Scene => ({
   assets: titleAssets,
+  bgm: music.title,
   async mount({ root, router, signal }) {
     const layout = await Layout.load(titleLayout, 'top');
     signal.throwIfAborted();

@@ -21,10 +21,12 @@ import { BattleClock } from '../../battle/view/clock.ts';
 export const battleScene = (
   missionId: number, title: string, bgImg: string,
   units: Parameters<typeof buildParty>[0], questService: typeof quests,
+  playSe?: (cue: string) => void,
 ): Scene => {
   let onBack: Scene['onBack'];
   return {
     assets: battleAssets(bgImg),
+    bgm: `mission:${missionId}`,
     onBack: () => onBack?.() ?? false,
     async mount({ root, router, signal, onDispose }) {
       root.style.background = '#000';
@@ -179,6 +181,7 @@ export const battleScene = (
               if (signal.aborted || leaving) return;
               if (!t) break;
               void f.hitEffect(t, e.crit || !!cur?.burst);
+              if (e.spark) playSe?.('spark');
               t.flash = 160;
               f.popNumber(t, e.dmg, 'dmg', e.hitIndex % 3);
               const s = show(t.f);

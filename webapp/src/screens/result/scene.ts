@@ -1,3 +1,4 @@
+import { music } from '../../audio/catalog.ts';
 // Quest results (MissionResultScene, layout_mission_result_top.csv): common/base.jpg,
 // mission_result_get_cap_frame.png label plates, zell_thum / karma_thum / experience_point
 // icons, num32 bitmap numbers, dl_bar exp bar, composite OK button.
@@ -12,6 +13,7 @@ import type { MissionRewardInfo } from '../../api/generated.ts';
 
 export const resultScene = (title: string, win: boolean, reward: MissionRewardInfo): Scene => ({
   assets: resultAssets,
+  bgm: win ? music.clear : undefined,
   async mount({ root, signal, router, onDispose }) {
     const L = await Layout.load(resultLayout, 'body');
     signal.throwIfAborted();

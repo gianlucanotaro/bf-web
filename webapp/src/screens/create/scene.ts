@@ -1,3 +1,4 @@
+import { music } from '../../audio/catalog.ts';
 // New player (UserCreateScene::setLayoutControl @0x1c36bac, layout_user_create.csv):
 // base window (GameScene::setBaseControl) with the note text, the name input box
 // (input_text) and create_btn (sub_m_btn + sub_m_btn_decide_label). The original picks the
@@ -20,6 +21,7 @@ import {
 
 export const createScene = (session: Pick<Session, 'createUser'>): Scene => ({
   assets: createAssets,
+  bgm: music.title,
   async mount({ root, router, signal, onDispose }) {
     const [layout, units] = await Promise.all([
       Layout.load(createLayout, 'body'),

@@ -1,3 +1,4 @@
+import { music } from '../../audio/catalog.ts';
 import { Layout } from '../../ui/layout.ts';
 import { img } from '../../ui/img.ts';
 import { sceneHeader, subHeader } from '../../ui/chrome.ts';
@@ -17,6 +18,7 @@ interface UnitMstRow { id: number; unit_name: string; rarity: number; element?: 
 
 export const unitsScene = (store: Store, progression: HeaderProgression): Scene => ({
   assets: unitsAssets,
+  bgm: music.home,
   async mount(ctx) {
     const { root, router, signal, onDispose } = ctx;
     const [layout, rows] = await Promise.all([

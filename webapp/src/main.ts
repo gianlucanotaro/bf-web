@@ -1,3 +1,5 @@
+import { audioCatalog } from './audio/catalog.ts';
+import { browserAudio, createAudioPlayer } from './audio/player.ts';
 import { mountStage } from './ui/stage.ts';
 import { initRouter } from './ui/router.ts';
 import { titleScene } from './screens/title/scene.ts';
@@ -76,7 +78,23 @@ initQuestService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }), store);
 const stage = mountStage(document.getElementById('stage')!);
-export const router = initRouter(stage);
+const audio = createAudioPlayer(browserAudio(), audioCatalog(undefined, undefined, () => session.init.sound ?? []), {
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+});
+for (const type of ['pointerup', 'keydown'] as const) {
+  window.addEventListener(type, event => {
+    if (event.isTrusted) void audio.unlock();
+  }, { capture: true });
+}
+stage.addEventListener('click', event => {
+  if (!event.isTrusted) return;
+  const target = event.target;
+  if (target instanceof Element && target.closest('button:enabled, [role="button"]:not([aria-disabled="true"]), .btn:not([aria-disabled="true"])')) {
+    void audio.unlock().then(() => audio.playSe('button'));
+  }
+}, { capture: true });
+export const router = initRouter(stage, audio.setBgm);
 registerRoutes({
   title: () => titleScene(session),
   create: () => createScene(session),
@@ -84,9 +102,9 @@ registerRoutes({
   units: () => unitsScene(store, session.init.progression ?? []),
   dungeon: () => dungeonScene(store, session.init.progression ?? []),
   mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
-  battle: (missionId, title, background) => battleScene(missionId, title, background, session.units, quests),
+  battle: (missionId, title, background) => battleScene(missionId, title, background, session.units, quests, audio.playSe),
   result: resultScene,
-  placeholder: placeholderScene,
+  placeholder: title => placeholderScene(title, audio),
 });
 void openTitle(router);
 

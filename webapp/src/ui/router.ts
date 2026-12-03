@@ -33,6 +33,7 @@ interface RouterOptions {
   history: { onBack(handler: () => Promise<void>): void };
   transition(previous: HTMLElement | undefined, next: HTMLElement, signal: AbortSignal): void | Promise<void>;
   assets?: Pick<AssetLoader, 'preload'>;
+  onBgm?: (track?: string) => void;
 }
 
 // Let a superseded navigation settle even if its scene ignores cancellation.
@@ -45,7 +46,7 @@ function untilAborted<T>(work: T | Promise<T>, signal: AbortSignal): Promise<T> 
   });
 }
 
-export function createRouter({ host, history, transition, assets }: RouterOptions): Router {
+export function createRouter({ host, history, transition, assets, onBgm }: RouterOptions): Router {
   let stack: Entry[] = [];
   let current: Mounted | undefined;
   let pending: { cancel(): void } | undefined;
@@ -123,6 +124,7 @@ export function createRouter({ host, history, transition, assets }: RouterOption
     current = { scene, root, dispose };
     pending = undefined;
     host.clearOverlay();
+    cleanup(() => onBgm?.(scene.bgm));
     previous?.dispose();
   }
 
@@ -160,14 +162,8 @@ export function createRouter({ host, history, transition, assets }: RouterOption
   return router;
 }
 
-export interface Screen {
-  mount(root: HTMLElement): void | Promise<void>;
-  unmount?(): void;
-}
-
-let legacyRouter: Router;
+let browserRouter: Router;
 let stage: HTMLElement;
-let legacyError: HTMLElement | undefined;
 
 export function browserBack(browser: Pick<Window, 'history' | 'addEventListener'>): RouterOptions['history'] {
   return {
@@ -190,14 +186,14 @@ export function browserBack(browser: Pick<Window, 'history' | 'addEventListener'
   };
 }
 
-export function initRouter(root: HTMLElement): Router {
+export function initRouter(root: HTMLElement, onBgm?: RouterOptions['onBgm']): Router {
   stage = root;
   let overlay: HTMLElement | undefined;
   function clearOverlay() {
     overlay?.remove();
     overlay = undefined;
   }
-  legacyRouter = createRouter({
+  browserRouter = createRouter({
     host: {
       createRoot() {
         const sceneRoot = el('div', { inset: '0', zIndex: '0', visibility: 'hidden' }, stage);
@@ -218,7 +214,6 @@ export function initRouter(root: HTMLElement): Router {
         for (const { index, left, top } of positions) elements[index]?.scrollTo(left, top);
       },
       loading() {
-        legacyError?.remove();
         clearOverlay();
         overlay = el('div', {
           inset: '0', zIndex: '1', background: 'rgba(0, 0, 0, 0.55)',
@@ -235,26 +230,14 @@ export function initRouter(root: HTMLElement): Router {
     },
     assets,
     history: browserBack(window),
+    onBgm,
     transition() {},
   });
-  return legacyRouter;
+  return browserRouter;
 }
 
-/** Adapter: run a legacy Screen as a Scene (until its own scene module exists). */
-export function legacyScene(screen: () => Screen): () => Scene {
-  return () => {
-    const s = screen();
-    return { assets: [], mount: ({ root }) => s.mount(root), unmount: () => s.unmount?.() };
-  };
-}
-
-export function go(screen: Screen): Promise<void> {
-  return legacyRouter.replace(legacyScene(() => screen));
-}
-
-/** The browser's stack router, for legacy screens that push ported scenes. */
 export function stackRouter(): Router {
-  return legacyRouter;
+  return browserRouter;
 }
 
 function errorBox(error: unknown, retry: () => void): HTMLElement {
@@ -266,9 +249,4 @@ function errorBox(error: unknown, retry: () => void): HTMLElement {
   button.onclick = retry;
   box.appendChild(button);
   return box;
-}
-
-export function showError(error: unknown) {
-  legacyError?.remove();
-  legacyError = errorBox(error, () => location.reload());
 }

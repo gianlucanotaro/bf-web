@@ -1,3 +1,4 @@
+import { music } from '../../audio/catalog.ts';
 import { loadTable } from '../../data/tables.ts';
 import type { Slices, Store } from '../../game/store.ts';
 import { sceneHeader, subHeader } from '../../ui/chrome.ts';
@@ -29,6 +30,7 @@ export function dungeonScene(store: Store, progression: HeaderProgression): () =
   let selectedDungeon: number | undefined;
   return () => ({
     assets: dungeonAssets,
+    bgm: music.home,
     async mount(ctx) {
       const { root, router, signal, onDispose } = ctx;
       const [layout, missions, dungeons, areas] = await Promise.all([

@@ -1,3 +1,4 @@
+import { music } from '../../audio/catalog.ts';
 import { loadMissions } from '../../game/services/quest.ts';
 import type { Slices, Store } from '../../game/store.ts';
 import { sceneHeader, subHeader } from '../../ui/chrome.ts';
@@ -18,6 +19,7 @@ export function missionScene(store: Store, progression: HeaderProgression, dunge
   let selectedMission: number | undefined;
   return () => ({
     assets: missionAssets,
+    bgm: music.home,
     async mount(ctx) {
       const { root, router, signal, onDispose } = ctx;
       const [layout, rows] = await Promise.all([Layout.load(missionLayout, 'body'), loadMissions()]);

@@ -1,3 +1,4 @@
+import { music } from '../../audio/catalog.ts';
 import { el } from '../../ui/stage.ts';
 import { Layout } from '../../ui/layout.ts';
 import { img } from '../../ui/img.ts';
@@ -36,6 +37,7 @@ function updateSlotArt(art: HTMLImageElement, unitId: number, pos: string | unde
 
 export const homeScene = (store: Store, progression: HeaderProgression): Scene => ({
   assets: homeAssets,
+  bgm: music.home,
   async mount(ctx) {
     const { root, router, signal, onDispose } = ctx;
     const [layout, rows] = await Promise.all([
