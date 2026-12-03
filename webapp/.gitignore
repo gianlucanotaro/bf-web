@@ -4,3 +4,4 @@ dist/
 src/net/keys.generated.ts
 public/data/
 public/icons/
+public/apk/

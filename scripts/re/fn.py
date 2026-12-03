@@ -33,10 +33,44 @@ def load(path):
         for s in sec.iter_symbols():
             if s['st_info']['type'] == 'STT_FUNC' and s['st_value']:
                 syms[s['st_value'] & ~1] = (s.name, s['st_size'])
+    # PLT stubs: exported functions are called through the PLT (stub i at plt+32+16*i <-> .rela.plt[i]).
+    plt_names = {}
+    plt, rela, dyn = (elf.get_section_by_name(n) for n in ('.plt', '.rela.plt', '.dynsym'))
+    if plt and rela and dyn:
+        for i, r in enumerate(rela.iter_relocations()):
+            plt_names[plt['sh_addr'] + 32 + 16 * i] = dyn.get_symbol(r['r_info_sym']).name
     # Demangle in one batch.
-    names = [n for n, _ in syms.values()]
+    names = list({n for n, _ in syms.values()} | set(plt_names.values()))
     out = subprocess.run(['c++filt', '-n'], input='\n'.join(names), capture_output=True, text=True).stdout.split('\n')
     dem = dict(zip(names, out))
+    funcs = {a: (dem.get(n, n), sz) for a, (n, sz) in syms.items()}
+    # PLT entries resolve calls only; size -1 keeps them out of pattern matches.
+    for a, n in plt_names.items():
+        funcs.setdefault(a, ('plt:' + dem.get(n, n), -1))
+    # PLT stubs -> symbol (adrp x16, page; ldr x17, [x16, #off]; ...): map GOT slot via .rela.plt.
+    rela = elf.get_section_by_name('.rela.plt')
+    dynsym = elf.get_section_by_name('.dynsym')
+    slot2name = {}
+    if rela and dynsym:
+        for r in rela.iter_relocations():
+            if r['r_info_sym']:
+                slot2name[r['r_offset']] = dynsym.get_symbol(r['r_info_sym']).name
+    plt = elf.get_section_by_name('.plt')
+    if plt:
+        pdata = plt.data()
+        base = plt['sh_addr']
+        for i in range(0, len(pdata) - 8, 4):
+            w1, w2 = struct.unpack_from('<II', pdata, i)
+            if (w1 & 0x9F00001F) == 0x90000010 and (w2 & 0xFFC003FF) == 0xF9400211:
+                immlo = (w1 >> 29) & 3; immhi = (w1 >> 5) & 0x7FFFF
+                imm = (immhi << 2) | immlo
+                if imm & (1 << 20): imm -= 1 << 21
+                pc = base + i
+                slot = ((pc & ~0xFFF) + (imm << 12)) + ((w2 >> 10) & 0xFFF) * 8
+                if slot in slot2name:
+                    names.append(slot2name[slot]); syms[pc] = (slot2name[slot], 16)
+    out = subprocess.run(['c++filt', '-n'], input='\n'.join(n for n, _ in syms.values()), capture_output=True, text=True).stdout.split('\n')
+    dem = dict(zip([n for n, _ in syms.values()], out))
     funcs = {a: (dem.get(n, n), sz) for a, (n, sz) in syms.items()}
     rodata = [(s['sh_addr'], s['sh_addr'] + s['sh_size']) for s in elf.iter_sections()
               if s.name in ('.rodata', '.data.rel.ro', '.data', '.rodata.str1.1', '.rodata.cst4', '.rodata.cst8')]
@@ -79,7 +113,10 @@ def main():
     a = ap.parse_args()
     data, segs, funcs, _ = load(a.so)
     rx = re.compile(a.pattern)
-    hits = sorted((addr, n, sz) for addr, (n, sz) in funcs.items() if rx.search(n))
+    hits = sorted((addr, n, sz) for addr, (n, sz) in funcs.items() if sz >= 0 and rx.search(n))
+    real = [h for h in hits if h[2] != 16]  # drop PLT stubs when the real body exists
+    if real and not a.list:
+        hits = real
     if a.list:
         for addr, n, sz in hits:
             print(f'{addr:#x} {sz:6d} {n}')
