@@ -67,8 +67,8 @@ initQuestService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }), store);
 const stage = mountStage(document.getElementById('stage')!);
-initRouter(stage);
-go(titleScreen());
+export const router = initRouter(stage);
+void go(titleScreen());
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('service worker', e));
