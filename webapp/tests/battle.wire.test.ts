@@ -6,10 +6,11 @@ import { Battle } from '../src/battle/engine.ts';
 import { setTableSource } from '../src/data/tables.ts';
 import { BfClient } from '../src/net/client.ts';
 import * as metadata from '../src/net/keys.generated.ts';
-import { decode, encode, type Row } from '../src/data/schema.ts';
+import { createApi } from '../src/api/generated.ts';
+import { createStore } from '../src/game/store.ts';
 import { missionStart, missionEnd, type DeckRow } from '../src/battle/protocol.ts';
 import { buildParty, buildWaves } from '../src/battle/setup.ts';
-import type { UserInfo } from '../src/game/session.ts';
+import { Session } from '../src/game/session.ts';
 
 setTableSource(async (url) => JSON.parse(await readFile(new URL(`../public${url}`, import.meta.url), 'utf8')));
 const SERVER = process.env.BF_SERVER ?? 'http://127.0.0.1:9960';
@@ -17,16 +18,17 @@ const SERVER = process.env.BF_SERVER ?? 'http://127.0.0.1:9960';
 test('LIVE: new player clears quest 1 with the engine and gets rewards', async () => {
   const c = new BfClient(() => metadata, SERVER);
   const mem = new Map<string, string>();
-  const login = await c.guestLogin(c.getDeviceId({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) }));
-  const gumiId = String(login.game_user_id);
-  await c.call('InitializeRequest', { IKqx1Cn9: [{ iN7buP2h: gumiId }] });
-  await c.call('CreateUserRequest', {
-    IKqx1Cn9: [encode({ gumi_live_userid: gumiId, handle_name: 'BattleTest' }, 'LoginInfoReq')],
-    '9u45RGcV': [encode({ element: 1 }, 'TutorialSelectedElement')],
+  const store = createStore();
+  const session = new Session(c, store, () => {
+    store.reset();
+    return createApi(c, store.applyResponse);
   });
-  const ui = decode<UserInfo>((await c.call('GetUserInfoRequest', { IKqx1Cn9: [{ iN7buP2h: gumiId }] })) as Row, 'UserInfoResp');
-  const id = { gumiId, userId: ui.loginInfo[0]!.user_id };
-  const zelBefore = ui.teamInfo[0]!.zel;
+  assert.equal(await session.start({ getItem: k => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) }), true);
+  await session.createUser('BattleTest', 1);
+  const ui = session.user;
+  const zelBefore = session.team?.zel;
+  assert.ok(ui && zelBefore !== undefined);
+  const id = { gumiId: session.gumiId, userId: session.userId };
   const start = await missionStart(c, id, 1);
   const battle = new Battle(await buildParty(ui.unitInfo), buildWaves(start), 7);
   assert.ok(battle.waves.length >= 1 && battle.waves[0]!.length >= 1);

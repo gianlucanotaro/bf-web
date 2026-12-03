@@ -58,7 +58,10 @@ function resetAccount(): void {
   accountStore.reset();
 }
 
-initSession(client, resetAccount);
+initSession(client, store, () => {
+  resetAccount();
+  return api;
+});
 const stage = mountStage(document.getElementById('stage')!);
 initRouter(stage);
 go(titleScreen());

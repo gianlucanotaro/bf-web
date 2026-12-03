@@ -1,0 +1,7 @@
+Implemented step 5. Initialize, CreateUser, and GetUserInfo now use the typed API and feed successful replies into the store. Returning login and successful creation each bootstrap with one GetUserInfo call. Store-backed session getters and retained Initialize progression keep the existing screens working without screen changes. No runtime dependencies were added.
+
+Typecheck, 38 unit tests, 4 fixture tests, 5 wire tests, and the production build passed. Wire coverage confirmed fresh guest creation, same-device account and starter persistence, and recovery after session rejection. Typecheck and unit tests also passed with the generated key file moved aside. Its contents and metadata matched after restoration.
+
+Inspected all four browser captures using cached Chromium after installed Chrome failed to start. Home showed **Tester**, level **1**, **5,000 zel**, and **0 gems**. Units showed **3 units**. [Title](/Users/rsdf/code/bffffff/work/shots/phase0/step5/title.png) · [Create](/Users/rsdf/code/bffffff/work/shots/phase0/step5/create.png) · [Home](/Users/rsdf/code/bffffff/work/shots/phase0/step5/home.png) · [Units](/Users/rsdf/code/bffffff/work/shots/phase0/step5/units.png)
+
+Nothing deferred within step 5. The mission request port and removal of the post-battle refresh remain in step 6.
