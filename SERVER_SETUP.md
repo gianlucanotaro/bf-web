@@ -62,6 +62,23 @@ docker save bf-server:prod | gzip | ssh $SERVER 'gunzip | docker load'
 ```
 `install.sh` then finds the image and doesn't rebuild. On x86_64 servers, let `install.sh` build it.
 
+## Server image (built on the Mac, downloaded by the server)
+
+The game server is compiled on the Mac and stored privately in GitHub's container registry, so the server never builds it:
+
+```sh
+gh auth refresh -s write:packages,read:packages   # once, on the Mac
+deploy/web/publish_image.sh                       # after make_release.sh; ~1 h the first time
+```
+
+On the server, log Docker into GitHub **once** with a token that has only `read:packages` (create it at https://github.com/settings/tokens/new):
+
+```sh
+ssh -t $SERVER 'sudo docker login ghcr.io -u <your-github-user>'
+```
+
+`install.sh` then downloads `ghcr.io/<user>/bf-server:latest`. If the download fails it falls back to building on the server.
+
 ## 3. Install (on the server)
 
 ```sh

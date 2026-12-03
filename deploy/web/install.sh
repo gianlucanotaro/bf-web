@@ -72,6 +72,19 @@ chmod 644 "$WEB/config.json"
 chmod -R a+rX "$WEB/dist" "$WEB/webdata" "$ASSETS"
 
 # --- Server image -------------------------------------------------------------------------
+# Default: download the prebuilt image from GitHub's registry (private; needs a one-time
+# `docker login ghcr.io` with a read:packages token). Fallback / REBUILD=1: build locally.
+IMAGE="${IMAGE:-ghcr.io/gianlucanotaro/bf-server:latest}"
+if [[ "${REBUILD:-0}" != 1 && -n "$IMAGE" ]]; then
+  say "Downloading the server image $IMAGE"
+  if docker pull --platform "linux/$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" "$IMAGE"; then
+    docker tag "$IMAGE" bf-server:prod
+  elif docker image inspect bf-server:prod >/dev/null 2>&1; then
+    echo "  pull failed; keeping the existing bf-server:prod image"
+  else
+    echo "  pull failed (not logged in? run: docker login ghcr.io -u <github-user>); building locally instead"
+  fi
+fi
 if [[ "${REBUILD:-0}" == 1 ]] || ! docker image inspect bf-server:prod >/dev/null 2>&1; then
   case "$(uname -m)" in
     x86_64) TRIPLET=x64-linux-release ;;
@@ -86,7 +99,7 @@ if [[ "${REBUILD:-0}" == 1 ]] || ! docker image inspect bf-server:prod >/dev/nul
     grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
   fi
   say "Building the game server image for $(uname -m) with $JOBS job(s) — this takes 30–90 minutes the first time"
-  sed "s/x64-linux-release/$TRIPLET/g" "$REL/server-build/prod/Dockerfile" > "$REL/server-build/prod/Dockerfile.local"
+  sed -e "s/x64-linux-release/$TRIPLET/g" -e "s#--mount=type=cache,target=/build#--mount=type=cache,id=bf-build-$TRIPLET,target=/build#" "$REL/server-build/prod/Dockerfile" > "$REL/server-build/prod/Dockerfile.local"
   DOCKER_BUILDKIT=1 docker build --build-arg "JOBS=$JOBS" -f "$REL/server-build/prod/Dockerfile.local" \
     -t bf-server:prod "$REL/server-build"
   say "Freeing build cache"
