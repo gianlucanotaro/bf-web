@@ -1,8 +1,10 @@
 // Battle field canvas: unit sprites (cgg/cgs), movement to the target, hit effects
-// (content/effect cgg 101/102), bitmap damage/heal numbers,
+// (SAM slash or content/effect CGG 101/102), bitmap damage/heal numbers,
 // BC/HC crystals flying from the hit enemy to the receiving unit, target mark, BB darkening.
 import type { BattleClock } from './clock.ts';
 import { type UnitAnimData, UnitAnimator, TICK_MS } from '../../gfx/unitAnimator.ts';
+import { contentUrl } from '../../gfx/assets.ts';
+import { loadSam } from '../../gfx/sam/textures.ts';
 import type { Fighter } from '../engine.ts';
 import { drawCggAt, loadCggAnim, type CggAnim } from './cggSprite.ts';
 import { loadBmFont, drawText, type BmFont } from './numbers.ts';
@@ -16,7 +18,15 @@ export interface Actor {
   facing: 1 | -1; alpha: number; flash: number; dying: boolean;
 }
 
-interface Fx { update(dt: number): void; draw(g: CanvasRenderingContext2D): void; done: boolean }
+interface Fx {
+  update(dt: number): void;
+  draw(g: CanvasRenderingContext2D, now: number): void;
+  dispose?(): void;
+  done: boolean;
+}
+
+// Short-layout, additive slash hit verified in work/re/SAM_SPEC.md.
+const slash = '820388BattleEffectSlashHitAdd';
 
 export class Field {
   readonly canvas: HTMLCanvasElement;
@@ -24,6 +34,7 @@ export class Field {
   private readonly dpr = Math.min(window.devicePixelRatio || 1, 2);
   readonly actors = new Map<string, Actor>();
   private fx: Fx[] = [];
+  private slashHit?: Awaited<ReturnType<typeof loadSam>>;
   private last = performance.now();
   private dark = 0;
   private darkTarget = 0;
@@ -47,6 +58,15 @@ export class Field {
     loadImage(battleArt('battle_target_mark.png')).then((i) => (this.targetMark = i)).catch(() => {});
     const drops = { bc: 'drop_battle_crystal', hc: 'drop_heart_crystal', zel: 'drop_zel', karma: 'drop_karma' } as const;
     for (const [k, base] of Object.entries(drops) as [keyof typeof drops, string][]) loadCggAnim(base).then((a) => (this.crystals[k] = a)).catch(() => {});
+    const { signal } = clock;
+    signal.addEventListener('abort', () => {
+      for (const effect of this.fx) effect.dispose?.();
+      this.fx = [];
+      this.slashHit = undefined;
+    }, { once: true });
+    void loadSam(contentUrl(`sam/${slash}/${slash}.sam`), signal)
+      .then(animation => { if (!signal.aborted) this.slashHit = animation; })
+      .catch(() => { /* retain the CGG effect */ });
     this.clock.frame(this.frame);
   }
 
@@ -117,13 +137,45 @@ export class Field {
   idle(a: Actor) { a.anim?.play('idle'); }
 
   /**
-   * Hit burst from content/effect (effect_cgg/cgs + effect_anime): 102 normal hit, 101 the large
+   * SAM slash for an ordinary hit. The CGG fallback uses 102 for a normal hit, 101 for the large
    * one for critical / Brave Burst hits. (UnitMst.effect_frame ids are not hit-effect ids: 121 is an
    * ice-crystal particle; see BATTLE_UI_SPEC.md.)
    */
   async hitEffect(target: Actor, big = false) {
     const [cx, cy] = this.centre(target);
     const x = cx + (Math.random() * 14 - 7), y = cy + (Math.random() * 14 - 7);
+    if (this.clock.signal.aborted) return;
+    if (!big && this.slashHit) {
+      try {
+        // The source stage is 640 px square. Place its center on the target.
+        const player = this.slashHit.play({
+          startMs: performance.now(), x: x - 160, y: y - 160,
+          scale: 0.5, blend: 'additive', section: 'start',
+        });
+        const effect: Fx = {
+          done: false,
+          update: () => {},
+          dispose: player.dispose,
+          draw: (g, now) => {
+            try {
+              effect.done = !player.draw(g, now);
+            } catch {
+              effect.done = true;
+              this.slashHit = undefined;
+              void this.cggHit(x, y, big);
+            }
+          },
+        };
+        this.fx.push(effect);
+        return;
+      } catch {
+        this.slashHit = undefined;
+      }
+    }
+    await this.cggHit(x, y, big);
+  }
+
+  private async cggHit(x: number, y: number, big: boolean) {
     try {
       const id = big ? '101' : '102';
       const anim = await loadCggAnim(`effect_${id}`, hitEffectUrls(id));
@@ -236,8 +288,11 @@ export class Field {
       g.drawImage(this.targetMark, cx - s / 2, cy - s / 2, s, s);
     }
     for (const f of this.fx) f.update(dt);
-    for (const f of this.fx) f.draw(g);
-    this.fx = this.fx.filter((f) => !f.done);
+    for (const f of this.fx) f.draw(g, now);
+    this.fx = this.fx.filter(f => {
+      if (f.done) f.dispose?.();
+      return !f.done;
+    });
     this.clock.frame(this.frame);
   };
 }

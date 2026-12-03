@@ -4,6 +4,8 @@
 //  - menu_btn (battle_menu_btn1/2), auto_btn (battle_auto_btn3 = AUTO, battle_autooff_btn1 = AUTO OFF)
 //  - item_area: battle_footer_base_ip5 + battle_footer_frame_ip5 (items are not implemented: empty slots)
 //  - enemy_name / enemy_elem / enemy_hp_gage for the targeted enemy
+import { contentUrl } from '../../gfx/assets.ts';
+import { loadSam } from '../../gfx/sam/textures.ts';
 import { el } from '../../ui/stage.ts';
 import { sprite } from '../../ui/img.ts';
 import type { Fighter } from '../engine.ts';
@@ -31,6 +33,9 @@ export class Hud {
   private enemyFill: HTMLElement;
   private banner: HTMLElement;
   private bbName: HTMLElement;
+  private bbCanvas: HTMLCanvasElement;
+  private bbArt?: readonly Awaited<ReturnType<typeof loadSam>>[];
+  private stopBurst?: () => void;
 
   constructor(readonly root: HTMLElement, L: Layout, private readonly clock: BattleClock, onAuto: () => void, onMenu: () => void) {
     const top = (id: string) => { const b = L.get(id); return { ...b, y: b.y - OFFSET_Y + HEADER_DY }; };
@@ -82,6 +87,17 @@ export class Hud {
     const ff = el('img', { x: 0, y: 568 - 113.5, w: 320, h: 113.5, pointerEvents: 'none' }, root);
     ff.src = battleArt('battle_footer_frame_ip5.png');
 
+    this.bbCanvas = el('canvas', { x: 0, y: 0, w: 320, h: 150, pointerEvents: 'none' }, root);
+    this.bbCanvas.width = 640;
+    this.bbCanvas.height = 300;
+    void Promise.all(['BraveBurstCutin', 'BraveBurstCutinAdd'].map(
+      name => loadSam(contentUrl(`sam/${name}/${name}.sam`), clock.signal),
+    )).then(art => { if (!clock.signal.aborted) this.bbArt = art; }).catch(() => {});
+    clock.signal.addEventListener('abort', () => {
+      this.stopBurst?.();
+      this.bbArt = undefined;
+    }, { once: true });
+
     this.bbName = el('div', { x: 0, y: 66, w: 320, h: 22, lineHeight: '22px', textAlign: 'center', fontSize: '13px', display: 'none', pointerEvents: 'none',
       background: 'linear-gradient(90deg,transparent,rgba(0,0,0,.65) 20%,rgba(0,0,0,.65) 80%,transparent)' }, root);
     this.bbName.className = 'label';
@@ -113,12 +129,49 @@ export class Hud {
     this.enemyFill.style.width = `${w}px`;
   }
 
-  /** Brave Burst name strip (fallback: the original draws it with the BB cut-in .sam). */
+  /** Keep the name readable with either the SAM cut-in or the existing strip. */
   burstName(name: string, ms = 1100) {
+    this.stopBurst?.();
     this.bbName.textContent = name;
     this.bbName.style.display = 'block';
-    this.bbName.animate([{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 150 });
-    this.clock.timeout(() => (this.bbName.style.display = 'none'), ms);
+    const g = this.bbCanvas.getContext('2d');
+    if (g && this.bbArt) {
+      const startMs = performance.now();
+      const players = this.bbArt.map((art, i) => art.play({
+        startMs, y: -82, scale: 0.5, blend: i === 0 ? 'normal' : 'additive',
+      }));
+      this.bbName.style.backgroundColor = 'transparent';
+      this.bbName.style.backgroundImage = 'none';
+      let cancel = () => {};
+      const stop = () => {
+        cancel();
+        for (const player of players) player.dispose();
+        g.clearRect(0, 0, 320, 150);
+        this.bbName.style.display = 'none';
+      };
+      this.stopBurst = stop;
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      const frame = (now: number) => {
+        g.clearRect(0, 0, 320, 150);
+        try {
+          const active = players.map(player => player.draw(g, now)).some(Boolean);
+          if (active) cancel = this.clock.frame(frame);
+          else stop();
+        } catch {
+          this.bbArt = undefined;
+          this.burstName(name, ms);
+        }
+      };
+      cancel = this.clock.frame(frame);
+      return;
+    }
+    this.bbName.style.backgroundImage = '';
+    const animation = this.bbName.animate(
+      [{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 150 },
+    );
+    const cancel = this.clock.timeout(() => (this.bbName.style.display = 'none'), ms);
+    this.stopBurst = () => { cancel(); animation.cancel(); };
   }
 
   /** Victory / defeat banner (fallback text: no matching art found in the content). */
