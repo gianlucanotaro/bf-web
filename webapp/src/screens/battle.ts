@@ -5,7 +5,7 @@
 // (or on AUTO) the enemy phase runs (Battle.endPlayerPhase) and is animated.
 import { el } from '../ui/stage.ts';
 import { contentUrl } from '../ui/paths.ts';
-import { go, showError, type Screen } from '../ui/router.ts';
+import { go, showError, stackRouter, type Screen } from '../ui/router.ts';
 import { session } from '../game/session.ts';
 import { Battle, type BattleEvent, type Fighter } from '../battle/engine.ts';
 import { quests, type QuestAttempt } from '../game/services/quest.ts';
@@ -15,7 +15,6 @@ import { UnitPanel, emptyPanel } from '../battle/view/panel.ts';
 import { Hud } from '../battle/view/hud.ts';
 import { loadBattleLayout, PARTY_POS, OFFSET_Y } from '../battle/view/layout.ts';
 import { resultScreen } from './result.ts';
-import { questScreen } from './quest.ts';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -32,7 +31,7 @@ export const battleScreen = (missionId: number, title: string, bgImg: string): S
 
       const back = (e: unknown) => {
         showError(e);
-        setTimeout(() => { if (!stopped) go(questScreen()); }, 2500);
+        setTimeout(() => { if (!stopped) void stackRouter().pop(); }, 2500);
       };
       let attempt: QuestAttempt;
       let battle: Battle;
@@ -72,7 +71,7 @@ export const battleScreen = (missionId: number, title: string, bgImg: string): S
       const hud = new Hud(root, L, () => { auto = !auto; hud.setAuto(auto); if (auto) autoStep(); }, () => {
         if (finished || battle.over || !window.confirm('Give up this quest?')) return;
         finished = true;
-        void attempt.abandon().then(() => { if (!stopped) go(questScreen()); }).catch(back);
+        void attempt.abandon().then(() => { if (!stopped) void stackRouter().pop(); }).catch(back);
       });
       hud.rewards(0, 0, 0);
       const panels = new Map<string, UnitPanel>();

@@ -5,9 +5,8 @@ import { el } from '../ui/stage.ts';
 import { Layout } from '../ui/layout.ts';
 import { img, windowFrame, labeledButton } from '../ui/img.ts';
 import { bmText } from '../ui/bmfont.ts';
-import { go, type Screen } from '../ui/router.ts';
+import { stackRouter, type Screen } from '../ui/router.ts';
 import type { MissionRewardInfo } from '../api/generated.ts';
-import { questScreen } from './quest.ts';
 
 export const resultScreen = (title: string, win: boolean, reward: MissionRewardInfo): Screen => ({
   async mount(root) {
@@ -48,6 +47,6 @@ export const resultScreen = (title: string, win: boolean, reward: MissionRewardI
       t.className = 'label';
       t.textContent = 'LEVEL UP!';
     }
-    labeledButton(root, '/apk/sub_m_btn', '/apk/ok_btn_label', { x: 109, y: 452, w: 102, h: 42 }, () => go(questScreen())); // below lvup_text (y 412..436)
+    labeledButton(root, '/apk/sub_m_btn', '/apk/ok_btn_label', { x: 109, y: 452, w: 102, h: 42 }, () => void stackRouter().pop()); // below lvup_text (y 412..436)
   },
 });

@@ -1,7 +1,22 @@
 import type { Api, LoginInfoReq, MissionRewardInfo } from '../../api/generated.ts';
 import type { BattleResult } from '../../battle/engine.ts';
 import type { MissionWaves } from '../../battle/protocol.ts';
+import { loadTable } from '../../data/tables.ts';
 import type { Store } from '../store.ts';
+
+interface MissionMst {
+  id: number;
+  name_key: string;
+  dungeon_id: number;
+  disp_order: number;
+  energy_use: number;
+  battle_count: number;
+  description?: string;
+}
+
+export function loadMissions(): Promise<MissionMst[]> {
+  return loadTable<MissionMst>('F_MISSION_MST', 'MissionMst');
+}
 
 export interface QuestAttempt {
   readonly waves: MissionWaves;

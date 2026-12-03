@@ -5,7 +5,9 @@ import { createScene } from './screens/create/scene.ts';
 import { homeScene } from './screens/home/scene.ts';
 import { unitsScene } from './screens/units/scene.ts';
 import { placeholderScene } from './screens/placeholder/scene.ts';
-import { questScreen } from './screens/quest.ts';
+import { dungeonScene } from './screens/quest/dungeon.ts';
+import { missionScene } from './screens/quest/mission.ts';
+import { battleScreen } from './screens/battle.ts';
 import { openTitle, registerRoutes } from './screens/routes.ts';
 
 import { createApi, type RequestClass } from './api/generated.ts';
@@ -79,7 +81,13 @@ registerRoutes({
   create: () => createScene(session),
   home: () => homeScene(store, session.init.progression ?? []),
   units: () => unitsScene(store, session.init.progression ?? []),
-  quest: legacyScene(questScreen),
+  dungeon: () => dungeonScene(store, session.init.progression ?? []),
+  mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
+  battle: (missionId, title, background) => ({
+    ...legacyScene(() => battleScreen(missionId, title, background))(),
+    // Legacy Battle leaves through its Menu so it can reconcile a confirmed abandon.
+    onBack: () => false,
+  }),
   placeholder: placeholderScene,
 });
 void openTitle(router);
