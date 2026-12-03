@@ -7,7 +7,9 @@ import { el } from '../../ui/stage.ts';
 import { sprite } from '../../ui/img.ts';
 import { contentUrl } from '../../ui/paths.ts';
 import type { Fighter } from '../engine.ts';
-import { UI, elementIcon, PANEL_FOR, type Box } from './layout.ts';
+import type { Layout } from '../../ui/layout.ts';
+import type { BattleClock } from './clock.ts';
+import { UI, elementIcon, PANEL_FOR } from './layout.ts';
 import { BATTLE_UI, battleArt } from './assets.ts';
 import { BmLabel, loadBmFont } from './numbers.ts';
 import { drawCggAt, loadCggAnim, type CggAnim } from './cggSprite.ts';
@@ -34,6 +36,7 @@ export class UnitPanel {
   private dead: HTMLImageElement;
   private bbLabel: HTMLElement;
   private glow: HTMLCanvasElement;
+  private cancelFrame?: () => void;
   private glowOn = false;
   private bgAnim?: CggAnim;
   private barAnim?: CggAnim;
@@ -41,11 +44,11 @@ export class UnitPanel {
   private gaugeBox: { x: number; y: number };
   private hpBox: { x: number; y: number };
 
-  constructor(parent: HTMLElement, readonly f: Fighter, index: number, L: Map<string, Box>,
+  constructor(parent: HTMLElement, readonly f: Fighter, index: number, L: Layout, private readonly clock: BattleClock,
     onTap: (key: string) => void, onSwipe: (key: string) => void) {
-    const fr = L.get(PANEL_FOR[index]!)!;
-    const o = L.get('frame1')!;
-    const rel = (id: string) => { const b = L.get(id)!; return { x: b.x - o.x, y: b.y - o.y, w: b.w, h: b.h, font: b.font }; };
+    const fr = L.get(PANEL_FOR[index]!);
+    const o = L.get('frame1');
+    const rel = (id: string) => { const b = L.get(id); return { x: b.x - o.x, y: b.y - o.y, w: b.w, h: b.h, font: b.font }; };
     const r = el('div', { x: fr.x, y: fr.y, w: 160, h: 58, touchAction: 'none', cursor: 'pointer' }, parent);
     this.root = r;
     const face = rel('unit_face');
@@ -85,15 +88,16 @@ export class UnitPanel {
 
     // Tap = act now; swipe up (original: flick the panel upwards) = Brave Burst.
     let y0: number | undefined;
-    r.onpointerdown = (ev) => { y0 = ev.clientY; r.setPointerCapture?.(ev.pointerId); };
-    r.onpointerup = (ev) => {
+    const options = { signal: clock.signal };
+    r.addEventListener('pointerdown', (ev) => { y0 = ev.clientY; r.setPointerCapture?.(ev.pointerId); }, options);
+    r.addEventListener('pointerup', (ev) => {
       if (y0 === undefined) return;
       const scale = r.getBoundingClientRect().height / 58 || 1;
       const up = (y0 - ev.clientY) / scale;
       y0 = undefined;
       if (up > 18) onSwipe(f.key); else onTap(f.key);
-    };
-    r.onpointercancel = () => { y0 = undefined; };
+    }, options);
+    r.addEventListener('pointercancel', () => { y0 = undefined; }, options);
   }
 
   update(s: PanelState, canBurst: boolean) {
@@ -112,8 +116,11 @@ export class UnitPanel {
     if (ready !== this.glowOn) {
       this.glowOn = ready;
       this.t0 = performance.now();
-      if (ready) requestAnimationFrame(this.tick);
-      else this.glow.getContext('2d')!.clearRect(0, 0, 320, 116);
+      if (ready) this.cancelFrame = this.clock.frame(this.tick);
+      else {
+        this.cancelFrame?.();
+        this.glow.getContext('2d')!.clearRect(0, 0, 320, 116);
+      }
     }
   }
 
@@ -132,13 +139,13 @@ export class UnitPanel {
     if (this.bgAnim) drawCggAt(g, this.bgAnim, t, 0, 0, 1, true, 0.8);
     if (this.barAnim) drawCggAt(g, this.barAnim, t, (this.gaugeBox.x - 2) * 2, (this.gaugeBox.y - 4.5) * 2, 1, true);
     g.restore();
-    requestAnimationFrame(this.tick);
+    this.cancelFrame = this.clock.frame(this.tick);
   };
 }
 
 /** Empty party slot (MissionBattleManager::setUnitPanelNothing): the grey frame with no unit. */
-export function emptyPanel(parent: HTMLElement, index: number, L: Map<string, Box>) {
-  const fr = L.get(PANEL_FOR[index]!)!;
+export function emptyPanel(parent: HTMLElement, index: number, L: Layout) {
+  const fr = L.get(PANEL_FOR[index]!);
   const d = sprite(parent, BATTLE_UI, src(UI.frameDead), { x: fr.x, y: fr.y });
   d.style.filter = 'brightness(0.55)';
   return d;

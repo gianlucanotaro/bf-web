@@ -1,3 +1,4 @@
+import type { MissionRewardInfo } from '../api/generated.ts';
 import { stackRouter } from '../ui/router.ts';
 import type { Router, Scene } from '../ui/scene.ts';
 
@@ -15,6 +16,7 @@ interface Routes {
   dungeon: () => () => Scene;
   mission: (dungeon: DungeonSelection) => () => Scene;
   battle: (missionId: number, title: string, background: string) => Scene;
+  result: (title: string, win: boolean, reward: MissionRewardInfo) => Scene;
   placeholder: (title: string) => () => Scene;
 }
 
@@ -56,4 +58,8 @@ export function openBattle(router: Router, missionId: number, title: string, bac
 export function openPlaceholder(router: Router, title: string, replace = false): Promise<void> {
   const scene = routes.placeholder(title);
   return replace ? router.replace(scene) : router.push(scene);
+}
+
+export function openResult(router: Router, title: string, win: boolean, reward: MissionRewardInfo): Promise<void> {
+  return router.replace(() => routes.result(title, win, reward));
 }

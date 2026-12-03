@@ -1,16 +1,20 @@
 // Quest results (MissionResultScene, layout_mission_result_top.csv): common/base.jpg,
 // mission_result_get_cap_frame.png label plates, zell_thum / karma_thum / experience_point
 // icons, num32 bitmap numbers, dl_bar exp bar, composite OK button.
-import { el } from '../ui/stage.ts';
-import { Layout } from '../ui/layout.ts';
-import { img, windowFrame, labeledButton } from '../ui/img.ts';
-import { bmText } from '../ui/bmfont.ts';
-import { stackRouter, type Screen } from '../ui/router.ts';
-import type { MissionRewardInfo } from '../api/generated.ts';
+import { el } from '../../ui/stage.ts';
+import { Layout } from '../../ui/layout.ts';
+import { img, windowFrame } from '../../ui/img.ts';
+import type { Scene } from '../../ui/scene.ts';
+import { artButton, PLATE } from '../../ui/widgets/button.ts';
+import { bitmapLabel } from '../../ui/widgets/label.ts';
+import { resultAssets, resultLayout } from './assets.ts';
+import type { MissionRewardInfo } from '../../api/generated.ts';
 
-export const resultScreen = (title: string, win: boolean, reward: MissionRewardInfo): Screen => ({
-  async mount(root) {
-    const L = await Layout.load('layout_mission_result_top', 'body');
+export const resultScene = (title: string, win: boolean, reward: MissionRewardInfo): Scene => ({
+  assets: resultAssets,
+  async mount({ root, signal, router, onDispose }) {
+    const L = await Layout.load(resultLayout, 'body');
+    signal.throwIfAborted();
     img(root, 'common/base.jpg', { x: 0, y: 0, w: 320, h: 568 });
     windowFrame(root, { x: 10, y: 160, w: 300, h: 282 }); // encloses quest_name .. lvup_text
     const q = L.get('quest_name');
@@ -32,12 +36,12 @@ export const resultScreen = (title: string, win: boolean, reward: MissionRewardI
       const t = el('div', { x: l.x + 4, y: l.y, w: l.w, h: l.h, lineHeight: `${l.h}px`, fontSize: '12px' }, root);
       t.className = 'label';
       t.textContent = names[lb] ?? '';
-      bmText(root, 'num32_font', String(val), n, 'right');
+      bitmapLabel(root, n, 'num32_font', val);
     }
     const el_ = L.get('get_exp_label');
     const en = L.get('get_exp_num');
     img(root, 'common/experience_point.png', { x: el_.x, y: el_.y + 2, w: 68, h: 15 });
-    bmText(root, 'num32_font', String(reward.inc_exp), en, 'right');
+    bitmapLabel(root, en, 'num32_font', reward.inc_exp);
     const bar = L.get('exp_bar');
     img(root, '/apk/dl_bar_frame.png', { x: bar.x, y: bar.y, w: bar.w, h: bar.h });
     img(root, '/apk/dl_bar.png', { x: bar.x, y: bar.y, w: bar.w * (reward.lvlup_flag ? 1 : 0.35), h: bar.h });
@@ -47,6 +51,9 @@ export const resultScreen = (title: string, win: boolean, reward: MissionRewardI
       t.className = 'label';
       t.textContent = 'LEVEL UP!';
     }
-    labeledButton(root, '/apk/sub_m_btn', '/apk/ok_btn_label', { x: 109, y: 452, w: 102, h: 42 }, () => void stackRouter().pop()); // below lvup_text (y 412..436)
+    // The original OK plate sits below lvup_text (y 412..436).
+    const ok = artButton(root, { x: 109, y: 452, ...PLATE.subM },
+      { base: '/apk/sub_m_btn', label: '/apk/ok_btn_label', text: 'OK' }, () => router.pop());
+    onDispose(() => { ok.el.onclick = null; });
   },
 });

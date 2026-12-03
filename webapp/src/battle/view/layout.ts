@@ -6,28 +6,13 @@
 //   down by 44 points; the field background is extended to the top.
 // - Sprite rects on battle_ui.png are the CCRect constants in MissionBattleManager::initializeChild
 //   (@0x10603e0) / setUnitPanel (@0x106ce0c) / ArenaUnit::setHpGage (@0x10ea620), in points (x2 = pixels).
-import { contentUrl } from '../../ui/paths.ts';
+import { Layout } from '../../ui/layout.ts';
+import { ANCHOR_DY } from '../../ui/layoutCsv.ts';
 
-export const OFFSET_Y = 44;
+export const OFFSET_Y = ANCHOR_DY.body;
 
-export interface Box { x: number; y: number; w: number; h: number; font: number }
-
-/** Parse a layout_*.csv into points (already offset for the 568-high stage). */
-export function parseLayout(text: string, offsetY = OFFSET_Y): Map<string, Box> {
-  const m = new Map<string, Box>();
-  for (const line of text.split(/\r?\n/)) {
-    const p = line.split(',');
-    if (p.length < 6 || !p[5]) continue;
-    const [x, y, w, h, f] = p.slice(0, 5).map(Number);
-    m.set(p[5].trim(), { x: x! / 2, y: y! / 2 + offsetY, w: w! / 2, h: h! / 2, font: f! / 2 });
-  }
-  return m;
-}
-
-export async function loadBattleLayout(): Promise<Map<string, Box>> {
-  const r = await fetch(contentUrl('_dlcbundle/layout_battle.csv'));
-  if (!r.ok) throw new Error(`layout_battle.csv: HTTP ${r.status}`);
-  return parseLayout(await r.text());
+export function loadBattleLayout(): Promise<Layout> {
+  return Layout.load('layout_battle', 'body');
 }
 
 /** Pixel rects [x, y, w, h] on battle/battle_ui.png (700x1350). */

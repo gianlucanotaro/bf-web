@@ -7,7 +7,9 @@
 import { el } from '../../ui/stage.ts';
 import { sprite } from '../../ui/img.ts';
 import type { Fighter } from '../engine.ts';
-import { UI, elementIcon, type Box } from './layout.ts';
+import type { Layout } from '../../ui/layout.ts';
+import type { BattleClock } from './clock.ts';
+import { UI, OFFSET_Y, elementIcon } from './layout.ts';
 import { BATTLE_UI, battleArt } from './assets.ts';
 import { BmLabel, loadBmFont } from './numbers.ts';
 
@@ -30,8 +32,8 @@ export class Hud {
   private banner: HTMLElement;
   private bbName: HTMLElement;
 
-  constructor(readonly root: HTMLElement, L: Map<string, Box>, onAuto: () => void, onMenu: () => void) {
-    const top = (id: string) => { const b = L.get(id)!; return { ...b, y: b.y - 44 + HEADER_DY }; };
+  constructor(readonly root: HTMLElement, L: Layout, private readonly clock: BattleClock, onAuto: () => void, onMenu: () => void) {
+    const top = (id: string) => { const b = L.get(id); return { ...b, y: b.y - OFFSET_Y + HEADER_DY }; };
     const hdr = el('img', { x: 0, y: 0, w: 320, h: 47.5, pointerEvents: 'none' }, root);
     hdr.src = battleArt('battle_header_ip5.png');
     const f02 = loadBmFont('battle_ui_font02');
@@ -47,9 +49,11 @@ export class Hud {
     const menu = el('img', { x: m.x, y: m.y - 2, w: 56, h: 21 }, root);
     menu.src = battleArt('battle_menu_btn1.png');
     menu.className = 'btn';
-    menu.onpointerdown = () => (menu.src = battleArt('battle_menu_btn2.png'));
-    menu.onpointerup = menu.onpointerleave = () => (menu.src = battleArt('battle_menu_btn1.png'));
-    menu.onclick = onMenu;
+    const options = { signal: clock.signal };
+    const normalMenu = () => { menu.src = battleArt('battle_menu_btn1.png'); };
+    menu.addEventListener('pointerdown', () => { menu.src = battleArt('battle_menu_btn2.png'); }, options);
+    for (const type of ['pointerup', 'pointerleave', 'pointercancel']) menu.addEventListener(type, normalMenu, options);
+    menu.addEventListener('click', onMenu, options);
 
     // Battle count under the header: "BATTLE" caption + battle_ui_font01 "n/m".
     this.wave = el('div', { x: 4, y: 49, w: 60, h: 14, fontSize: '9px', lineHeight: '14px', pointerEvents: 'none' }, root);
@@ -57,15 +61,15 @@ export class Hud {
     this.wave.textContent = 'BATTLE';
     this.waveNum = new BmLabel(root, { x: 40, y: 48, w: 36, h: 16 }, loadBmFont('battle_ui_font01'), 'left', 0.5);
 
-    const a = L.get('auto_btn')!;
+    const a = L.get('auto_btn');
     this.auto = el('img', { x: a.x, y: a.y, w: a.w, h: a.h }, root);
     this.auto.className = 'btn';
     this.auto.src = battleArt('battle_auto_btn3.png');
-    this.auto.onclick = onAuto;
+    this.auto.addEventListener('click', onAuto, options);
 
     // Targeted enemy: name, element, HP gauge (enemy_name / enemy_elem / enemy_hp_gage).
     this.enemy = el('div', { x: 0, y: 0, w: 320, h: 276, pointerEvents: 'none', display: 'none' }, root);
-    const en = L.get('enemy_name')!, ee = L.get('enemy_elem')!, eg = L.get('enemy_hp_gage')!;
+    const en = L.get('enemy_name'), ee = L.get('enemy_elem'), eg = L.get('enemy_hp_gage');
     this.enemyElem = sprite(this.enemy, BATTLE_UI, src(elementIcon(1)), { x: ee.x, y: ee.y, w: 13.5, h: 13.5 });
     this.enemyName = el('div', { x: en.x, y: en.y, w: en.w, h: en.h, lineHeight: `${en.h}px`, fontSize: `${en.font}px`, whiteSpace: 'nowrap' }, this.enemy);
     this.enemyName.className = 'label';
@@ -110,11 +114,11 @@ export class Hud {
   }
 
   /** Brave Burst name strip (fallback: the original draws it with the BB cut-in .sam). */
-  async burstName(name: string, ms = 1100) {
+  burstName(name: string, ms = 1100) {
     this.bbName.textContent = name;
     this.bbName.style.display = 'block';
     this.bbName.animate([{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 150 });
-    setTimeout(() => (this.bbName.style.display = 'none'), ms);
+    this.clock.timeout(() => (this.bbName.style.display = 'none'), ms);
   }
 
   /** Victory / defeat banner (fallback text: no matching art found in the content). */

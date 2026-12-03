@@ -1,6 +1,7 @@
 // Battle field canvas: unit sprites (cgg/cgs), movement to the target, hit effects
 // (content/effect cgg 101/102), bitmap damage/heal numbers,
 // BC/HC crystals flying from the hit enemy to the receiving unit, target mark, BB darkening.
+import type { BattleClock } from './clock.ts';
 import { UnitAnimator, TICK_MS } from '../../gfx/unitAnimator.ts';
 import type { Fighter } from '../engine.ts';
 import { drawCggAt, loadCggAnim, type CggAnim } from './cggSprite.ts';
@@ -9,7 +10,6 @@ import { battleArt, loadImage } from './assets.ts';
 import { contentUrl } from '../../ui/paths.ts';
 
 export const FIELD_H = 276; // stage y where the unit panel starts (layout_battle frame1 y=465/2+44)
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const ease = (t: number) => 1 - (1 - t) * (1 - t);
 
 export interface Actor {
@@ -33,7 +33,6 @@ export class Field {
   readonly actors = new Map<string, Actor>();
   private fx: Fx[] = [];
   private last = performance.now();
-  private stopped = false;
   private dark = 0;
   private darkTarget = 0;
   targetKey?: string;
@@ -42,7 +41,7 @@ export class Field {
   private healFont?: BmFont;
   private crystals: Partial<Record<'bc' | 'hc' | 'zel' | 'karma', CggAnim>> = {};
 
-  constructor(parent: HTMLElement) {
+  constructor(parent: HTMLElement, private readonly clock: BattleClock) {
     const c = document.createElement('canvas');
     Object.assign(c.style, { position: 'absolute', left: '0px', top: '0px', width: '320px', height: `${FIELD_H}px` });
     c.width = 320 * this.dpr;
@@ -56,10 +55,8 @@ export class Field {
     loadImage(battleArt('battle_target_mark.png')).then((i) => (this.targetMark = i)).catch(() => {});
     const drops = { bc: 'drop_battle_crystal', hc: 'drop_heart_crystal', zel: 'drop_zel', karma: 'drop_karma' } as const;
     for (const [k, base] of Object.entries(drops) as [keyof typeof drops, string][]) loadCggAnim(base).then((a) => (this.crystals[k] = a)).catch(() => {});
-    requestAnimationFrame(this.frame);
+    this.clock.frame(this.frame);
   }
-
-  stop() { this.stopped = true; }
 
   addActor(f: Fighter, x: number, y: number, facing: 1 | -1): Actor {
     const a: Actor = { f, x, y, homeX: x, homeY: y, facing, alpha: 1, flash: 0, dying: false };
@@ -97,23 +94,30 @@ export class Field {
     if (a.anim?.has('move')) a.anim.play('move');
     const x0 = a.x, y0 = a.y;
     const t0 = performance.now();
-    while (!this.stopped) {
+    while (!this.clock.signal.aborted) {
       const t = Math.min(1, (performance.now() - t0) / ms);
       a.x = x0 + (x - x0) * ease(t);
       a.y = y0 + (y - y0) * ease(t);
       if (t >= 1) break;
-      await new Promise((r) => requestAnimationFrame(r));
+      await this.clock.nextFrame();
     }
   }
 
   /** Play an animation once; resolves when it ends (or after `capMs`). Returns its start time. */
   playOnce(a: Actor, name: 'atk' | 'skill', capMs = 2500): { start: number; done: Promise<void> } {
     const start = performance.now();
-    if (!a.anim) return { start, done: sleep(400) };
+    if (!a.anim) return { start, done: this.clock.sleep(400) };
     const an = a.anim;
     const done = new Promise<void>((res) => {
-      an.play(an.has(name) ? name : 'atk', { loop: false, onEnd: () => res() });
-      setTimeout(res, Math.min(capMs, an.durationMs(name) + 50));
+      const { signal } = this.clock;
+      const finish = () => {
+        cancelTimeout();
+        signal.removeEventListener('abort', finish);
+        res();
+      };
+      const cancelTimeout = this.clock.timeout(finish, Math.min(capMs, an.durationMs(name) + 50));
+      signal.addEventListener('abort', finish, { once: true });
+      an.play(an.has(name) ? name : 'atk', { loop: false, onEnd: finish });
     });
     return { start, done };
   }
@@ -130,6 +134,7 @@ export class Field {
     const x = cx + (Math.random() * 14 - 7), y = cy + (Math.random() * 14 - 7);
     try {
       const anim = await loadEffectCgg(big ? '101' : '102');
+      if (this.clock.signal.aborted) return;
       let t = 0;
       const fx: Fx = { done: false, update: (dt) => { t += dt; }, draw: (g) => { fx.done = !drawCggAt(g, anim, t, x, y, big ? 0.7 : 0.6); } };
       this.fx.push(fx);
@@ -166,10 +171,16 @@ export class Field {
     const dur = 650 + Math.random() * 150;
     const pause = 200 + Math.random() * 150; // drops bounce on the ground before being absorbed
     return new Promise((res) => {
+      const { signal } = this.clock;
+      const finish = () => {
+        signal.removeEventListener('abort', finish);
+        res();
+      };
+      signal.addEventListener('abort', finish, { once: true });
       let t = 0;
       const fx: Fx = {
         done: false,
-        update: (dt) => { t += dt; if (t >= pause + dur) { fx.done = true; res(); } },
+        update: (dt) => { t += dt; if (t >= pause + dur) { fx.done = true; finish(); } },
         draw: (g) => {
           const anim = this.crystals[kind];
           let x: number, y: number;
@@ -194,16 +205,16 @@ export class Field {
     a.dying = true;
     a.flash = ms;
     const t0 = performance.now();
-    while (!this.stopped) {
+    while (!this.clock.signal.aborted) {
       const t = (performance.now() - t0) / ms;
       a.alpha = Math.max(0, 1 - t);
       if (t >= 1) break;
-      await new Promise((r) => requestAnimationFrame(r));
+      await this.clock.nextFrame();
     }
   }
 
   private frame = (now: number) => {
-    if (this.stopped) return;
+    if (this.clock.signal.aborted) return;
     const dt = Math.min(100, now - this.last);
     this.last = now;
     const g = this.g;
@@ -234,7 +245,7 @@ export class Field {
     for (const f of this.fx) f.update(dt);
     for (const f of this.fx) f.draw(g);
     this.fx = this.fx.filter((f) => !f.done);
-    requestAnimationFrame(this.frame);
+    this.clock.frame(this.frame);
   };
 }
 

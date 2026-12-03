@@ -1,5 +1,5 @@
 import { mountStage } from './ui/stage.ts';
-import { initRouter, legacyScene } from './ui/router.ts';
+import { initRouter } from './ui/router.ts';
 import { titleScene } from './screens/title/scene.ts';
 import { createScene } from './screens/create/scene.ts';
 import { homeScene } from './screens/home/scene.ts';
@@ -7,11 +7,12 @@ import { unitsScene } from './screens/units/scene.ts';
 import { placeholderScene } from './screens/placeholder/scene.ts';
 import { dungeonScene } from './screens/quest/dungeon.ts';
 import { missionScene } from './screens/quest/mission.ts';
-import { battleScreen } from './screens/battle.ts';
+import { battleScene } from './screens/battle/scene.ts';
+import { resultScene } from './screens/result/scene.ts';
 import { openTitle, registerRoutes } from './screens/routes.ts';
 
 import { createApi, type RequestClass } from './api/generated.ts';
-import { initQuestService } from './game/services/quest.ts';
+import { initQuestService, quests } from './game/services/quest.ts';
 import { initSession, session } from './game/session.ts';
 import { createStore } from './game/store.ts';
 import { BfClient, type ProtocolMetadata } from './net/client.ts';
@@ -83,11 +84,8 @@ registerRoutes({
   units: () => unitsScene(store, session.init.progression ?? []),
   dungeon: () => dungeonScene(store, session.init.progression ?? []),
   mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
-  battle: (missionId, title, background) => ({
-    ...legacyScene(() => battleScreen(missionId, title, background))(),
-    // Legacy Battle leaves through its Menu so it can reconcile a confirmed abandon.
-    onBack: () => false,
-  }),
+  battle: (missionId, title, background) => battleScene(missionId, title, background, session.units, quests),
+  result: resultScene,
   placeholder: placeholderScene,
 });
 void openTitle(router);

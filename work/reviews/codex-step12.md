@@ -1,0 +1,7 @@
+Implemented step 12. Result was ported first, then Battle. Result replaces Battle on the stack, and OK returns to the mission list without remounting the finished fight. Battle uses the shared CSV parser with the original offsets and disposes input listeners, timers, and animation frames on exit. Combat rules and runtime asset loading were preserved.
+
+**Browser verification.** A fresh Tester landed a manual attack, won on AUTO, saw server-derived rewards, and returned to the mission list with **CLEAR**. DevTools counted one MissionEnd for the win and zero for abandon, with no queued or continuing battle animation frames after either exit. Browser Back opened the confirmation, and MENU and Escape were vetoed during submission. A separate swipe test verified Brave Burst with a primed gauge. [Inspected PNGs](/Users/rsdf/code/bffffff/work/shots/phase0/step12) · [Review notes](/Users/rsdf/code/bffffff/work/reviews/codex-step12.md)
+
+**Tests passed.** Typecheck, 60 unit tests, 4 fixture tests, 6 wire tests against `127.0.0.1:9960`, and the production build. Typecheck and unit tests also passed with `keys.generated.ts` moved aside. The original file was restored and verified.
+
+**Deferred.** Asset preloading and caching remain in step 13. Legacy router adapter cleanup remains in step 17.
