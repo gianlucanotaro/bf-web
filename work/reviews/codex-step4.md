@@ -1,0 +1,7 @@
+Implemented step 4. Composition connects successful typed API replies to an immutable store that publishes all changed slices before notifying listeners. It queues typed account requests and rejects late replies after reset. Existing screens still read the legacy session. No runtime dependencies were added.
+
+The store merges singleton fields, replaces supplied authoritative snapshots, inserts newly awarded units by owned ID while retaining existing rows, and merges clear history by mission ID. Missing sections preserve state, and empty arrays clear only snapshot sections. Rewards, summon operation rows, and Initialize progression stay on their typed replies. Mutation policies that require unavailable typed routes remain deferred.
+
+**Verification passed** for typecheck, 38 unit tests, 4 fixture tests, 4 wire tests, and the production build. The wire test compared the post-MissionEnd store with a fresh GetUserInfo. Typecheck and all 38 unit tests also passed with the generated key file moved aside. Its contents and file metadata matched after restoration.
+
+Confirmed the browser capture shows **Home** as **Tester** with the starter party. [Home screenshot](/Users/rsdf/code/bffffff/work/shots/phase0/step4/home.png) · [Review notes](/Users/rsdf/code/bffffff/work/reviews/codex-step4.md)

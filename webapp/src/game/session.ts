@@ -35,12 +35,13 @@ class Session {
   init: Row = {};
   user?: UserInfo;
 
-  constructor(client: BfClient) {
+  constructor(client: BfClient, private readonly onAccountStart?: () => void) {
     this.client = client;
   }
 
   /** Discovery + login + Initialize. Returns true when the account still needs CreateUser. */
   async start(): Promise<boolean> {
+    this.onAccountStart?.();
     await this.client.dls();
     const login = await this.client.guestLogin(this.client.getDeviceId());
     this.gumiId = String(login.game_user_id);
@@ -74,6 +75,6 @@ class Session {
 
 export let session: Session;
 
-export function initSession(client: BfClient): void {
-  session = new Session(client);
+export function initSession(client: BfClient, onAccountStart?: () => void): void {
+  session = new Session(client, onAccountStart);
 }

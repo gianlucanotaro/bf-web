@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { createApi, type ApiReply } from '../src/api/generated.ts';
 import { Battle } from '../src/battle/engine.ts';
 import { buildParty, buildWaves } from '../src/battle/setup.ts';
 import { setTableSource } from '../src/data/tables.ts';
+import { createStore } from '../src/game/store.ts';
 import { BfClient } from '../src/net/client.ts';
 import * as metadata from '../src/net/keys.generated.ts';
 
@@ -26,6 +28,7 @@ test('LIVE: typed guest creation, deck save, and tutorial mission', async () => 
   }
 
   const replies: ApiReply[] = [];
+  const store = createStore();
   const api = createApi({
     async call(requestClass, encoded) {
       let wire;
@@ -39,12 +42,16 @@ test('LIVE: typed guest creation, deck save, and tutorial mission', async () => 
       }
       return wire;
     },
-  }, reply => replies.push(reply));
+  }, reply => {
+    replies.push(reply);
+    store.applyResponse(reply);
+  });
 
   const login = { gumi_live_userid: gumiId };
   const initial = await api.initialize({ loginInfo: [login] });
   assert.ok(initial.progression.length > 0);
   assert.equal(initial.loginInfo[0].user_id, '');
+  assert.equal(store.get('user').user_id, '');
   const created = await api.createUser({
     loginInfo: [{ ...login, handle_name: 'ApiTest' }],
     selectedElement: [{ element: 1 }],
@@ -103,4 +110,21 @@ test('LIVE: typed guest creation, deck save, and tutorial mission', async () => 
     'InitializeRequest', 'CreateUserRequest', 'GetUserInfoRequest', 'DeckEditRequest',
     'FriendGetRequest', 'GachaListRequest', 'MissionStartRequest', 'MissionEndRequest',
   ]);
+
+  const slices = ['units', 'items', 'decks', 'clearMissions', 'gifts'] as const;
+  const freshStore = createStore();
+  const refresh = createApi(client, freshStore.applyResponse);
+  try {
+    await refresh.getUserInfo({ loginInfo: [identity] });
+  } catch {
+    throw new Error('GetUserInfo reconciliation failed');
+  }
+  for (const slice of slices) {
+    const actual = new Map<string | number, unknown>(store.get(slice));
+    const expected = new Map<string | number, unknown>(freshStore.get(slice));
+    assert.ok(isDeepStrictEqual(actual, expected), `${slice} differs from refreshed snapshot`);
+  }
+  for (const field of ['level', 'exp', 'energy', 'zel', 'karma'] as const) {
+    assert.ok(store.get('team')[field] === freshStore.get('team')[field], `team.${field} differs from refreshed snapshot`);
+  }
 });

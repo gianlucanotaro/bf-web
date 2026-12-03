@@ -2,7 +2,9 @@ import { mountStage } from './ui/stage.ts';
 import { initRouter, go } from './ui/router.ts';
 import { titleScreen } from './screens/title.ts';
 
+import { createApi, type RequestClass } from './api/generated.ts';
 import { initSession } from './game/session.ts';
+import { createStore } from './game/store.ts';
 import { BfClient, type ProtocolMetadata } from './net/client.ts';
 
 async function loadMetadata(): Promise<ProtocolMetadata> {
@@ -14,7 +16,49 @@ async function loadMetadata(): Promise<ProtocolMetadata> {
   }
 }
 
-initSession(new BfClient(loadMetadata));
+const client = new BfClient(loadMetadata);
+const accountStore = createStore();
+export const store = { ...accountStore, reset: resetAccount };
+let account = 0;
+let queue = Promise.resolve();
+const mutations = new Set<RequestClass>([
+  'CreateUserRequest', 'DeckEditRequest', 'GachaActionRequest', 'MissionStartRequest', 'MissionEndRequest',
+]);
+
+function accountApi(generation: number) {
+  const pending = new Set<RequestClass>();
+  function checkAccount(): void {
+    if (generation !== account) throw new Error('The game account changed');
+  }
+  return createApi({
+    async call(requestClass, encoded) {
+      checkAccount();
+      if (pending.has(requestClass)) throw new Error(`A ${requestClass} action is already pending`);
+      if (mutations.has(requestClass)) pending.add(requestClass);
+      const result = queue.then(async () => {
+        checkAccount();
+        return client.call(requestClass, encoded);
+      });
+      queue = result.then(() => {}, () => {});
+      try {
+        return await result;
+      } finally {
+        pending.delete(requestClass);
+      }
+    },
+  }, reply => {
+    checkAccount();
+    store.applyResponse(reply);
+  });
+}
+
+export let api = accountApi(account);
+function resetAccount(): void {
+  api = accountApi(++account);
+  accountStore.reset();
+}
+
+initSession(client, resetAccount);
 const stage = mountStage(document.getElementById('stage')!);
 initRouter(stage);
 go(titleScreen());
