@@ -1,14 +1,9 @@
-// Shared chrome adapters for screens that still mount without a SceneContext.
+// Shared navigation for the menu footer.
 import { header, footer as drawFooter } from '../ui/chrome.ts';
-import { stackRouter } from '../ui/router.ts';
 import type { Router } from '../ui/scene.ts';
 import { openHome, openPlaceholder, openUnits } from './routes.ts';
 
 export { header };
-
-export function footer(root: HTMLElement): Promise<HTMLElement> {
-  return footerWith(root, stackRouter());
-}
 
 export function footerWith(root: HTMLElement, router: Router, currentPlaceholder?: string): Promise<HTMLElement> {
   const soon = (title: string) => {
