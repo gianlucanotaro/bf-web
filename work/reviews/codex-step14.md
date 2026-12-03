@@ -1,0 +1,7 @@
+Implemented step 14 for issue #14. The [SAM spec](/Users/rsdf/code/bffffff/work/re/SAM_SPEC.md) documents the native reader evidence. The [TypeScript parser](/Users/rsdf/code/bffffff/webapp/src/gfx/sam/parser.ts) handles both bounds layouts and exposes timing, labels, transforms, and ordered layer commands. It rejects truncated input, invalid references, and unsupported records.
+
+Verified **4,398 local files**, covering **972,006 frames** and **11,891,414 active layer instances**. The fixture suite checked exact per-frame layer counts, rejected a one-byte truncation of every file, and skipped cleanly without local assets. Reference cases cover battle hit, Brave Burst, summon, and UI animations. Parser coverage was **100% lines and functions** and **96.70% branches**.
+
+The full gate passed: typecheck, **76 unit tests**, **11 fixture tests**, **6 wire tests**, and the production build. Typecheck and unit tests also passed with the generated key module moved aside, and the original was restored. I inspected the [browser captures](/Users/rsdf/code/bffffff/work/shots/phase0/step14) using cached Chromium. Battle and the Units and Summon footer routes were verified in separate runs.
+
+The parser defaults to short bounds and accepts wide bounds explicitly. Native caller rules for layout selection, mode 1 behavior, and effect-specific blend and label playback remain open. [Review notes](/Users/rsdf/code/bffffff/work/reviews/codex-step14.md)
