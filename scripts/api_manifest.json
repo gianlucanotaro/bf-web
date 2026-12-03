@@ -1,0 +1,1328 @@
+{
+  "presence": {
+    "LoginInfoReq": {
+      "default": true,
+      "gumi_live_userid": false
+    },
+    "InitializeReq": {
+      "mstRequests": true
+    },
+    "CreateUserReq": {
+      "mstRequests": true
+    },
+    "UserInfoReq": {
+      "signalKey": true,
+      "mstRequests": true,
+      "unk": true
+    },
+    "DeckEditReq": {
+      "signalKey": true,
+      "mstRequests": true
+    },
+    "MissionStartReq": {
+      "signal_key": true,
+      "mstRequests": true
+    },
+    "MissionEndReq": {
+      "signal_key": true
+    },
+    "GachaListReq": {
+      "signalKey": true,
+      "mstRequests": true
+    },
+    "GachaActionReq": {
+      "signalKey": true,
+      "mstRequests": true
+    },
+    "LoginInfoResp": {
+      "default": true,
+      "user_id": false
+    },
+    "UserTeamInfo": {
+      "default": true
+    },
+    "UserInfoResp": {
+      "default": true
+    },
+    "MissionEndResp": {
+      "default": true,
+      "reward_info": false
+    },
+    "GachaActionResp": {
+      "default": true,
+      "ope_user_unit": false
+    },
+    "FriendGetResp": {
+      "reinforce_info": true,
+      "friend_info": true
+    },
+    "UserClearMissionInfo": {
+      "default": true,
+      "mission_id": false
+    }
+  },
+  "classes": {
+    "AchievementAcceptRequest": {
+      "method": "achievementAccept",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "AchievementDeliverRequest": {
+      "method": "achievementDeliver",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "AchievementRewardReceiveRequest": {
+      "method": "achievementRewardReceive",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "AchievementTradeRequest": {
+      "method": "achievementTrade",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "AreaRequest": {
+      "method": "area",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "ArenaBattleEndRequest": {
+      "method": "arenaBattleEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ArenaBattleRestartRequest": {
+      "method": "arenaBattleRestart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ArenaBattleStartRequest": {
+      "method": "arenaBattleStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ArenaFriendListRequest": {
+      "method": "arenaFriendList",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ArenaInfoRequest": {
+      "method": "arenaInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ArenaMatchingRequest": {
+      "method": "arenaMatching",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ArenaRetireRequest": {
+      "method": "arenaRetire",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ArenaStartRequest": {
+      "method": "arenaStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "BadgeInfoRequest": {
+      "method": "badgeInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "BannerClickRequest": {
+      "method": "bannerClick",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "BundleCategoryRefreshRequest": {
+      "method": "bundleCategoryRefresh",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "BundlePurchaseIapRequest": {
+      "method": "bundlePurchaseIap",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "BundlePurchaseRequest": {
+      "method": "bundlePurchase",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "BuyCoinRequest": {
+      "method": "buyCoin",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "BuyCoinStartRequest": {
+      "method": "buyCoinStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignBattleEndRequest": {
+      "method": "campaignBattleEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignBattleStartRequest": {
+      "method": "campaignBattleStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignDeckEditRequest": {
+      "method": "campaignDeckEdit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignDeckGetRequest": {
+      "method": "campaignDeckGet",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignEndRequest": {
+      "method": "campaignEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignItemEditRequest": {
+      "method": "campaignItemEdit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignMissionGetRequest": {
+      "method": "campaignMissionGet",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignReceiptRequest": {
+      "method": "campaignReceipt",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignRestartRequest": {
+      "method": "campaignRestart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignSaveRequest": {
+      "method": "campaignSave",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CampaignStartRequest": {
+      "method": "campaignStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaBattleEndRequest": {
+      "method": "challengeArenaBattleEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaBattleStartRequest": {
+      "method": "challengeArenaBattleStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaRankingRequest": {
+      "method": "challengeArenaRanking",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaRankingRewardRequest": {
+      "method": "challengeArenaRankingReward",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaResetInfoRequest": {
+      "method": "challengeArenaResetInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaShopAddItemRequest": {
+      "method": "challengeArenaShopAddItem",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaShopInfoRequest": {
+      "method": "challengeArenaShopInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaStartRequest": {
+      "method": "challengeArenaStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaTChestReceivedRequest": {
+      "method": "challengeArenaTChestReceived",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeArenaTeamEditRequest": {
+      "method": "challengeArenaTeamEdit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeBaseRequest": {
+      "method": "challengeBase",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeMissionStartRequest": {
+      "method": "challengeMissionStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeRankRewardRequest": {
+      "method": "challengeRankReward",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeRankingRequest": {
+      "method": "challengeRanking",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeStartRequest": {
+      "method": "challengeStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChallengeUserInfoRequest": {
+      "method": "challengeUserInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ChronologyRequest": {
+      "method": "chronology",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CollabRewardRequest": {
+      "method": "collabReward",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "ColosseumBattleEndRequest": {
+      "method": "colosseumBattleEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ColosseumBattleRestartRequest": {
+      "method": "colosseumBattleRestart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ColosseumBattleStartRequest": {
+      "method": "colosseumBattleStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ColosseumDeckEditRequest": {
+      "method": "colosseumDeckEdit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ColosseumFriendListRequest": {
+      "method": "colosseumFriendList",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ColosseumGetRewardInfoRequest": {
+      "method": "colosseumGetRewardInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ColosseumRewardReceiptRequest": {
+      "method": "colosseumRewardReceipt",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ControlCenterEnterRequest": {
+      "method": "controlCenterEnter",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "CreateUserRequest": {
+      "method": "createUser",
+      "request": "CreateUserReq",
+      "response": "EmptyAck",
+      "evidence": "gimuserver/gme/handlers/Tutorial.cpp returns an empty object"
+    },
+    "DailyLoginRequest": {
+      "method": "dailyLogin",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "DailyTaskClaimRewardRequest": {
+      "method": "dailyTaskClaimReward",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "DailyTaskUserInfoRequest": {
+      "method": "dailyTaskUserInfo",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "DbbBondRequest": {
+      "method": "dbbBond",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "DebugUpdateRequest": {
+      "method": "debugUpdate",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "DeckEditRequest": {
+      "method": "deckEdit",
+      "request": "DeckEditReq",
+      "response": "EmptyAck",
+      "evidence": "gimuserver/gme/handlers/DeckEdit.cpp returns an empty object"
+    },
+    "DungeonEventUpdateRequest": {
+      "method": "dungeonEventUpdate",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "DungeonKeyReceiptRequest": {
+      "method": "dungeonKeyReceipt",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "DungeonKeyUseRequest": {
+      "method": "dungeonKeyUse",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "EventTokenExchangeInfoRequest": {
+      "method": "eventTokenExchangeInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "EventTokenExchangePurchaseRequest": {
+      "method": "eventTokenExchangePurchase",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "EventTokenInfoRequest": {
+      "method": "eventTokenInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "FGPlusGuildRankingRequest": {
+      "method": "fGPlusGuildRanking",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "FGPlusGuildRewardClaimRequest": {
+      "method": "fGPlusGuildRewardClaim",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "FeSkillGetRequest": {
+      "method": "feSkillGet",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FixGiftInfoRequest": {
+      "method": "fixGiftInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FriendAgreeRequest": {
+      "method": "friendAgree",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FriendApplyRequest": {
+      "method": "friendApply",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FriendDeleteRequest": {
+      "method": "friendDelete",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FriendFavoriteRequest": {
+      "method": "friendFavorite",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FriendGetAgreeRequest": {
+      "method": "friendGetAgree",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FriendGetRequest": {
+      "method": "friendGet",
+      "request": "FriendGetReq",
+      "response": "FriendGetResp"
+    },
+    "FriendRandomSearchRequest": {
+      "method": "friendRandomSearch",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FriendRefuseRequest": {
+      "method": "friendRefuse",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FriendSearchRequest": {
+      "method": "friendSearch",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FrontierGateContinueRequest": {
+      "method": "frontierGateContinue",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FrontierGateEndRequest": {
+      "method": "frontierGateEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FrontierGateInfoRequest": {
+      "method": "frontierGateInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FrontierGateRankingRequest": {
+      "method": "frontierGateRanking",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FrontierGateRestartRequest": {
+      "method": "frontierGateRestart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FrontierGateRetryRequest": {
+      "method": "frontierGateRetry",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FrontierGateSaveRequest": {
+      "method": "frontierGateSave",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "FrontierGateStartRequest": {
+      "method": "frontierGateStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "GRGuardianDetail": {
+      "method": "grGuardianDetail",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GachaActionRequest": {
+      "method": "gachaAction",
+      "request": "GachaActionReq",
+      "response": "GachaActionResp"
+    },
+    "GachaActionRequest_SG": {
+      "method": "gachaActionSg",
+      "reason": "Inherited regional summon request has a distinct group and an unverified schema join."
+    },
+    "GachaFixActionRequest": {
+      "method": "gachaFixAction",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "GachaListRequest": {
+      "method": "gachaList",
+      "request": "GachaListReq",
+      "response": "GachaListResp"
+    },
+    "GetAchievementInfoRequest": {
+      "method": "getAchievementInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "GetDistributeDungeonKeyInfoRequest": {
+      "method": "getDistributeDungeonKeyInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "GetGiftInfoRequest": {
+      "method": "getGiftInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "GetPlayerInfoRequest": {
+      "method": "getPlayerInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "GetScenarioPlayingInfoRequest": {
+      "method": "getScenarioPlayingInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "GetUserInfoRequest": {
+      "method": "getUserInfo",
+      "request": "UserInfoReq",
+      "response": "UserInfoResp"
+    },
+    "GuildBattleScoreInfoRequest": {
+      "method": "guildBattleScoreInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildBoardInfoRequest": {
+      "method": "guildBoardInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildBoardPostRequest": {
+      "method": "guildBoardPost",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildCampRequest": {
+      "method": "guildCamp",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "GuildCreateRequest": {
+      "method": "guildCreate",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildDeckActivateRequest": {
+      "method": "guildDeckActivate",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "GuildDeckEditRequest": {
+      "method": "guildDeckEdit",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildGuardianSummonContributeRequest": {
+      "method": "guildGuardianSummonContribute",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildInfoRequest": {
+      "method": "guildInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildInviteManageRequest": {
+      "method": "guildInviteManage",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildJoinRequest": {
+      "method": "guildJoin",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildJoinedListRequest": {
+      "method": "guildJoinedList",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildMemberGuildInfoRequest": {
+      "method": "guildMemberGuildInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildMemberUpdateRequest": {
+      "method": "guildMemberUpdate",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildPreviousRankingRequest": {
+      "method": "guildPreviousRanking",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildQuestClaimRequest": {
+      "method": "guildQuestClaim",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidBattleInfoRequest": {
+      "method": "guildRaidBattleInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidBattleLogListRequest": {
+      "method": "guildRaidBattleLogList",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidBattleLogSetRequest": {
+      "method": "guildRaidBattleLogSet",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidBattleOutpostRelocateRequest": {
+      "method": "guildRaidBattleOutpostRelocate",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "GuildRaidBattleProgressRequest": {
+      "method": "guildRaidBattleProgress",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidFriendSelectRequest": {
+      "method": "guildRaidFriendSelect",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidGuardSetupRequest": {
+      "method": "guildRaidGuardSetup",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidInfoRequest": {
+      "method": "guildRaidInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidJoinRoomRequest": {
+      "method": "guildRaidJoinRoom",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidMemberDeployRequest": {
+      "method": "guildRaidMemberDeploy",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "GuildRaidMissionBattleEndRequest": {
+      "method": "guildRaidMissionBattleEnd",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidMissionBattleStartRequest": {
+      "method": "guildRaidMissionBattleStart",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidQuestObjectiveRequest": {
+      "method": "guildRaidQuestObjective",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidRankingResultRequest": {
+      "method": "guildRaidRankingResult",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidRoomBattleStartRequest": {
+      "method": "guildRaidRoomBattleStart",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidRoomCreateRequest": {
+      "method": "guildRaidRoomCreate",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidRoomInfoRequest": {
+      "method": "guildRaidRoomInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidRoomListRequest": {
+      "method": "guildRaidRoomList",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidRoomMemberKickRequest": {
+      "method": "guildRaidRoomMemberKick",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidRoomPartSkillListRequest": {
+      "method": "guildRaidRoomPartSkillList",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidRoomPartSkillSetRequest": {
+      "method": "guildRaidRoomPartSkillSet",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRaidRoomUpdatedRequest": {
+      "method": "guildRaidRoomUpdated",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRankingDetailRequest": {
+      "method": "guildRankingDetail",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRankingRequest": {
+      "method": "guildRanking",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRecomendedMemberRequest": {
+      "method": "guildRecomendedMember",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildResearchInfoRequest": {
+      "method": "guildResearchInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRoundBattleSummaryRequest": {
+      "method": "guildRoundBattleSummary",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildRoundSumarryRequest": {
+      "method": "guildRoundSumarry",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildSearchRequest": {
+      "method": "guildSearch",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildShopUseRequest": {
+      "method": "guildShopUse",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "GuildTradeRequest": {
+      "method": "guildTrade",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildUpdateRequest": {
+      "method": "guildUpdate",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildUpgradeContRequest": {
+      "method": "guildUpgradeCont",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuildUpgradeRequest": {
+      "method": "guildUpgrade",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "GuilldBattleMoveRequest": {
+      "method": "guilldBattleMove",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "HomeInfoRequest": {
+      "method": "homeInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "InboxMessageManageRequest": {
+      "method": "inboxMessageManage",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "InitializeRequest": {
+      "method": "initialize",
+      "request": "InitializeReq",
+      "response": "InitializeResp"
+    },
+    "InitializeRequest2": {
+      "method": "initialize2",
+      "reason": "Inherited request shares the InitializeRequest group. Its separate class contract is unverified."
+    },
+    "InvitationReceiptRequest": {
+      "method": "invitationReceipt",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ItemEditRequest": {
+      "method": "itemEdit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ItemFavoriteRequest": {
+      "method": "itemFavorite",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ItemMixRequest": {
+      "method": "itemMix",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ItemSellRequest": {
+      "method": "itemSell",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ItemSphereEqpRequest": {
+      "method": "itemSphereEqp",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ItemUseTimeLimitRequest": {
+      "method": "itemUseTimeLimit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "MinigameCardEndRequest": {
+      "method": "minigameCardEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "MinigameFriendListRequest": {
+      "method": "minigameFriendList",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "MinigameNameEntryRequest": {
+      "method": "minigameNameEntry",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "MinigameRankingInfoRequest": {
+      "method": "minigameRankingInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "MinigameSmashEndRequest": {
+      "method": "minigameSmashEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "MinigameStartRequest": {
+      "method": "minigameStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "MissionContinueRequest": {
+      "method": "missionContinue",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "MissionEndRequest": {
+      "method": "missionEnd",
+      "request": "MissionEndReq",
+      "response": "MissionEndResp"
+    },
+    "MissionRestartRequest": {
+      "method": "missionRestart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "MissionStartRequest": {
+      "method": "missionStart",
+      "request": "MissionStartReq",
+      "response": "MissionStartResp"
+    },
+    "MultiGachaIapPurchaseIapRequest": {
+      "method": "multiGachaIapPurchaseIap",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "MysteryBoxClaimRequest": {
+      "method": "mysteryBoxClaim",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "MysteryBoxListRequest": {
+      "method": "mysteryBoxList",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "NgwordCheckRequest": {
+      "method": "ngwordCheck",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "NoticeListRequest": {
+      "method": "noticeList",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "NoticeReadUpdateRequest": {
+      "method": "noticeReadUpdate",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "NoticeUpdateRequest": {
+      "method": "noticeUpdate",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "PresentListRequest": {
+      "method": "presentList",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "PresentReceiptRequest": {
+      "method": "presentReceipt",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidAgreementRequest": {
+      "method": "raidAgreement",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidCampRestEndRequest": {
+      "method": "raidCampRestEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidCampRestGetRequest": {
+      "method": "raidCampRestGet",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidCampRestStartRequest": {
+      "method": "raidCampRestStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidEnterRequest": {
+      "method": "raidEnter",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidExitRequest": {
+      "method": "raidExit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidFriendRemoveRequest": {
+      "method": "raidFriendRemove",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "RaidFrlendSelectRequest": {
+      "method": "raidFrlendSelect",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidGetChatLogRequest": {
+      "method": "raidGetChatLog",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidGetPlayerInfoRequest": {
+      "method": "raidGetPlayerInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidItemDeleteRequest": {
+      "method": "raidItemDelete",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidItemEditRequest": {
+      "method": "raidItemEdit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidItemMixRequest": {
+      "method": "raidItemMix",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidLimitedUseItemRequest": {
+      "method": "raidLimitedUseItem",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionBattleEndRequest": {
+      "method": "raidMissionBattleEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionBattleRestartRequest": {
+      "method": "raidMissionBattleRestart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionBattleStartRequest": {
+      "method": "raidMissionBattleStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionEndRequest": {
+      "method": "raidMissionEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionExitRequest": {
+      "method": "raidMissionExit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionHarvestRequest": {
+      "method": "raidMissionHarvest",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionInfoLightRequest": {
+      "method": "raidMissionInfoLight",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionInfoRequest": {
+      "method": "raidMissionInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionSelectRequest": {
+      "method": "raidMissionSelect",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionStartRequest": {
+      "method": "raidMissionStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidMissionUseItemRequest": {
+      "method": "raidMissionUseItem",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidQuickStartRequest": {
+      "method": "raidQuickStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidRoomDissolveRequest": {
+      "method": "raidRoomDissolve",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidRoomFriendGetRequest": {
+      "method": "raidRoomFriendGet",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidRoomInfoRequest": {
+      "method": "raidRoomInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidRoomKickRequest": {
+      "method": "raidRoomKick",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidRoomListRequest": {
+      "method": "raidRoomList",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidRoonItemEditRequest": {
+      "method": "raidRoonItemEdit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidSendChatRequest": {
+      "method": "raidSendChat",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidShopUseRequest": {
+      "method": "raidShopUse",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidUpDataRoomInfoRequest": {
+      "method": "raidUpDataRoomInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidUpDataUserReadyRequest": {
+      "method": "raidUpDataUserReady",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidUpDateCashRequest": {
+      "method": "raidUpDateCash",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidUpScenarioInfoRequest": {
+      "method": "raidUpScenarioInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidUpdateBlackListRequest": {
+      "method": "raidUpdateBlackList",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidUpdateProgressRequest": {
+      "method": "raidUpdateProgress",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidUserInfoRequest": {
+      "method": "raidUserInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "RaidWorloInfoRequest": {
+      "method": "raidWorloInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ReinforcementRequest": {
+      "method": "reinforcement",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "SGChatLogInfoListRequest": {
+      "method": "sGChatLogInfoList",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "SPChallengeMissionStartRequest": {
+      "method": "sPChallengeMissionStart",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "SPChallengeRankingRequest": {
+      "method": "sPChallengeRanking",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "SPChallengeUserInfoRequest": {
+      "method": "sPChallengeUserInfo",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "SetPurchaseInfoRequest": {
+      "method": "setPurchaseInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "ShopUseRequest": {
+      "method": "shopUse",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "SlotActionRequest": {
+      "method": "slotAction",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "SummonerJournalInfoRequest": {
+      "method": "summonerJournalInfo",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "SummonerJournalMilestoneRewardsRequest": {
+      "method": "summonerJournalMilestoneRewards",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "SummonerJournalTaskRewardsRequest": {
+      "method": "summonerJournalTaskRewards",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "SummonerMixRequest": {
+      "method": "summonerMix",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "SummonerSkillGetRequest": {
+      "method": "summonerSkillGet",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "TieupCampaignInfoRequest": {
+      "method": "tieupCampaignInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "TownFacilityUpdateRequest": {
+      "method": "townFacilityUpdate",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "TownUpdateRequest": {
+      "method": "townUpdate",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "TransferCodeCheckRequest": {
+      "method": "transferCodeCheck",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "TransferCodeIssueRequest": {
+      "method": "transferCodeIssue",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "TransferRequest": {
+      "method": "transfer",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "TrialDeckEditRequest": {
+      "method": "trialDeckEdit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "TrialDeckGetRequest": {
+      "method": "trialDeckGet",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "TutorialSkipRequest": {
+      "method": "tutorialSkip",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "TutorialUpdateRequest": {
+      "method": "tutorialUpdate",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "URLMstRequest": {
+      "method": "uRLMst",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "UnitBondBoostRequest": {
+      "method": "unitBondBoost",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "UnitEvoRequest": {
+      "method": "unitEvo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "UnitFavoriteRequest": {
+      "method": "unitFavorite",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "UnitMixRequest": {
+      "method": "unitMix",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "UnitOmniEvoRequest": {
+      "method": "unitOmniEvo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "UnitSelectorGachaTicketRequest": {
+      "method": "unitSelectorGachaTicket",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "UnitSellRequest": {
+      "method": "unitSell",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "UpdateEventInfoRequest": {
+      "method": "updateEventInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "UpdateInfoLightRequest": {
+      "method": "updateInfoLight",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "UpdateInfoRequest": {
+      "method": "updateInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "UpdatePermitPlaceInfoRequest": {
+      "method": "updatePermitPlaceInfo",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "UserEnteredFeatureRequest": {
+      "method": "userEnteredFeature",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "UserGemShardInfoRequest": {
+      "method": "userGemShardInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "UserLoginCampaignInfoRequest": {
+      "method": "userLoginCampaignInfo",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "UserSummonerInfoEditRequest": {
+      "method": "userSummonerInfoEdit",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "VersionCheckRequest": {
+      "method": "versionCheck",
+      "reason": "Request has no explicit route or verified schema join in this slice."
+    },
+    "VideoAdCompleteRequest": {
+      "method": "videoAdComplete",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VideoAdSlotsClaimBonusRequest": {
+      "method": "videoAdSlotsClaimBonus",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VideoAdSlotsCompleteRequest": {
+      "method": "videoAdSlotsComplete",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VideoAdSlotsStandInfoRefreshRequest": {
+      "method": "videoAdSlotsStandInfoRefresh",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VideoAdsSlotActionRequest": {
+      "method": "videoAdsSlotAction",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VideoTutorialRequest": {
+      "method": "videoTutorial",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VortexArenaBattleEndRequest": {
+      "method": "vortexArenaBattleEnd",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "VortexArenaBattleStartRequest": {
+      "method": "vortexArenaBattleStart",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "VortexArenaClaimDailyRequest": {
+      "method": "vortexArenaClaimDaily",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VortexArenaClaimRequest": {
+      "method": "vortexArenaClaim",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VortexArenaLeaderboardRequest": {
+      "method": "vortexArenaLeaderboard",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VortexArenaMatchingRequest": {
+      "method": "vortexArenaMatching",
+      "reason": "Request and response schema join is outside the verified flows for this slice."
+    },
+    "VortexArenaRetireRequest": {
+      "method": "vortexArenaRetire",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    },
+    "VortexArenaTopRequest": {
+      "method": "vortexArenaTop",
+      "reason": "Inherited route has no verified class-specific schema join in this slice."
+    }
+  },
+  "presenceEvidence": {
+    "request": "Existing webapp session and quest payloads and gme handlers. LoginInfoReq carries shared client tags and transport fills session credentials.",
+    "response": "Architecture plan API store contract: omitted state sections and partial singleton or clear-history rows are meaningful. Result payloads retain required scene data."
+  },
+  "observedEnumValues": {
+    "BannerOperativeSystem": {
+      "values": [
+        "1",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "evidence": "Local Initialize reply banner target OS codes supplement the KDL enum."
+    }
+  },
+  "wireRefinements": {
+    "LoginInfoResp.current_language": {
+      "acceptEmpty": true,
+      "evidence": "Initialize, UserInfo and MissionEnd serialize an unset language as an empty string."
+    },
+    "LoginInfoResp.target_os": {
+      "acceptEmpty": true,
+      "evidence": "Initialize, UserInfo and MissionEnd serialize an unset OS as an empty string."
+    },
+    "PermitPlace": {
+      "evidence": "net/permit_place.kdl documents the placeholder and discriminated keys. gimuserver/gme/common/PermitPlace.cpp emits quoted decimal ids and optional gate fields.",
+      "oneOf": {
+        "area_id": "VjCY7rX4",
+        "dungeon_id": "MHx05sXt",
+        "mission_id": "j28VNcUW",
+        "land_id": "9C64Qwe0",
+        "gate_id": "0Cq2AlXW"
+      },
+      "common": {
+        "time_limit": [
+          "qY49LBjw",
+          "i64::str"
+        ],
+        "enterable": [
+          "C1vG0iKh",
+          "bool::str"
+        ],
+        "period_text": [
+          "s2gM3deu",
+          "str"
+        ],
+        "quest_bonus_type": [
+          "nA95Bdj6",
+          "i32::str"
+        ],
+        "quest_bonus_rate": [
+          "5Z1LNoyH",
+          "f32::str"
+        ],
+        "quest_bonus_time_limit": [
+          "5ry19G4Y",
+          "i64::str"
+        ]
+      }
+    },
+    "PermitPlaceML": {
+      "evidence": "net/permit_place.kdl documents the placeholder and discriminated keys. gimuserver/gme/common/PermitPlace.cpp emits quoted decimal ids and optional gate fields.",
+      "oneOf": {
+        "area_id": "VjCY7rX4",
+        "dungeon_id": "MHx05sXt",
+        "mission_id": "j28VNcUW",
+        "land_id": "9C64Qwe0",
+        "gate_id": "0Cq2AlXW"
+      },
+      "common": {
+        "time_limit": [
+          "qY49LBjw",
+          "i64::str"
+        ],
+        "enterable": [
+          "C1vG0iKh",
+          "bool::str"
+        ],
+        "period_text": [
+          "s2gM3deu",
+          "str"
+        ],
+        "quest_bonus_type": [
+          "nA95Bdj6",
+          "i32::str"
+        ],
+        "quest_bonus_rate": [
+          "5Z1LNoyH",
+          "f32::str"
+        ],
+        "quest_bonus_time_limit": [
+          "5ry19G4Y",
+          "i64::str"
+        ]
+      }
+    },
+    "PermitPlaceSP": {
+      "evidence": "net/permit_place.kdl documents the placeholder and discriminated keys. gimuserver/gme/common/PermitPlace.cpp emits quoted decimal ids and optional gate fields.",
+      "oneOf": {
+        "area_id": "9C64Qwe0",
+        "dungeon_id": "MHx05sXt",
+        "mission_id": "j28VNcUW",
+        "special_area_id": "VjCY7rX4"
+      },
+      "common": {
+        "time_limit": [
+          "qY49LBjw",
+          "i64::str"
+        ],
+        "enterable": [
+          "C1vG0iKh",
+          "bool::str"
+        ],
+        "period_text": [
+          "s2gM3deu",
+          "str"
+        ],
+        "quest_bonus_type": [
+          "nA95Bdj6",
+          "i32::str"
+        ],
+        "quest_bonus_rate": [
+          "5Z1LNoyH",
+          "f32::str"
+        ],
+        "quest_bonus_time_limit": [
+          "5ry19G4Y",
+          "i64::str"
+        ]
+      }
+    }
+  }
+}
