@@ -11,7 +11,7 @@ const frameFor = (rarity: number) => `common/item_frame_${Math.min(7, Math.max(0
 
 export interface UnitIconData { unitId: number; rarity?: number; element?: number; level?: number }
 
-export function unitIcon(parent: HTMLElement, box: Rect, u: UnitIconData): HTMLElement {
+export function unitIcon(parent: HTMLElement | undefined, box: Rect, u: UnitIconData): HTMLElement {
   const c = el('div', { x: box.x, y: box.y, w: box.w, h: box.h }, parent);
   img(c, `unit/img/unit_ills_thum_${u.unitId}.png`, { x: 0, y: 0, w: box.w, h: box.h });
   img(c, frameFor(u.rarity ?? 1), { x: 0, y: 0, w: box.w, h: box.h });

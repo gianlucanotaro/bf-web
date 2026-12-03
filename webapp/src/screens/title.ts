@@ -7,7 +7,7 @@ import { img } from '../ui/img.ts';
 import { go, showError, type Screen } from '../ui/router.ts';
 import { session } from '../game/session.ts';
 import { createScreen } from './create.ts';
-import { homeScreen } from './home.ts';
+import { openHome } from './routes.ts';
 
 export const titleScreen = (): Screen => ({
   async mount(root) {
@@ -26,7 +26,7 @@ export const titleScreen = (): Screen => ({
       try {
         const isNew = await session.start();
         root.onclick = null;
-        await go(isNew ? createScreen() : homeScreen());
+        await (isNew ? go(createScreen()) : openHome());
       } catch (e) {
         busy = false;
         msg.style.opacity = '1';

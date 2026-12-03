@@ -6,6 +6,8 @@ import {
 } from '../src/api/generated.ts';
 import { createStore, type Slices } from '../src/game/store.ts';
 import { BfServerError } from '../src/net/client.ts';
+import { observeHeader } from '../src/ui/chromeModel.ts';
+import { observeUnitCount } from '../src/screens/units/viewModel.ts';
 
 const userId = '9007199254740993';
 const deck = { user_unit_id: '9007199254740995', deck_type: 1, deck_num: 0, member_type: 1, disp_order: 0 };
@@ -229,4 +231,38 @@ test('transport failure, game rejection and invalid required data do not publish
   assert.equal(writes, 0);
   assert.equal(store.get('team'), team);
   assert.equal(store.get('user'), profile);
+});
+
+
+test('mounted header and unit count receive store updates until disposal', () => {
+  const store = createStore();
+  const initial = userInfo();
+  initial.teamInfo = [{ zel: '90', free_gems: 1, add_unit_count: 10 }];
+  store.applyResponse({ requestClass: 'GetUserInfoRequest', body: initial });
+
+  const balances: string[][] = [];
+  const counts: string[] = [];
+  const disposeHeader = observeHeader(store, [], view => balances.push([view.name, view.zel, view.gems]));
+  const disposeCount = observeUnitCount(store, count => counts.push(count));
+  assert.deepEqual(balances, [['Tester', '90', '1']]);
+  assert.deepEqual(counts, ['2/10']);
+
+  store.applyResponse({
+    requestClass: 'MissionEndRequest',
+    body: {
+      team_info: [{ zel: '100', free_gems: 0, add_unit_count: 12 }],
+      reward_info: [reward],
+      unit_info: [unit(3)],
+    },
+  });
+  assert.deepEqual(balances, [['Tester', '90', '1'], ['Tester', '100', '0']]);
+  assert.equal(counts.at(-1), '3/12');
+  assert.ok(counts.slice(1).every(count => count === '3/12'));
+
+  disposeHeader();
+  disposeCount();
+  const lastCount = counts.length;
+  store.reset();
+  assert.equal(balances.length, 2);
+  assert.equal(counts.length, lastCount);
 });

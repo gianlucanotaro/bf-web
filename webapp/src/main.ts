@@ -1,6 +1,11 @@
 import { mountStage } from './ui/stage.ts';
-import { initRouter, go } from './ui/router.ts';
+import { initRouter, go, legacyScene } from './ui/router.ts';
 import { titleScreen } from './screens/title.ts';
+import { homeScene } from './screens/home/scene.ts';
+import { unitsScene } from './screens/units/scene.ts';
+import { placeholderScene } from './screens/placeholder/scene.ts';
+import { questScreen } from './screens/quest.ts';
+import { registerRoutes } from './screens/routes.ts';
 
 import { createApi, type RequestClass } from './api/generated.ts';
 import { initQuestService } from './game/services/quest.ts';
@@ -68,6 +73,12 @@ initQuestService(() => api, () => ({
 }), store);
 const stage = mountStage(document.getElementById('stage')!);
 export const router = initRouter(stage);
+registerRoutes({
+  home: () => homeScene(store, session.init.progression ?? []),
+  units: () => unitsScene(store, session.init.progression ?? []),
+  quest: legacyScene(questScreen),
+  placeholder: placeholderScene,
+});
 void go(titleScreen());
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

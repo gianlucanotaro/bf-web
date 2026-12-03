@@ -135,6 +135,19 @@ test('replace retains the parent and reset clears the entire stack', async () =>
   assert.equal(h.roots.size, 1);
 });
 
+test('a footer reset can seed Home beneath Units without mounting the discarded stack', async () => {
+  const h = harness();
+  await h.router.reset(h.scene('old Home'));
+  await h.router.push(h.scene('placeholder'));
+  await h.router.reset(h.scene('Units'), h.scene('Home'));
+  assert.equal(h.visible.label, 'Units');
+  await h.router.back();
+  assert.equal(h.visible.label, 'Home');
+  await h.router.back();
+  assert.equal(h.visible.label, 'Home');
+  assert.equal(h.roots.size, 1);
+});
+
 test('failure keeps the previous scene intact and Retry repeats the attempted push', async () => {
   const h = harness();
   let unmounts = 0;

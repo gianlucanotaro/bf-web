@@ -8,10 +8,10 @@ import { el } from '../ui/stage.ts';
 import { Layout } from '../ui/layout.ts';
 import { img, windowFrame, labeledButton, elementMark } from '../ui/img.ts';
 import { contentUrl } from '../ui/paths.ts';
-import { go, showError, type Screen } from '../ui/router.ts';
+import { showError, type Screen } from '../ui/router.ts';
 import { session, STARTERS } from '../game/session.ts';
 import { loadTable } from '../data/tables.ts';
-import { homeScreen } from './home.ts';
+import { openHome } from './routes.ts';
 
 export const createScreen = (): Screen => ({
   async mount(root) {
@@ -70,7 +70,7 @@ export const createScreen = (): Screen => ({
       busy = true;
       try {
         await session.createUser(name, picked);
-        await go(homeScreen());
+        await openHome();
       } catch (e) {
         busy = false;
         showError(e);

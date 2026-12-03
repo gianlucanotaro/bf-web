@@ -16,7 +16,7 @@ export interface SceneContext {
 export interface Router {
   push(scene: () => Scene): Promise<void>;
   replace(scene: () => Scene): Promise<void>;
-  reset(scene: () => Scene): Promise<void>;
+  reset(scene: () => Scene, parent?: () => Scene): Promise<void>;
   pop(): Promise<void>;
   back(): Promise<void>;
 }

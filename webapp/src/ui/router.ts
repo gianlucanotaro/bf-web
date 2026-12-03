@@ -93,8 +93,7 @@ export function createRouter({ host, history, transition, assets }: RouterOption
       scene = entry.factory();
       signal.throwIfAborted();
       root = host.createRoot();
-      if (scene.assets.length) {
-        if (!assets) throw new Error('Scene assets require an asset loader');
+      if (assets && scene.assets.length) {
         await untilAborted(assets.preload(scene.assets, signal).then(lease => {
           onDispose(() => lease.release());
         }), signal);
@@ -130,7 +129,7 @@ export function createRouter({ host, history, transition, assets }: RouterOption
   const router: Router = {
     push: factory => navigate([...stack, entry(factory)], true),
     replace: factory => navigate([...stack.slice(0, -1), entry(factory)]),
-    reset: factory => navigate([entry(factory)]),
+    reset: (factory, parent) => navigate(parent ? [entry(parent), entry(factory)] : [entry(factory)]),
     pop: () => stack.length > 1 ? navigate(stack.slice(0, -1)) : Promise.resolve(),
     back() {
       if (!current) return Promise.resolve();

@@ -13,7 +13,8 @@ import { subHeader } from '../ui/chrome.ts';
 import { go, type Screen } from '../ui/router.ts';
 import { session } from '../game/session.ts';
 import { loadTable } from '../data/tables.ts';
-import { header, footer, homeScreen } from './home.ts';
+import { header, footer } from './home.ts';
+import { openHome } from './routes.ts';
 import { battleScreen } from './battle.ts';
 
 interface MissionMst { id: number; name_key: string; dungeon_id: number; disp_order: number; energy_use: number; battle_count: number; description?: string }
@@ -35,7 +36,7 @@ export const questScreen = (): Screen => ({
       .sort((a, b) => a.display_order - b.display_order);
     const area = areas.find((a) => a.area_id === 100);
     img(root, area?.img ? `area/${area.img.replace(/\.jpg$/, '_iph5.jpg')}` : 'area/area_0001_iph5.jpg', { x: 0, y: 0, w: 320, h: 568 });
-    subHeader(root, 'Quest', () => go(homeScreen()));
+    subHeader(root, 'Quest', () => openHome());
 
     const list = el('div', { x: 0, y: 160, w: 320, h: 300, overflowY: 'auto', scrollbarWidth: 'none' }, root);
     let shown = 0;
@@ -101,7 +102,7 @@ export const missionListScreen = (d: DungeonMst): Screen => ({
     });
     const hb = L.get('home_btn');
     // Drawn over the right end of the sub-header plate, as in the original.
-    labeledButton(root, '/apk/sub_s_btn', 'common/button/home_btn_label', { x: hb.x, y: hb.y, w: 94, h: 32 }, () => go(homeScreen())).style.zIndex = '11';
+    labeledButton(root, '/apk/sub_s_btn', 'common/button/home_btn_label', { x: hb.x, y: hb.y, w: 94, h: 32 }, () => openHome()).style.zIndex = '11';
     await Promise.all([header(root), footer(root)]);
   },
 });
