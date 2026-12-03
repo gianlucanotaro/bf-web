@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { Battle } from '../src/battle/engine.ts';
 import { setTableSource } from '../src/data/tables.ts';
 import { BfClient } from '../src/net/client.ts';
+import * as metadata from '../src/net/keys.generated.ts';
 import { decode, encode, type Row } from '../src/data/schema.ts';
 import { missionStart, missionEnd, type DeckRow } from '../src/battle/protocol.ts';
 import { buildParty, buildWaves } from '../src/battle/setup.ts';
@@ -14,7 +15,7 @@ setTableSource(async (url) => JSON.parse(await readFile(new URL(`../public${url}
 const SERVER = process.env.BF_SERVER ?? 'http://127.0.0.1:9960';
 
 test('LIVE: new player clears quest 1 with the engine and gets rewards', async () => {
-  const c = new BfClient(SERVER);
+  const c = new BfClient(() => metadata, SERVER);
   const mem = new Map<string, string>();
   const login = await c.guestLogin(c.getDeviceId({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) }));
   const gumiId = String(login.game_user_id);

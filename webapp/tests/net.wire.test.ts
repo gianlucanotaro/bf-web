@@ -5,16 +5,17 @@ import { env } from "node:process";
 // @ts-expect-error The test uses Node built-ins without an @types/node dependency.
 import { test } from "node:test";
 import { BfClient, BfServerError } from "../src/net/client.ts";
+import * as metadata from "../src/net/keys.generated.ts";
 
 const server = env.BF_SERVER ?? "http://127.0.0.1:9960";
 
 test("live DLS decrypts SREE and reports a game host", async () => {
-  const discovery = await new BfClient(server).dls();
+  const discovery = await new BfClient(() => metadata, server).dls();
   assert.ok(discovery.game.length > 0);
 });
 
 test("live guest login, account persistence, and Initialize session validation", async () => {
-  const client = new BfClient(server);
+  const client = new BfClient(() => metadata, server);
   const deviceId = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const first = await client.guestLogin(deviceId);
   assert.equal(first.status, "successful");

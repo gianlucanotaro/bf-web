@@ -1,8 +1,15 @@
 import { decryptCbc, decryptEcb, deriveKey, encryptEcb } from "./aes.ts";
-import { requestKeys, sree } from "./keys.generated.ts";
-import type { RequestClassName } from "./keys.generated";
 
-export type { RequestClassName } from "./keys.generated";
+export interface ProtocolMetadata {
+  readonly sree: { readonly key: string; readonly iv: string };
+  readonly requestKeys: Readonly<Partial<Record<string, {
+    readonly route: string;
+    readonly group: string;
+    readonly key: string;
+  }>>>;
+}
+
+export type MetadataProvider = () => ProtocolMetadata | Promise<ProtocolMetadata>;
 
 type JsonObject = Record<string, unknown>;
 export type DeviceStorage = Pick<Storage, "getItem" | "setItem">;
@@ -52,8 +59,6 @@ export class BfUnencryptedReplyError extends Error {
 const deviceIdKey = "bf.deviceId";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
-const sreeKey = deriveKey(sree.key);
-const sreeIv = encoder.encode(sree.iv);
 
 function randomHex(byteCount: number): string {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(byteCount));
@@ -76,9 +81,17 @@ function toBase64(bytes: Uint8Array): string {
 
 export class BfClient {
   private readonly baseUrl: string;
+  private readonly loadMetadata: MetadataProvider;
+  private readonly fetcher: typeof fetch;
   private session?: { userId: string; token: string };
 
-  constructor(baseUrl = "") {
+  constructor(
+    loadMetadata: MetadataProvider,
+    baseUrl = "",
+    fetcher: typeof fetch = (input, init) => globalThis.fetch(input, init),
+  ) {
+    this.loadMetadata = loadMetadata;
+    this.fetcher = fetcher;
     this.baseUrl = baseUrl.replace(/\/+$/, "");
   }
 
@@ -92,19 +105,20 @@ export class BfClient {
   }
 
   private async fetch(path: string, init?: RequestInit): Promise<Response> {
-    const response = await fetch(this.baseUrl + path, init);
+    const response = await this.fetcher(this.baseUrl + path, init);
     if (!response.ok) throw new BfHttpError(response.status, path.split("?")[0]!);
     return response;
   }
 
   async dls(): Promise<DlsResponse> {
+    const { sree } = await this.loadMetadata();
     const response = await this.fetch("/dls");
     const envelope: unknown = await response.json();
     if (!isObject(envelope) || typeof envelope.SREE !== "string") {
       throw new BfUnencryptedReplyError(envelope);
     }
     const discovery: unknown = JSON.parse(
-      decoder.decode(decryptCbc(fromBase64(envelope.SREE), sreeKey, sreeIv)),
+      decoder.decode(decryptCbc(fromBase64(envelope.SREE), deriveKey(sree.key), encoder.encode(sree.iv))),
     );
     if (!isObject(discovery) || typeof discovery.game !== "string" || !discovery.game) {
       throw new TypeError("DLS reply is missing the game host");
@@ -131,7 +145,7 @@ export class BfClient {
     return reply as GuestLoginResponse;
   }
 
-  private withSession(requestClassName: RequestClassName, body: JsonObject): JsonObject {
+  private withSession(requestClassName: string, body: JsonObject): JsonObject {
     if (!this.session) return body;
 
     const userInfo = body.IKqx1Cn9;
@@ -149,11 +163,12 @@ export class BfClient {
     return body;
   }
 
-  async call(requestClassName: RequestClassName, body: JsonObject): Promise<JsonObject> {
+  async call(requestClassName: string, body: JsonObject): Promise<JsonObject> {
+    const { requestKeys } = await this.loadMetadata();
     if (!Object.hasOwn(requestKeys, requestClassName)) {
       throw new RangeError(`Unknown request class: ${requestClassName}`);
     }
-    const { group, key } = requestKeys[requestClassName];
+    const { group, key } = requestKeys[requestClassName] ?? {};
     if (!group || !key) throw new RangeError(`Missing protocol metadata for ${requestClassName}`);
 
     const aesKey = deriveKey(key);

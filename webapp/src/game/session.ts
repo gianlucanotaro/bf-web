@@ -1,6 +1,6 @@
 // Login flow and player state, mirroring the original client:
 //   /dls → guest login (device id) → Initialize → [CreateUser for a new player] → GetUserInfo
-import { BfClient } from '../net/client.ts';
+import type { BfClient } from '../net/client.ts';
 import { decode, encode, type Row } from '../data/schema.ts';
 
 export interface TeamInfo {
@@ -30,10 +30,14 @@ export const STARTERS = [
 ] as const;
 
 class Session {
-  readonly client = new BfClient('');
+  readonly client: BfClient;
   gumiId = '';
   init: Row = {};
   user?: UserInfo;
+
+  constructor(client: BfClient) {
+    this.client = client;
+  }
 
   /** Discovery + login + Initialize. Returns true when the account still needs CreateUser. */
   async start(): Promise<boolean> {
@@ -68,4 +72,8 @@ class Session {
   get units(): UserUnit[] { return this.user?.unitInfo ?? []; }
 }
 
-export const session = new Session();
+export let session: Session;
+
+export function initSession(client: BfClient): void {
+  session = new Session(client);
+}

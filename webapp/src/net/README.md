@@ -4,8 +4,10 @@
 - `aes.ts` implements AES-128 blocks, ECB with PKCS#7 padding, and CBC decryption for SREE.
 - `keys.generated.ts` is the ignored request metadata generated from the server TSV. From the repository root, run `python3 -I scripts/gen_net_keys.py`.
 
-Use `new BfClient()` for same-origin requests or pass a server URL. `getDeviceId()`
-persists a device ID to browser local storage. In Node, pass a storage object
+Construct `BfClient` with a metadata provider and an optional server URL and fetch
+implementation. Browser composition imports the generated module lazily at login,
+wire tests import it directly, and unit tests supply synthetic metadata and fetch.
+`getDeviceId()` persists a device ID to browser local storage. In Node, pass a storage object
 with `getItem` and `setItem`. Pass the ID to `guestLogin(deviceId)` to start a
 session. `dls()` returns the advertised game host in `game`.
 
@@ -21,5 +23,6 @@ Run the tests with Node 22. The live tests create a guest account and default to
 
 ```sh
 cd webapp
-node --experimental-strip-types --test tests/net.test.ts
+npm run test:unit
+npm run test:wire
 ```
