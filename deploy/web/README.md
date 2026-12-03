@@ -1,5 +1,7 @@
 # Deploy the Brave Frontier web client
 
+> **Start with [SERVER_SETUP.md](../../SERVER_SETUP.md)**: `make_release.sh` + `install.sh` automate everything below. This file documents the manual steps.
+
 Run this stack on a VPS with Docker Engine and Compose. Point the public DNS name in `WEB_HOST` at the VPS and allow inbound TCP 80 and 443. Publish an AAAA record only if the VPS is reachable on IPv6. Caddy obtains and renews a Let's Encrypt certificate and redirects HTTP to HTTPS. The browser fetches the API, downloads and client tables over the same HTTPS origin. The APK kit's 19-character hostname limit, private CA, and plain-HTTP download setup do not apply.
 
 ## Build on your development machine

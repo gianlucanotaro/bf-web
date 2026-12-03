@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Install or update the Brave Frontier web stack on a Linux server (run as root).
+#   /opt/bf/release/install.sh
+# Safe to re-run: keeps saves, certificates and the password; rebuilds the server image
+# only when it is missing or REBUILD=1. Settings can be given as env vars:
+#   WEB_HOST=bf.example.com  BF_USER=player  BF_PASSWORD=...  REBUILD=1  JOBS=2
+set -euo pipefail
+
+REL="$(cd "$(dirname "$0")" && pwd)"
+BASE=/opt/bf
+WEB="$BASE/web"
+ASSETS="$BASE/assets"
+say() { printf '\n==> %s\n' "$*"; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || die "run as root (sudo $0)"
+[[ -f "$REL/compose.yaml" && -d "$REL/web/dist" && -d "$REL/server-build" ]] || die "run from the unpacked release folder"
+[[ -d "$ASSETS/content" && -d "$ASSETS/mst" ]] || die "game art missing: copy work/assets/content and work/assets/mst to $ASSETS/ first"
+
+# --- Docker -------------------------------------------------------------------------------
+if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; then
+  say "Installing Docker (official convenience script)"
+  curl -fsSL https://get.docker.com | sh
+fi
+systemctl enable --now docker >/dev/null 2>&1 || true
+
+# --- Settings -----------------------------------------------------------------------------
+mkdir -p "$WEB" "$BASE/balance" "$BASE/backups"
+touch "$WEB/.env"
+getenv() { grep -E "^$1=" "$WEB/.env" | tail -1 | cut -d= -f2- | sed "s/^'//; s/'$//" || true; }
+WEB_HOST="${WEB_HOST:-$(getenv WEB_HOST)}"
+if [[ -z "$WEB_HOST" ]]; then
+  read -rp "Domain name pointing at this server (e.g. bf.example.com): " WEB_HOST
+fi
+[[ "$WEB_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || die "invalid domain: $WEB_HOST"
+BF_USER="${BF_USER:-$(getenv BASIC_AUTH_USER)}"; BF_USER="${BF_USER:-player}"
+HASH="$(getenv BASIC_AUTH_HASH)"
+if [[ -z "$HASH" || -n "${BF_PASSWORD:-}" ]]; then
+  if [[ -z "${BF_PASSWORD:-}" ]]; then
+    read -rsp "Choose the site password (both players use it): " BF_PASSWORD; echo
+    [[ ${#BF_PASSWORD} -ge 8 ]] || die "use at least 8 characters"
+  fi
+  HASH="$(docker run --rm caddy:2.10 caddy hash-password --plaintext "$BF_PASSWORD")"
+fi
+umask 077
+# Single quotes: Compose takes the bcrypt hash ($2a$...) literally.
+printf "WEB_HOST=%s\nBASIC_AUTH_USER=%s\nBASIC_AUTH_HASH='%s'\n" "$WEB_HOST" "$BF_USER" "$HASH" > "$WEB/.env"
+umask 022
+
+# --- Files --------------------------------------------------------------------------------
+say "Copying the web app and stack files to $WEB"
+mkdir -p "$WEB/dist" "$WEB/webdata"
+# New hashed bundles first, index.html last, so open pages keep working during an update.
+cp -a "$REL/web/dist/." "$WEB/dist/"
+cp -a "$REL/web/dist/index.html" "$WEB/dist/index.html"
+rm -rf "$WEB/webdata" && cp -a "$REL/web/webdata" "$WEB/webdata"
+cp "$REL/compose.yaml" "$REL/Caddyfile" "$WEB/"
+sed -e "s/API_HOST_PLACEHOLDER/$WEB_HOST/g" -e "s/RESOURCE_HOST_PLACEHOLDER/$WEB_HOST/g" \
+  "$REL/config.template.json" > "$WEB/config.json"
+chmod 644 "$WEB/config.json"
+chmod -R a+rX "$WEB/dist" "$WEB/webdata" "$ASSETS"
+
+# --- Server image -------------------------------------------------------------------------
+if [[ "${REBUILD:-0}" == 1 ]] || ! docker image inspect bf-server:prod >/dev/null 2>&1; then
+  case "$(uname -m)" in
+    x86_64) TRIPLET=x64-linux-release ;;
+    aarch64|arm64) TRIPLET=arm64-linux ;;
+    *) die "unsupported CPU $(uname -m)" ;;
+  esac
+  MEM_GB=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 / 1024 ))
+  JOBS="${JOBS:-$(( MEM_GB >= 8 ? 2 : 1 ))}"
+  if (( MEM_GB < 6 )) && ! swapon --show | grep -q .; then
+    say "Adding a 4 GB swap file (the C++ build needs memory)"
+    fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+    grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  fi
+  say "Building the game server image for $(uname -m) with $JOBS job(s) — this takes 30–90 minutes the first time"
+  sed "s/x64-linux-release/$TRIPLET/g" "$REL/server-build/prod/Dockerfile" > "$REL/server-build/prod/Dockerfile.local"
+  DOCKER_BUILDKIT=1 docker build --build-arg "JOBS=$JOBS" -f "$REL/server-build/prod/Dockerfile.local" \
+    -t bf-server:prod "$REL/server-build"
+fi
+
+# --- Firewall -----------------------------------------------------------------------------
+if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
+  ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+fi
+
+# --- Start --------------------------------------------------------------------------------
+say "Starting the stack"
+cd "$WEB"
+docker compose config --quiet
+docker compose up -d --remove-orphans --wait --wait-timeout 180
+
+# --- Nightly backup -----------------------------------------------------------------------
+cat > "$BASE/backup.sh" <<'EOF'
+#!/usr/bin/env bash
+# Online SQLite backup of the save database, kept 14 days in /opt/bf/backups.
+set -euo pipefail
+ts=$(date +%Y%m%d-%H%M)
+docker run --rm -v bf-web_bf-data:/data:ro -v /opt/bf/backups:/b alpine:3 sh -c \
+  "apk add -q sqlite >/dev/null && sqlite3 /data/gme.sqlite \".backup /b/gme-$ts.sqlite\" && \
+   sqlite3 /b/gme-$ts.sqlite 'PRAGMA integrity_check' | grep -qx ok && gzip /b/gme-$ts.sqlite"
+find /opt/bf/backups -name 'gme-*.sqlite.gz' -mtime +14 -delete
+EOF
+chmod 755 "$BASE/backup.sh"
+echo "17 4 * * * root $BASE/backup.sh >> $BASE/backups/backup.log 2>&1" > /etc/cron.d/bf-backup
+
+# --- Check --------------------------------------------------------------------------------
+say "Checking"
+sleep 3
+code=$(curl -s -o /dev/null -w '%{http_code}' --resolve "$WEB_HOST:443:127.0.0.1" -k "https://$WEB_HOST/" || true)
+echo "  https://$WEB_HOST/ without password -> HTTP $code (401 = password protection works)"
+docker compose ps --format '  {{.Service}}: {{.State}} {{.Health}}'
+cat <<EOF
+
+Done. Open https://$WEB_HOST/ on your phone, log in as '$BF_USER', then
+"Add to Home Screen" (iPhone: Share menu; Android: Chrome menu → Install app).
+If the certificate is not ready yet, check: cd $WEB && docker compose logs caddy
+EOF

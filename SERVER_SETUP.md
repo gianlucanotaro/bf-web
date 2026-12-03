@@ -1,0 +1,145 @@
+# Running Brave Frontier (web) on your server
+
+The result: `https://your-domain/` serves the game as an installable web app (PWA), protected by one shared password for the two players. Everything runs on one Linux server in Docker: the game server (saves in SQLite), and Caddy (HTTPS certificate, web app, game files).
+
+Three steps: **pack on the Mac → copy to the server → run `install.sh`**. Updates use the same three steps.
+
+---
+
+## What you need
+
+| | |
+|---|---|
+| **Server** | Ubuntu 22.04/24.04 (or Debian 12), x86_64 **or** ARM64. 2 vCPU, **4 GB RAM** recommended (2 GB works; the installer adds swap for the one-time build), **15 GB free disk**. |
+| **Domain** | A domain or subdomain (e.g. `bf.example.com`) with an **A record** pointing at the server's IP. Any length. |
+| **Ports** | 80 and 443 open to the internet (Let's Encrypt needs port 80). Port 22 for SSH. |
+| **Access** | SSH as `root` (or a user with `sudo`). |
+| **On the Mac** | This repo with its local working data (`work/assets`, `work/server-src`, `work/mst-keys.json`, `.venv`), Node 22, `rsync`. |
+
+Typical cheap fits: Hetzner CAX11/CX22, an Oracle Cloud free ARM VM, or any 4 GB VPS.
+
+> **Keep it private.** The game art is the original game's. The installer always turns on password protection; don't remove it or share the URL publicly.
+
+---
+
+## 1. Pack the release (on the Mac)
+
+```sh
+cd ~/code/bffffff
+deploy/web/make_release.sh
+```
+
+This builds the web app and table data and writes **`release/bf-web/`** (~320 MB): the web app, the server's source and data for building, `compose.yaml`, `Caddyfile`, `install.sh`. The game art (`work/assets`, 3.5 GB) is copied separately in step 2.
+
+## 2. Copy to the server
+
+Replace `SERVER` with your server's IP or name:
+
+```sh
+SERVER=root@203.0.113.10
+
+ssh $SERVER 'mkdir -p /opt/bf/release /opt/bf/assets'
+rsync -az --delete --info=progress2 release/bf-web/ $SERVER:/opt/bf/release/
+rsync -az --info=progress2 work/assets/content work/assets/mst $SERVER:/opt/bf/assets/   # 3.5 GB, first time only
+```
+
+The art copy is resumable: if it's interrupted, run the same line again.
+
+## 3. Install (on the server)
+
+```sh
+ssh root@203.0.113.10
+/opt/bf/release/install.sh
+```
+
+It asks for:
+- **the domain** (e.g. `bf.example.com`)
+- **a password** (8+ characters; both players use it, with the username `player`)
+
+Then it:
+1. installs Docker if it's missing,
+2. copies the web app to `/opt/bf/web`,
+3. **builds the game server image for the server's CPU**. This takes 30–90 minutes the first time only.
+4. starts everything, gets the HTTPS certificate,
+5. sets up a nightly save backup (`/opt/bf/backups`, kept 14 days),
+6. checks that the site answers and asks for the password.
+
+Non-interactive alternative:
+```sh
+WEB_HOST=bf.example.com BF_PASSWORD='choose-something-long' /opt/bf/release/install.sh
+```
+
+## 4. Play
+
+Open `https://bf.example.com/` on the phone, log in (`player` + your password), then install it:
+- **iPhone (Safari):** Share → *Add to Home Screen*
+- **Android (Chrome):** ⋮ menu → *Install app*
+
+Each phone/browser gets its own account automatically. The game keeps your account by a device id stored in the browser. Clearing the browser data starts a new account.
+
+---
+
+## Updating
+
+After new commits on the Mac:
+
+```sh
+deploy/web/make_release.sh
+rsync -az --delete release/bf-web/ $SERVER:/opt/bf/release/
+ssh $SERVER /opt/bf/release/install.sh          # keeps domain, password, saves
+```
+
+The server image is only rebuilt when it's missing. After changes to the **game server** itself (`work/server-src`), force it:
+
+```sh
+ssh $SERVER 'REBUILD=1 /opt/bf/release/install.sh'
+```
+
+Change the password: `ssh $SERVER 'BF_PASSWORD=new-password /opt/bf/release/install.sh'`.
+
+## Day-to-day commands (on the server)
+
+```sh
+cd /opt/bf/web
+docker compose ps                    # status
+docker compose logs -f game          # game server log
+docker compose logs -f caddy         # web/HTTPS log
+docker compose restart               # restart everything
+/opt/bf/backup.sh                    # backup now
+ls -lh /opt/bf/backups               # backups
+```
+
+**Restore a backup** (stops the game for a moment):
+```sh
+cd /opt/bf/web && docker compose stop game
+gunzip -c /opt/bf/backups/gme-YYYYMMDD-HHMM.sqlite.gz > /tmp/gme.sqlite
+docker run --rm -v bf-web_bf-data:/data -v /tmp:/b alpine sh -c 'cp /b/gme.sqlite /data/gme.sqlite && chown 10001:10001 /data/gme.sqlite && rm -f /data/gme.sqlite-wal /data/gme.sqlite-shm'
+docker compose start game
+```
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `/opt/bf/release/` | the uploaded release (input for `install.sh`) |
+| `/opt/bf/web/` | running stack: `compose.yaml`, `Caddyfile`, `config.json`, `.env` (domain + password hash), `dist/` (web app), `webdata/` (tables) |
+| `/opt/bf/assets/` | game art (`content/`, `mst/`) |
+| `/opt/bf/backups/` | nightly save backups |
+| Docker volume `bf-web_bf-data` | the live save database |
+| Docker volume `bf-web_caddy-data` | HTTPS certificates |
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Browser shows a certificate error right after install | DNS not pointing at the server yet, or port 80 blocked. Check `dig +short bf.example.com` and the provider's firewall, then `docker compose restart caddy` and look at `docker compose logs caddy`. |
+| Title screen says the server is unreachable | `docker compose ps`: is `game` healthy? Check `docker compose logs game`. |
+| Image build is killed / "Killed signal" | Not enough RAM: `JOBS=1 REBUILD=1 /opt/bf/release/install.sh` (the installer adds swap on small servers). |
+| Black/missing images | The art copy (step 2) is incomplete. Rerun that rsync. |
+| `install.sh` says "game art missing" | Step 2's second rsync hasn't run. |
+| Port 80/443 already in use | Another web server is running on the box; stop it (`systemctl stop nginx apache2`). |
+
+## Notes
+
+- **Cost/resources for 2 players:** idle CPU, ~300 MB RAM in use after the build, ~5 GB disk.
+- **Older notes:** `deploy/web/README.md` (manual steps behind these scripts) and `DEPLOY.md`/`deploy/` (the earlier Android-APK route, not needed for the web app).

@@ -19,7 +19,7 @@
 
 	handle_path /data/* {
 		root * /srv/webdata
-		header Cache-Control "no-store"
+		header Cache-Control "no-cache"
 		file_server
 	}
 
