@@ -239,12 +239,21 @@ export function initRouter(root: HTMLElement): Router {
   return legacyRouter;
 }
 
+/** Adapter: run a legacy Screen as a Scene (until its own scene module exists). */
+export function legacyScene(screen: () => Screen): () => Scene {
+  return () => {
+    const s = screen();
+    return { assets: [], mount: ({ root }) => s.mount(root), unmount: () => s.unmount?.() };
+  };
+}
+
 export function go(screen: Screen): Promise<void> {
-  return legacyRouter.replace(() => ({
-    assets: [],
-    mount: ({ root }) => screen.mount(root),
-    unmount: () => screen.unmount?.(),
-  }));
+  return legacyRouter.replace(legacyScene(() => screen));
+}
+
+/** The browser's stack router, for legacy screens that push ported scenes. */
+export function stackRouter(): Router {
+  return legacyRouter;
 }
 
 function errorBox(error: unknown, retry: () => void): HTMLElement {

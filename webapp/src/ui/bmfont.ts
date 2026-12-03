@@ -28,6 +28,7 @@ export function loadFont(name: string): Promise<Font> {
       }
       return { glyphs, image: await loadImg(`/apk/${file}`), lineHeight };
     })();
+    p.catch(() => fonts.delete(name));
     fonts.set(name, p);
   }
   return p;
@@ -35,29 +36,49 @@ export function loadFont(name: string): Promise<Font> {
 
 export type Align = 'left' | 'right' | 'center';
 
-/** A canvas showing `text` in the bitmap font, positioned in stage px (box x,y,w,h; vertically centred). */
-export function bmText(parent: HTMLElement, fontName: string, text: string, box: { x: number; y: number; w: number; h: number }, align: Align = 'left', scale = 0.5): HTMLCanvasElement {
+export interface BitmapText {
+  readonly el: HTMLCanvasElement;
+  /** Redraw with new text (the latest call wins if the font is still loading). */
+  set(text: string): void;
+}
+
+/**
+ * Bitmap-font text in a canvas, positioned in stage px (box x,y,w,h; vertically centred) and
+ * redrawable in place, so store updates can refresh numbers without remounting a scene.
+ */
+export function bitmapText(parent: HTMLElement, fontName: string, text: string, box: { x: number; y: number; w: number; h: number }, align: Align = 'left', scale = 0.5): BitmapText {
   const c = document.createElement('canvas');
   c.style.position = 'absolute';
   parent.appendChild(c);
-  loadFont(fontName).then((f) => {
-    const chars = [...text].map((ch) => f.glyphs.get(ch.charCodeAt(0)));
-    const width = chars.reduce((s, g) => s + (g?.adv ?? 8), 0);
-    c.width = Math.max(1, width);
-    c.height = Math.max(1, f.lineHeight);
-    const g = c.getContext('2d')!;
-    let x = 0;
-    for (const gl of chars) {
-      if (gl) g.drawImage(f.image, gl.x, gl.y, gl.w, gl.h, x + gl.xo, gl.yo, gl.w, gl.h);
-      x += gl?.adv ?? 8;
-    }
-    const w = width * scale;
-    const h = f.lineHeight * scale;
-    c.style.width = `${w}px`;
-    c.style.height = `${h}px`;
-    const left = align === 'left' ? box.x : align === 'right' ? box.x + box.w - w : box.x + (box.w - w) / 2;
-    c.style.left = `${left}px`;
-    c.style.top = `${box.y + (box.h - h) / 2}px`;
-  }).catch((e) => console.warn('font', fontName, e));
-  return c;
+  let latest = text;
+  const draw = (value: string) => {
+    latest = value;
+    loadFont(fontName).then((f) => {
+      if (value !== latest) return;
+      const chars = [...value].map((ch) => f.glyphs.get(ch.charCodeAt(0)));
+      const width = chars.reduce((s, g) => s + (g?.adv ?? 8), 0);
+      c.width = Math.max(1, width);
+      c.height = Math.max(1, f.lineHeight);
+      const g = c.getContext('2d')!;
+      let x = 0;
+      for (const gl of chars) {
+        if (gl) g.drawImage(f.image, gl.x, gl.y, gl.w, gl.h, x + gl.xo, gl.yo, gl.w, gl.h);
+        x += gl?.adv ?? 8;
+      }
+      const w = width * scale;
+      const h = f.lineHeight * scale;
+      c.style.width = `${w}px`;
+      c.style.height = `${h}px`;
+      const left = align === 'left' ? box.x : align === 'right' ? box.x + box.w - w : box.x + (box.w - w) / 2;
+      c.style.left = `${left}px`;
+      c.style.top = `${box.y + (box.h - h) / 2}px`;
+    }).catch((e) => console.warn('font', fontName, e));
+  };
+  draw(text);
+  return { el: c, set: draw };
+}
+
+/** Adapter for existing callers: a one-shot bitmapText canvas. */
+export function bmText(parent: HTMLElement, fontName: string, text: string, box: { x: number; y: number; w: number; h: number }, align: Align = 'left', scale = 0.5): HTMLCanvasElement {
+  return bitmapText(parent, fontName, text, box, align, scale).el;
 }

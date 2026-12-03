@@ -1,18 +1,21 @@
-// Original layout files (layout_*.csv): "x,y,w,h,fontSize,id," in the 640x960 design
-// space (2x of 320x480). Loaded from the downloaded content (/content/_dlcbundle/) or the
-// APK built-ins (/apk/, scripts/copy_apk_assets.py).
-//
-// On taller screens the original keeps the header at the top, moves the footer to the
-// bottom, and shifts scene content down by -GameLayer::getOffsetY() = (568-480)/2 = 44
-// (see AnotherHomeScene::setLayoutControl @0x16e28bc: LayoutControl::getY() then
-// GameLayer::getOffsetY()). `anchor` selects which of those a layout uses.
+// Loader for the original layout files (layout_*.csv). Parsing and lookup live in the pure
+// ./layoutCsv.ts (unit-tested); this module only fetches the text at runtime from the downloaded
+// content (/content/_dlcbundle/) or the APK built-ins (/apk/, scripts/copy_apk_assets.py).
+// Nothing here is bundled: the CSVs stay on the local server.
 import { contentUrl } from './paths.ts';
+import { Layout as CsvLayout, parseLayoutCsv, type Anchor, type LayoutItem } from './layoutCsv.ts';
 
-export interface LayoutItem { x: number; y: number; w: number; h: number; font: number; id: string }
-export type Anchor = 'top' | 'body' | 'bottom';
-export const ANCHOR_DY: Record<Anchor, number> = { top: 0, body: 44, bottom: 88 };
+export { LayoutMissingError, ANCHOR_DY, ANCHORS, parseLayoutCsv, layoutNumber } from './layoutCsv.ts';
+export type { Anchor, LayoutItem, LayoutIssue, ParsedLayout } from './layoutCsv.ts';
 
-const cache = new Map<string, Promise<LayoutItem[]>>();
+const texts = new Map<string, Promise<string>>();
+const layouts = new Map<string, Promise<Layout>>();
+const warned = new Set<string>();
+
+/** The pure lookup plus the runtime loader (`Layout.load`) existing screens call. */
+export class Layout extends CsvLayout {
+  static load(name: string, anchor: Anchor = 'body'): Promise<Layout> { return loadLayout(name, anchor); }
+}
 
 async function fetchText(urls: string[]): Promise<string> {
   for (const u of urls) {
@@ -25,29 +28,38 @@ async function fetchText(urls: string[]): Promise<string> {
   throw new Error(`layout not found: ${urls[0]}`);
 }
 
-/** All items of a layout file in stage (320x568) pixels. Duplicate ids keep every entry. */
-export function loadLayoutItems(name: string, anchor: Anchor = 'body'): Promise<LayoutItem[]> {
-  const key = `${name}@${anchor}`;
-  let p = cache.get(key);
+function layoutText(name: string): Promise<string> {
+  let p = texts.get(name);
   if (!p) {
-    p = fetchText([contentUrl(`_dlcbundle/${name}.csv`), `/apk/${name}.csv`]).then((text) =>
-      text.split(/\r?\n/).map((l) => l.split(',')).filter((c) => c.length >= 6 && c[5]).map((c) => ({
-        x: Number(c[0]) / 2, y: Number(c[1]) / 2 + ANCHOR_DY[anchor], w: Number(c[2]) / 2, h: Number(c[3]) / 2,
-        font: Number(c[4]) / 2, id: c[5]!.trim(),
-      })));
-    cache.set(key, p);
+    p = fetchText([contentUrl(`_dlcbundle/${name}.csv`), `/apk/${name}.csv`]);
+    // A failed fetch is retried on the next load instead of being cached.
+    p.catch(() => texts.delete(name));
+    texts.set(name, p);
   }
   return p;
 }
 
-export class Layout {
-  constructor(readonly items: LayoutItem[]) {}
-  static async load(name: string, anchor: Anchor = 'body') { return new Layout(await loadLayoutItems(name, anchor)); }
-  /** First item with this id (throws if missing so layout drift is visible). */
-  get(id: string): LayoutItem {
-    const it = this.items.find((i) => i.id === id);
-    if (!it) throw new Error(`layout item ${id} missing`);
-    return it;
+/** Fetch and parse one layout for an anchor; skipped rows are reported once with the CSV name. */
+export function loadLayout(name: string, anchor: Anchor = 'body'): Promise<Layout> {
+  const key = `${name}@${anchor}`;
+  let p = layouts.get(key);
+  if (!p) {
+    p = layoutText(name).then((text) => {
+      const parsed = parseLayoutCsv(text, name, anchor);
+      if (parsed.issues.length && !warned.has(name)) {
+        warned.add(name);
+        console.warn(`${parsed.name}: skipped rows`, parsed.issues.map((i) => `${i.line}: ${i.reason}`));
+      }
+      return new Layout(parsed.items, name);
+    });
+    p.catch(() => layouts.delete(key));
+    layouts.set(key, p);
   }
-  has(id: string) { return this.items.some((i) => i.id === id); }
+  return p;
 }
+
+/** Adapter for older callers: all items of a layout in stage (320x568) points. */
+export async function loadLayoutItems(name: string, anchor: Anchor = 'body'): Promise<LayoutItem[]> {
+  return [...(await loadLayout(name, anchor)).items];
+}
+

@@ -5,10 +5,13 @@ import { contentUrl } from './paths.ts';
 
 export interface Box { x: number; y: number; w?: number; h?: number }
 
+/** URL of an art path: under /content/ unless it already starts with '/' (e.g. /apk/...). */
+export const artUrl = (path: string) => (path.startsWith('/') ? path : contentUrl(path));
+
 /** <img> of a content file (path under /content/ unless it starts with '/'). Size defaults to natural/2. */
 export function img(parent: HTMLElement, path: string, b: Box): HTMLImageElement {
   const i = el('img', { x: b.x, y: b.y, w: b.w, h: b.h }, parent);
-  i.src = path.startsWith('/') ? path : contentUrl(path);
+  i.src = artUrl(path);
   i.draggable = false;
   if (b.w === undefined || b.h === undefined) {
     i.addEventListener('load', () => {
@@ -31,7 +34,7 @@ function naturalSize(url: string): Promise<[number, number]> {
 
 /** A sub-rectangle (sheet pixels) of an image, drawn at half size at x,y (optionally stretched to w). */
 export function sprite(parent: HTMLElement, path: string, src: { x: number; y: number; w: number; h: number }, b: Box): HTMLElement {
-  const url = path.startsWith('/') ? path : contentUrl(path);
+  const url = artUrl(path);
   const d = el('div', { x: b.x, y: b.y, w: b.w ?? src.w / 2, h: b.h ?? src.h / 2, backgroundImage: `url("${url}")`, backgroundRepeat: 'no-repeat' }, parent);
   naturalSize(url).then(([nw, nh]) => {
     const sx = (b.w ?? src.w / 2) / src.w;
@@ -47,7 +50,7 @@ export function button(parent: HTMLElement, base: string, b: Box, onClick: () =>
   const i = img(parent, base + suffix[0], b);
   i.className = 'btn';
   const up = i.src;
-  const down = (base.startsWith('/') ? base : contentUrl(base)) + suffix[1];
+  const down = artUrl(base) + suffix[1];
   i.onpointerdown = () => { i.src = down; };
   i.onpointerup = i.onpointerleave = () => { i.src = up; };
   i.onclick = onClick;
@@ -58,7 +61,7 @@ export function button(parent: HTMLElement, base: string, b: Box, onClick: () =>
 export function labeledButton(parent: HTMLElement, base: string, labelPath: string, b: Box & { w: number; h: number }, onClick: () => void): HTMLElement {
   const wrap = el('div', { x: b.x, y: b.y, w: b.w, h: b.h }, parent);
   wrap.className = 'btn';
-  const u = (p: string) => (p.startsWith('/') ? p : contentUrl(p));
+  const u = artUrl;
   const bi = img(wrap, `${base}1.png`, { x: 0, y: 0, w: b.w, h: b.h });
   const li = img(wrap, `${labelPath}1.png`, { x: 0, y: 0, w: b.w, h: b.h });
   wrap.onpointerdown = () => { bi.src = u(`${base}2.png`); li.src = u(`${labelPath}2.png`); };

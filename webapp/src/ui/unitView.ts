@@ -1,7 +1,8 @@
-// A <canvas> that plays one unit's animation; stops when removed from the DOM.
+// A <canvas> that plays one unit's animation. Without a signal it stops when removed from the
+// DOM; with one (a scene's ctx.signal) it runs until the signal aborts.
 import { UnitAnimator } from '../gfx/unitAnimator.ts';
 
-export interface UnitViewOptions { w: number; h: number; scale?: number; facing?: 1 | -1; anim?: 'idle' | 'move' | 'atk' }
+export interface UnitViewOptions { w: number; h: number; scale?: number; facing?: 1 | -1; anim?: 'idle' | 'move' | 'atk'; signal?: AbortSignal }
 
 export function unitView(unitId: number | string, o: UnitViewOptions): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -12,12 +13,14 @@ export function unitView(unitId: number | string, o: UnitViewOptions): HTMLCanva
   c.style.height = `${o.h}px`;
   const g = c.getContext('2d')!;
   g.imageSmoothingEnabled = false;
+  const stopped = () => (o.signal ? o.signal.aborted : !c.isConnected);
   UnitAnimator.load(String(unitId)).then((a) => {
+    if (stopped()) return;
     a.play(o.anim ?? 'idle');
     const b = a.bounds('idle');
     let last = performance.now();
     const tick = (t: number) => {
-      if (!c.isConnected) return;
+      if (stopped()) return;
       a.update(t - last);
       last = t;
       g.setTransform(1, 0, 0, 1, 0, 0);

@@ -2,7 +2,7 @@
 // GameScene::setFooterControl (@0x163553c) from layout_header.csv / layout_footer.csv.
 import { el } from './stage.ts';
 import { Layout } from './layout.ts';
-import { sprite } from './img.ts';
+import { sprite, button } from './img.ts';
 import { bmText } from './bmfont.ts';
 import { frameUrl } from './atlas.ts';
 import { session } from '../game/session.ts';
@@ -64,14 +64,7 @@ export function subHeader(root: HTMLElement, title: string, onBack?: () => void)
   const t = el('div', { x: 56, y: 2, w: 207.5, h: 42, lineHeight: '42px', textAlign: 'center', fontSize: '14px' }, s);
   t.className = 'label';
   t.textContent = title;
-  if (onBack) {
-    const b = el('img', { x: 2, y: 2, w: 55, h: 44 }, s);
-    b.src = '/apk/header_back_btn1.png';
-    b.className = 'btn';
-    b.onpointerdown = () => (b.src = '/apk/header_back_btn2.png');
-    b.onpointerup = b.onpointerleave = () => (b.src = '/apk/header_back_btn1.png');
-    b.onclick = onBack;
-  }
+  if (onBack) button(s, '/apk/header_back_btn', { x: 2, y: 2, w: 55, h: 44 }, onBack).setAttribute('aria-label', 'Back');
   return s;
 }
 
