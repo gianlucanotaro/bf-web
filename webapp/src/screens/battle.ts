@@ -1,200 +1,273 @@
-// Battle screen: field canvas (background, enemies left, party right) + unit cards.
-// Tap a card = attack; swipe it up when its BB gauge is full = Brave Burst. AUTO plays for you.
+// Battle screen with the original battle art and controls (see work/re/BATTLE_UI_SPEC.md):
+// field canvas (battle/view/field.ts), unit panels (view/panel.ts), header/AUTO/items (view/hud.ts).
+// Input like the original: tap a unit panel = that unit attacks now (Battle.act); swipe it up =
+// Brave Burst when its gauge is full; tap an enemy to target it. When every living unit has acted
+// (or on AUTO) the enemy phase runs (Battle.endPlayerPhase) and is animated.
 import { el } from '../ui/stage.ts';
 import { contentUrl } from '../ui/paths.ts';
 import { go, showError, type Screen } from '../ui/router.ts';
 import { session } from '../game/session.ts';
-import { UnitAnimator } from '../gfx/unitAnimator.ts';
 import { Battle, type BattleEvent, type Fighter } from '../battle/engine.ts';
 import { missionStart, missionEnd, type DeckRow, type MissionStartData } from '../battle/protocol.ts';
 import { buildParty, buildWaves } from '../battle/setup.ts';
+import { Field, FIELD_H, TICK_MS, type Actor } from '../battle/view/field.ts';
+import { UnitPanel, emptyPanel } from '../battle/view/panel.ts';
+import { Hud } from '../battle/view/hud.ts';
+import { loadBattleLayout, PARTY_POS, OFFSET_Y } from '../battle/view/layout.ts';
 import { resultScreen } from './result.ts';
 import { questScreen } from './quest.ts';
 
-const FIELD_H = 330;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-// Party stands on the right (sprites face left); slots in a staggered 2x3 formation.
-const PARTY_POS = [[250, 170], [290, 205], [240, 240], [285, 275], [235, 310], [280, 320]] as const;
-
-interface Actor { f: Fighter; anim?: UnitAnimator; x: number; y: number; facing: 1 | -1; alpha: number; flash: number }
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export const battleScreen = (missionId: number, title: string, bgImg: string): Screen => {
   let stopped = false;
+  let field: Field | undefined;
   return {
     async mount(root) {
-      const bg = el('img', { x: 0, y: 0, w: 320, h: FIELD_H }, root);
+      root.style.background = '#000';
+      const bg = el('img', { x: 0, y: 40, w: 320, h: FIELD_H - 40, objectFit: 'cover', objectPosition: 'center bottom' }, root);
       bg.src = contentUrl(`dungeon/${bgImg || 'dungeon_battle_10100.jpg'}`);
-      bg.style.objectFit = 'cover';
-      const canvas = el('canvas', { x: 0, y: 0, w: 320, h: FIELD_H }, root);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = 320 * dpr;
-      canvas.height = FIELD_H * dpr;
-      const g = canvas.getContext('2d')!;
-      g.imageSmoothingEnabled = false;
-      const fx = el('div', { x: 0, y: 0, w: 320, h: FIELD_H, pointerEvents: 'none' }, root);
-      const banner = el('div', { x: 0, y: 8, w: 320, textAlign: 'center', fontSize: '12px' }, root);
-      banner.className = 'label';
-      banner.textContent = `${title} — loading…`;
+      const panelBg = el('div', { x: 0, y: FIELD_H, w: 320, h: 568 - FIELD_H, background: '#05060a' }, root);
+      void panelBg;
 
+      const back = (e: unknown) => {
+        showError(e);
+        setTimeout(() => { if (!stopped) go(questScreen()); }, 2500);
+      };
       const id = { gumiId: session.gumiId, userId: session.userId };
       let start: MissionStartData;
+      let battle: Battle;
+      let party: Fighter[];
+      let L: Awaited<ReturnType<typeof loadBattleLayout>>;
       try {
         start = await missionStart(session.client, id, missionId);
       } catch (e) {
-        showError(e);
-        setTimeout(() => go(questScreen()), 2500);
+        back(e);
         return;
       }
-      const party = await buildParty(session.units);
-      const battle = new Battle(party, buildWaves(start));
-      const actors = new Map<string, Actor>();
-      const addActor = (f: Fighter, x: number, y: number, facing: 1 | -1) => {
-        const a: Actor = { f, x, y, facing, alpha: 1, flash: 0 };
-        actors.set(f.key, a);
-        UnitAnimator.load(String(f.unitId)).then((an) => { a.anim = an; an.play('idle'); }).catch(() => {});
-      };
-      party.forEach((p, i) => addActor(p, PARTY_POS[i]![0], PARTY_POS[i]![1] - 40, 1));
-      const placeWave = (enemies: Fighter[]) => enemies.forEach((e) => addActor(e, Math.min(150, (e.pos?.x ?? 120) * 0.6), Math.min(FIELD_H - 10, (e.pos?.y ?? 300) * 0.9), -1));
+      try {
+        // BattleSetupError (bad table data / mission without monsters) lands here too.
+        party = await buildParty(session.units);
+        battle = new Battle(party, buildWaves(start));
+        L = await loadBattleLayout();
+      } catch (e) {
+        back(e);
+        return;
+      }
+      if (stopped) return;
 
-      // Render loop.
-      let last = performance.now();
-      const frame = (t: number) => {
-        if (stopped) return;
-        const dt = t - last;
-        last = t;
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.clearRect(0, 0, canvas.width, canvas.height);
-        g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const list = [...actors.values()].sort((a, b) => a.y - b.y);
-        for (const a of list) {
-          if (!a.anim || a.alpha <= 0) continue;
-          a.anim.update(dt);
-          g.globalAlpha = a.alpha;
-          a.anim.draw(g, a.x, a.y, { facing: a.facing, scale: 1 });
-          if (a.flash > 0) {
-            a.flash -= dt;
-            g.globalCompositeOperation = 'lighter';
-            g.globalAlpha = Math.min(0.6, a.flash / 200);
-            a.anim.draw(g, a.x, a.y, { facing: a.facing });
-            g.globalCompositeOperation = 'source-over';
-          }
-          g.globalAlpha = 1;
-        }
-        requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
+      const f = new Field(root);
+      field = f;
+      // Display state lags the engine so numbers and gauges change when the animation shows it.
+      const shown = new Map<string, { hp: number; bc: number }>();
+      const show = (x: Fighter) => { let s = shown.get(x.key); if (!s) shown.set(x.key, (s = { hp: x.hp, bc: x.bc })); return s; };
+      party.forEach(show);
+      let zel = 0, karma = 0;
+      let auto = false;
+      const acting = new Set<string>();
 
-      // Unit cards.
-      const cards = new Map<string, { root: HTMLElement; hp: HTMLElement; bb: HTMLElement; mark: HTMLElement }>();
-      const panel = el('div', { x: 0, y: FIELD_H, w: 320, h: 568 - FIELD_H, background: 'linear-gradient(#1d1830,#07060c)', borderTop: '1px solid #b89b52' }, root);
-      party.forEach((p, i) => {
-        const c = el('div', { x: 4 + (i % 2) * 158, y: 6 + Math.floor(i / 2) * 62, w: 154, h: 58, borderRadius: '6px', background: 'rgba(50,42,80,0.95)', border: '1px solid #6b5a2e', touchAction: 'none' }, panel);
-        c.className = 'btn';
-        const n = el('div', { x: 6, y: 4, w: 142, fontSize: '11px' }, c);
-        n.className = 'label';
-        n.textContent = p.name;
-        const hpBack = el('div', { x: 6, y: 22, w: 142, h: 8, background: '#300', borderRadius: '3px' }, c);
-        const hp = el('div', { x: 0, y: 0, w: 142, h: 8, background: 'linear-gradient(#7f7,#2a2)', borderRadius: '3px' }, hpBack);
-        const bbBack = el('div', { x: 6, y: 36, w: 142, h: 6, background: '#113', borderRadius: '3px' }, c);
-        const bb = el('div', { x: 0, y: 0, w: 0, h: 6, background: 'linear-gradient(#ffe36e,#d99b00)', borderRadius: '3px' }, bbBack);
-        const mark = el('div', { x: 6, y: 44, w: 142, fontSize: '9px', color: '#9fd' }, c);
-        mark.className = 'label';
-        cards.set(p.key, { root: c, hp, bb, mark });
-        // Tap = attack, swipe up = burst.
-        let y0 = 0;
-        c.onpointerdown = (ev) => { y0 = ev.clientY; };
-        c.onpointerup = (ev) => order(p.key, y0 - ev.clientY > 25 ? 'burst' : 'attack');
+      const hud = new Hud(root, L, () => { auto = !auto; hud.setAuto(auto); if (auto) autoStep(); }, () => {
+        if (!finished && window.confirm('Give up this quest?')) go(questScreen());
       });
-      const auto = el('div', { x: 250, y: FIELD_H - 26, w: 64, h: 22, lineHeight: '22px', textAlign: 'center', fontSize: '11px', borderRadius: '4px', background: 'rgba(0,0,0,0.6)', border: '1px solid #b89b52' }, root);
-      auto.className = 'btn label';
-      auto.textContent = 'AUTO';
-
+      hud.rewards(0, 0, 0);
+      const panels = new Map<string, UnitPanel>();
       const refresh = () => {
         for (const p of party) {
-          const c = cards.get(p.key)!;
-          c.hp.style.width = `${(142 * p.hp) / p.maxHp}px`;
-          c.bb.style.width = `${p.burst ? Math.min(142, (142 * p.bc) / p.burst.cost) : 0}px`;
-          c.root.style.opacity = p.hp > 0 ? '1' : '0.35';
-          c.root.style.boxShadow = battle.canBurst(p) ? '0 0 8px #ffd700' : 'none';
-          const o = orders.find((x) => x.key === p.key);
-          c.mark.textContent = o ? (o.action === 'burst' ? `▲ ${p.burst?.name ?? 'BB'}` : '● attack') : battle.canBurst(p) ? 'BB ready — swipe up' : '';
+          const s = show(p);
+          panels.get(p.key)?.update({ hp: s.hp, bc: s.bc, acting: acting.has(p.key), acted: battle.acted.has(p.key) && !acting.has(p.key) }, battle.canBurst(p) && s.bc >= (p.burst?.cost ?? Infinity));
         }
+        const t = f.targetKey ? f.actors.get(f.targetKey)?.f : undefined;
+        hud.showEnemy(t ? { ...t, hp: show(t).hp } : undefined);
       };
-      const popup = (key: string, text: string, color: string) => {
-        const a = actors.get(key);
-        if (!a) return;
-        const d = el('div', { x: a.x - 30, y: a.y - 70, w: 60, textAlign: 'center', fontSize: '14px', color, transition: 'transform .8s, opacity .8s' }, fx);
-        d.className = 'label';
-        d.textContent = text;
-        requestAnimationFrame(() => { d.style.transform = 'translateY(-24px)'; d.style.opacity = '0'; });
-        setTimeout(() => d.remove(), 900);
+      party.forEach((p, i) => {
+        const [x, y] = PARTY_POS[i] ?? PARTY_POS[0]!;
+        f.addActor(p, x, y + OFFSET_Y, 1);
+        panels.set(p.key, new UnitPanel(root, p, i, L, (k) => command(k, 'attack'), (k) => command(k, 'burst')));
+      });
+      for (let i = party.length; i < 6; i++) emptyPanel(root, i, L);
+      const placeWave = (enemies: Fighter[]) => {
+        f.removeEnemies();
+        for (const e of enemies) {
+          show(e);
+          f.addActor(e, (e.pos?.x ?? 240) / 2, (e.pos?.y ?? 300) / 2 + OFFSET_Y, -1);
+        }
+        f.targetKey = undefined;
       };
 
-      let orders: { key: string; action: 'attack' | 'burst' }[] = [];
-      let busy = false;
-      let autoOn = false;
-      auto.onclick = () => { autoOn = !autoOn; auto.style.color = autoOn ? '#ffd76a' : '#fff'; if (autoOn && !busy) runTurn(battle.autoOrders()); };
+      // Tap an enemy to target it (PlayerParty::setLockMark + battle_target_mark.png).
+      f.canvas.onpointerdown = (ev) => {
+        const r = f.canvas.getBoundingClientRect();
+        const a = f.enemyAt(((ev.clientX - r.left) / r.width) * 320, ((ev.clientY - r.top) / r.height) * FIELD_H);
+        if (a) { f.targetKey = a.f.key; refresh(); }
+      };
 
-      const animate = async (events: BattleEvent[]) => {
-        for (const e of events) {
+      // ---------------- event playback ----------------
+      const tasks = new Set<Promise<void>>();
+      let lock = false; // wave change / end / enemy phase in progress
+      let finished = false;
+
+      const actorOf = (k: string) => f.actors.get(k);
+      const play = async (events: BattleEvent[], me: { p?: Promise<void> }) => {
+        let cur: { a: Actor; start: number; done: Promise<void>; moved: boolean; burst: boolean } | undefined;
+        const finishAction = async () => {
+          if (!cur) return;
+          const c = cur;
+          cur = undefined;
+          await c.done;
+          if (c.moved) await f.moveTo(c.a, c.a.homeX, c.a.homeY, 220);
+          f.idle(c.a);
+          f.setDark(false);
+          acting.delete(c.a.f.key);
+          refresh();
+        };
+        for (let i = 0; i < events.length; i++) {
           if (stopped) return;
-          if (e.t === 'attack') {
-            const a = actors.get(e.actor);
-            if (a?.anim) {
-              a.anim.play('atk', { loop: false, onEnd: () => a.anim?.play('idle') });
-              if (e.burst) { banner.textContent = a.f.burst?.name ?? 'Brave Burst'; }
-              await sleep(Math.min(700, a.anim.durationMs('atk') * 0.6));
+          const e = events[i]!;
+          switch (e.t) {
+            case 'attack': {
+              await finishAction();
+              const a = actorOf(e.actor), t = actorOf(e.target);
+              if (!a) break;
+              acting.add(a.f.key);
+              if (e.burst) {
+                f.setDark(true);
+                panels.get(a.f.key)?.pulse();
+                if (a.f.side === 'player') hud.burstName(a.f.burst?.name ?? 'Brave Burst');
+              }
+              refresh();
+              let moved = false;
+              if (a.f.side === 'player' && t && t.f.side === 'enemy') {
+                // Party units run up to the target (left of them) and strike.
+                const [cx] = f.centre(t);
+                await f.moveTo(a, Math.max(cx + 45, 60), t.homeY + 2, 260);
+                moved = true;
+              } else if (a.f.side === 'enemy' && t) {
+                a.x = a.homeX + 10; // small lunge toward the party
+                setTimeout(() => (a.x = a.homeX), 300);
+              }
+              const p = f.playOnce(a, e.burst ? 'skill' : 'atk');
+              cur = { a, start: p.start, done: p.done, moved, burst: !!e.burst };
+              break;
             }
-          } else if (e.t === 'hit') {
-            const t = actors.get(e.target);
-            if (t) t.flash = 200;
-            popup(e.target, String(e.dmg), e.weak ? '#ffb347' : e.crit ? '#ff6b6b' : '#fff');
-            refresh();
-            await sleep(90);
-          } else if (e.t === 'heal') {
-            popup(e.target, `+${e.amount}`, '#7f7');
-          } else if (e.t === 'death') {
-            const t = actors.get(e.target);
-            if (t) for (let i = 10; i >= 0; i--) { t.alpha = i / 10; await sleep(30); }
-          } else if (e.t === 'wave') {
-            banner.textContent = `${title} — Battle ${e.wave + 1}/${battle.waves.length}`;
-            placeWave(e.enemies);
-            await sleep(500);
-          } else if (e.t === 'end') {
-            await finish(e.win);
+            case 'hit': {
+              const t = actorOf(e.target);
+              if (cur) {
+                const at = cur.start + (e.frame ?? 0) * TICK_MS;
+                const wait = at - performance.now();
+                if (wait > 0) await sleep(wait);
+              }
+              if (!t) break;
+              void f.hitEffect(t, e.crit || !!cur?.burst);
+              t.flash = 160;
+              f.popNumber(t, e.dmg, 'dmg', e.hitIndex % 3);
+              const s = show(t.f);
+              s.hp = Math.max(0, s.hp - e.dmg);
+              if (t.f.side === 'enemy' && !f.targetKey) f.targetKey = t.f.key;
+              refresh();
+              break;
+            }
+            case 'crystal': {
+              const from = actorOf(e.from), to = actorOf(e.to);
+              // The matching 'bc' / 'heal' event is applied when the crystal arrives.
+              const nextIdx = events.findIndex((n, j) => j > i && ((e.kind === 'bc' && n.t === 'bc') || (e.kind === 'hc' && n.t === 'heal')) && 'target' in n && n.target === e.to);
+              const next = nextIdx >= 0 ? events.splice(nextIdx, 1)[0] : undefined;
+              const apply = () => {
+                const s = show(to?.f ?? party.find((p) => p.key === e.to)!);
+                if (next?.t === 'bc') s.bc = next.bc;
+                if (next?.t === 'heal') { s.hp = Math.min(to?.f.maxHp ?? s.hp, s.hp + next.amount); if (to) f.popNumber(to, next.amount, 'heal'); }
+                panels.get(e.to)?.pulse();
+                refresh();
+              };
+              if (from && to) void f.flyCrystal(e.kind, from, to).then(apply); else apply();
+              break;
+            }
+            case 'drops': {
+              const from = e.from ? actorOf(e.from) : undefined;
+              const add = () => { zel += e.zel; karma += e.karma; hud.rewards(zel, karma, 0); };
+              if (from && e.zel) void f.flyCrystal('zel', from, [40, 30]).then(() => { zel += e.zel; hud.rewards(zel, karma, 0); });
+              if (from && e.karma) void f.flyCrystal('karma', from, [168, 30]).then(() => { karma += e.karma; hud.rewards(zel, karma, 0); });
+              if (!from) add();
+              break;
+            }
+            case 'bc': show(party.find((p) => p.key === e.target)!).bc = e.bc; refresh(); break;
+            case 'heal': {
+              const t = actorOf(e.target);
+              if (t) { const s = show(t.f); s.hp = Math.min(t.f.maxHp, s.hp + e.amount); f.popNumber(t, e.amount, 'heal'); }
+              refresh();
+              break;
+            }
+            case 'death': {
+              const t = actorOf(e.target);
+              if (t) { show(t.f).hp = 0; void f.fadeOut(t, t.f.side === 'enemy' ? 600 : 400); }
+              if (f.targetKey === e.target) f.targetKey = undefined;
+              refresh();
+              break;
+            }
+            case 'wave': {
+              await finishAction();
+              await Promise.all([...tasks].filter((x) => x !== me.p));
+              await sleep(700);
+              placeWave(e.enemies);
+              hud.setWave(e.wave + 1, battle.waves.length);
+              refresh();
+              await sleep(400);
+              break;
+            }
+            case 'enemyPhase': await finishAction(); await sleep(250); break;
+            case 'turn': await finishAction(); refresh(); break;
+            case 'end': {
+              await finishAction();
+              await Promise.all([...tasks].filter((x) => x !== me.p));
+              await finish(e.win);
+              return;
+            }
+            default: break; // spark / guard / buff: no extra visuals yet
           }
         }
-        refresh();
+        await finishAction();
+      };
+      const run = (events: BattleEvent[]) => {
+        const me: { p?: Promise<void> } = {};
+        const p = play(events, me);
+        me.p = p;
+        tasks.add(p);
+        p.catch((e) => console.error(e)).finally(() => { tasks.delete(p); afterAction(); });
+        return p;
       };
 
-      const runTurn = async (o: { key: string; action: 'attack' | 'burst' }[]) => {
-        if (busy || battle.over) return;
-        busy = true;
-        orders = o;
-        refresh();
-        await animate(battle.playTurn(o));
-        orders = [];
-        busy = false;
-        refresh();
-        if (autoOn && !battle.over && !stopped) setTimeout(() => runTurn(battle.autoOrders()), 300);
-      };
-      const order = (key: string, action: 'attack' | 'burst') => {
-        if (busy || battle.over) return;
+      const command = (key: string, action: 'attack' | 'burst') => {
+        if (lock || finished || battle.over) return;
         const p = party.find((x) => x.key === key);
-        if (!p || p.hp <= 0 || orders.some((x) => x.key === key)) return;
-        orders.push({ key, action: action === 'burst' && battle.canBurst(p) ? 'burst' : 'attack' });
+        if (!p || !battle.canAct(p)) return;
+        const ev = battle.act(key, action === 'burst' && battle.canBurst(p) ? 'burst' : 'attack', f.targetKey);
+        if (!ev.length) return;
+        if (ev.some((x) => x.t === 'wave' || x.t === 'end')) lock = true;
         refresh();
-        if (orders.length >= battle.alive(party).length) runTurn(orders);
+        void run(ev).then(() => { if (ev.some((x) => x.t === 'wave' || x.t === 'end')) lock = false; afterAction(); });
       };
 
-      let finished = false;
+      let phaseRunning = false;
+      const afterAction = () => {
+        if (stopped || finished || phaseRunning || tasks.size || lock) return;
+        if (battle.over) return;
+        if (battle.allActed) {
+          phaseRunning = true;
+          lock = true;
+          const ev = battle.endPlayerPhase();
+          void run(ev).then(() => { phaseRunning = false; lock = false; refresh(); if (auto) autoStep(); });
+        } else if (auto) autoStep();
+      };
+      const autoStep = () => {
+        if (!auto || lock || finished || battle.over) return;
+        battle.autoOrders().forEach((o, i) => setTimeout(() => { if (auto) command(o.key, o.action); }, i * 120));
+      };
+
       const finish = async (win: boolean) => {
         if (finished) return;
         finished = true;
-        banner.textContent = win ? 'VICTORY' : 'DEFEAT';
-        banner.style.fontSize = '22px';
-        await sleep(1200);
+        hud.showBanner(win);
+        await sleep(1800);
+        if (stopped) return;
         const deck = ((session.user?.partyDeckInfo ?? []) as unknown as DeckRow[]).filter((d) => Number(d.deck_num) === 0 && Number(d.deck_type) === 1);
         try {
           const end = await missionEnd(session.client, id, start, battle.result, deck);
@@ -205,9 +278,12 @@ export const battleScreen = (missionId: number, title: string, bgImg: string): S
         }
       };
 
-      for (const e of battle.start()) if (e.t === 'wave') { placeWave(e.enemies); banner.textContent = `${title} — Battle 1/${battle.waves.length}`; }
+      // start() may already contain 'end' (decided battle); play it like any other events.
+      lock = true;
+      hud.setWave(1, battle.waves.length);
       refresh();
+      void run(battle.start()).then(() => { lock = false; refresh(); });
     },
-    unmount() { stopped = true; },
+    unmount() { stopped = true; field?.stop(); },
   };
 };

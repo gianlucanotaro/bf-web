@@ -1,0 +1,127 @@
+// Battle HUD from MissionBattleManager::initializeChild (@0x10603e0) and layout_battle.csv:
+//  - battle_header_ip5.png at the top of tall screens (placed when GameLayer::getOffsetY() != 0)
+//  - reward_zel / reward_karma / reward_unit plates (battle_ui.png) with battle_ui_font02 counters
+//  - menu_btn (battle_menu_btn1/2), auto_btn (battle_auto_btn3 = AUTO, battle_autooff_btn1 = AUTO OFF)
+//  - item_area: battle_footer_base_ip5 + battle_footer_frame_ip5 (items are not implemented: empty slots)
+//  - enemy_name / enemy_elem / enemy_hp_gage for the targeted enemy
+import { el } from '../../ui/stage.ts';
+import { sprite } from '../../ui/img.ts';
+import type { Fighter } from '../engine.ts';
+import { UI, elementIcon, type Box } from './layout.ts';
+import { BATTLE_UI, battleArt } from './assets.ts';
+import { BmLabel, loadBmFont } from './numbers.ts';
+
+type Rect = readonly [number, number, number, number];
+const src = (r: Rect) => ({ x: r[0], y: r[1], w: r[2], h: r[3] });
+/** The reward plates sit in the blue band of the 47.5pt header (assumed; see BATTLE_UI_SPEC.md). */
+const HEADER_DY = 24;
+
+export class Hud {
+  private zel: BmLabel;
+  private karma: BmLabel;
+  private units: BmLabel;
+  private wave: HTMLElement;
+  private waveNum: BmLabel;
+  private auto: HTMLImageElement;
+  private enemy: HTMLElement;
+  private enemyName: HTMLElement;
+  private enemyElem: HTMLElement;
+  private enemyFill: HTMLElement;
+  private banner: HTMLElement;
+  private bbName: HTMLElement;
+
+  constructor(readonly root: HTMLElement, L: Map<string, Box>, onAuto: () => void, onMenu: () => void) {
+    const top = (id: string) => { const b = L.get(id)!; return { ...b, y: b.y - 44 + HEADER_DY }; };
+    const hdr = el('img', { x: 0, y: 0, w: 320, h: 47.5, pointerEvents: 'none' }, root);
+    hdr.src = battleArt('battle_header_ip5.png');
+    const f02 = loadBmFont('battle_ui_font02');
+    const plate = (id: string, r: Rect) => {
+      const b = top(id);
+      sprite(root, BATTLE_UI, src(r), { x: b.x, y: b.y });
+      return new BmLabel(root, { x: b.x + 18, y: b.y + 1, w: r[2] / 2 - 22, h: 15 }, f02, 'right', 0.5);
+    };
+    this.zel = plate('reward_zel', UI.zelPlate);
+    this.karma = plate('reward_karma', UI.karmaPlate);
+    this.units = plate('reward_unit', UI.unitPlate);
+    const m = top('menu_btn');
+    const menu = el('img', { x: m.x, y: m.y - 2, w: 56, h: 21 }, root);
+    menu.src = battleArt('battle_menu_btn1.png');
+    menu.className = 'btn';
+    menu.onpointerdown = () => (menu.src = battleArt('battle_menu_btn2.png'));
+    menu.onpointerup = menu.onpointerleave = () => (menu.src = battleArt('battle_menu_btn1.png'));
+    menu.onclick = onMenu;
+
+    // Battle count under the header: "BATTLE" caption + battle_ui_font01 "n/m".
+    this.wave = el('div', { x: 4, y: 49, w: 60, h: 14, fontSize: '9px', lineHeight: '14px', pointerEvents: 'none' }, root);
+    this.wave.className = 'label';
+    this.wave.textContent = 'BATTLE';
+    this.waveNum = new BmLabel(root, { x: 40, y: 48, w: 36, h: 16 }, loadBmFont('battle_ui_font01'), 'left', 0.5);
+
+    const a = L.get('auto_btn')!;
+    this.auto = el('img', { x: a.x, y: a.y, w: a.w, h: a.h }, root);
+    this.auto.className = 'btn';
+    this.auto.src = battleArt('battle_auto_btn3.png');
+    this.auto.onclick = onAuto;
+
+    // Targeted enemy: name, element, HP gauge (enemy_name / enemy_elem / enemy_hp_gage).
+    this.enemy = el('div', { x: 0, y: 0, w: 320, h: 276, pointerEvents: 'none', display: 'none' }, root);
+    const en = L.get('enemy_name')!, ee = L.get('enemy_elem')!, eg = L.get('enemy_hp_gage')!;
+    this.enemyElem = sprite(this.enemy, BATTLE_UI, src(elementIcon(1)), { x: ee.x, y: ee.y, w: 13.5, h: 13.5 });
+    this.enemyName = el('div', { x: en.x, y: en.y, w: en.w, h: en.h, lineHeight: `${en.h}px`, fontSize: `${en.font}px`, whiteSpace: 'nowrap' }, this.enemy);
+    this.enemyName.className = 'label';
+    sprite(this.enemy, BATTLE_UI, src(UI.enemyHpBase), { x: eg.x, y: eg.y });
+    this.enemyFill = sprite(this.enemy, BATTLE_UI, src(UI.enemyHpFill), { x: eg.x, y: eg.y });
+
+    // Item footer (no items yet: the empty slots, as when no items are brought).
+    const fb = el('img', { x: 0, y: 568 - 98.5, w: 320, h: 98.5, pointerEvents: 'none' }, root);
+    fb.src = battleArt('battle_footer_base_ip5.png');
+    const ff = el('img', { x: 0, y: 568 - 113.5, w: 320, h: 113.5, pointerEvents: 'none' }, root);
+    ff.src = battleArt('battle_footer_frame_ip5.png');
+
+    this.bbName = el('div', { x: 0, y: 66, w: 320, h: 22, lineHeight: '22px', textAlign: 'center', fontSize: '13px', display: 'none', pointerEvents: 'none',
+      background: 'linear-gradient(90deg,transparent,rgba(0,0,0,.65) 20%,rgba(0,0,0,.65) 80%,transparent)' }, root);
+    this.bbName.className = 'label';
+    this.banner = el('div', { x: 0, y: 110, w: 320, h: 60, lineHeight: '60px', textAlign: 'center', fontSize: '34px', display: 'none', pointerEvents: 'none',
+      fontStyle: 'italic', letterSpacing: '2px' }, root);
+    this.banner.className = 'label';
+  }
+
+  rewards(zel: number, karma: number, units: number) {
+    this.zel.set(String(zel));
+    this.karma.set(String(karma));
+    this.units.set(String(units));
+  }
+
+  setWave(n: number, of: number) { this.waveNum.set(`${n}/${of}`); }
+
+  setAuto(on: boolean) { this.auto.src = battleArt(on ? 'battle_autooff_btn1.png' : 'battle_auto_btn3.png'); }
+
+  showEnemy(f: Fighter | undefined) {
+    if (!f || f.hp <= 0) { this.enemy.style.display = 'none'; return; }
+    this.enemy.style.display = 'block';
+    this.enemyName.textContent = f.name;
+    const r = elementIcon(f.element);
+    const s = 13.5 / r[2];
+    this.enemyElem.style.backgroundPosition = `${-r[0] * s}px ${-r[1] * s}px`;
+    this.enemyElem.style.backgroundSize = `${700 * s}px ${1350 * s}px`;
+    const frac = Math.max(0, Math.min(1, f.hp / f.maxHp));
+    const w = 298 * frac;
+    this.enemyFill.style.width = `${w}px`;
+  }
+
+  /** Brave Burst name strip (fallback: the original draws it with the BB cut-in .sam). */
+  async burstName(name: string, ms = 1100) {
+    this.bbName.textContent = name;
+    this.bbName.style.display = 'block';
+    this.bbName.animate([{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 150 });
+    setTimeout(() => (this.bbName.style.display = 'none'), ms);
+  }
+
+  /** Victory / defeat banner (fallback text: no matching art found in the content). */
+  showBanner(win: boolean) {
+    this.banner.textContent = win ? 'VICTORY!' : 'DEFEAT';
+    this.banner.style.color = win ? '#ffe27a' : '#ff8a8a';
+    this.banner.style.display = 'block';
+    this.banner.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 350, easing: 'ease-out' });
+  }
+}
