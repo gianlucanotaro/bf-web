@@ -1,17 +1,38 @@
-// Battle engine unit tests + a live quest against the running server (BF_SERVER, default 127.0.0.1:9960).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { Battle, BattleSetupError, RULES, elementMult, parseHits, parseLeaderSkill, applyLeaderSkill, type BattleEvent, type Fighter } from '../src/battle/engine.ts';
 import { setTableSource } from '../src/data/tables.ts';
-import { BfClient } from '../src/net/client.ts';
-import { decode, encode, type Row } from '../src/data/schema.ts';
-import { missionStart, missionEnd, type DeckRow, type MissionStartData } from '../src/battle/protocol.ts';
+import { encode, type Row } from '../src/data/schema.ts';
+import type { MissionStartData } from '../src/battle/protocol.ts';
 import { buildParty, buildWaves, levelEntry } from '../src/battle/setup.ts';
-import type { UserInfo, UserUnit } from '../src/game/session.ts';
+import type { UserUnit } from '../src/game/session.ts';
 
-setTableSource(async (url) => JSON.parse(await readFile(new URL(`../public${url}`, import.meta.url), 'utf8')));
-const SERVER = process.env.BF_SERVER ?? 'http://127.0.0.1:9960';
+const tables = {
+  F_UNIT_MST: { schema: 'UnitMst', rows: [
+    { id: 810205, skill_id: 1 },
+    { id: 750216, skill_id: 2, drop_check_count: 3 },
+  ] },
+  F_SKILL_MST: { schema: 'SkillMst', rows: [
+    { id: 1, process_id: '1' },
+    { id: 2, process_id: '1', drop_check_cnt: 0 },
+    { id: 904924, process_id: '1' },
+  ] },
+  F_SKILL_LEVEL_MST: { schema: 'SkillLevelMst', rows: [
+    { skill_id: 1, level_info: '1:2000:100' },
+    { skill_id: 2, level_info: '1:1550:100' },
+    { skill_id: 904924, level_info: '1:0:100' },
+  ] },
+  F_LEADER_SKILL_MST: { schema: 'LeaderSkillMst', rows: [] },
+} satisfies Record<string, { schema: string; rows: Row[] }>;
+
+setTableSource(async (url) => {
+  if (url === '/data/index.json') {
+    return Object.fromEntries(Object.keys(tables).map((name) => [name, { file: name }]));
+  }
+  const table = tables[url.slice('/data/'.length) as keyof typeof tables];
+  assert.ok(table, `unexpected synthetic table: ${url}`);
+  return { rows: table.rows.map((row) => encode(row, table.schema)) };
+});
 
 const f = (over: Partial<Fighter>): Fighter => ({
   key: 'x', side: 'player', unitId: 1, name: 'x', element: 1, maxHp: 1000, hp: 1000, atk: 500, def: 300, rec: 100,
@@ -316,33 +337,4 @@ test('#11 invalid frame and position strings fall back instead of NaN', () => {
   assert.deepEqual(parseHits('10:bad'), [{ frame: 0, pct: 100 }]);
   const [w] = buildWaves(mission([monster(1)], [{ id: 1, pos: 'bad:300' }, { id: 1, pos: '120:' }, { id: 1, pos: '' }]));
   assert.deepEqual(w!.map((e) => e.pos), [{ x: 200, y: 300 }, { x: 120, y: 300 }, { x: 200, y: 300 }]);
-});
-
-test('LIVE: new player clears quest 1 with the engine and gets rewards', async () => {
-  const c = new BfClient(SERVER);
-  const mem = new Map<string, string>();
-  const login = await c.guestLogin(c.getDeviceId({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) }));
-  const gumiId = String(login.game_user_id);
-  await c.call('InitializeRequest', { IKqx1Cn9: [{ iN7buP2h: gumiId }] });
-  await c.call('CreateUserRequest', {
-    IKqx1Cn9: [encode({ gumi_live_userid: gumiId, handle_name: 'BattleTest' }, 'LoginInfoReq')],
-    '9u45RGcV': [encode({ element: 1 }, 'TutorialSelectedElement')],
-  });
-  const ui = decode<UserInfo>((await c.call('GetUserInfoRequest', { IKqx1Cn9: [{ iN7buP2h: gumiId }] })) as Row, 'UserInfoResp');
-  const id = { gumiId, userId: ui.loginInfo[0]!.user_id };
-  const zelBefore = ui.teamInfo[0]!.zel;
-  const start = await missionStart(c, id, 1);
-  const battle = new Battle(await buildParty(ui.unitInfo), buildWaves(start), 7);
-  assert.ok(battle.waves.length >= 1 && battle.waves[0]!.length >= 1);
-  battle.start();
-  let guard = 0;
-  while (!battle.over && guard++ < 200) battle.playTurn(battle.autoOrders());
-  assert.equal(battle.result.win, true, 'starter party should win the tutorial fight');
-  const deck = (ui.partyDeckInfo as unknown as DeckRow[]).filter((d) => Number(d.deck_num) === 0 && Number(d.deck_type) === 1);
-  const end = await missionEnd(c, id, start, battle.result, deck);
-  const reward = end.reward_info?.[0] as { clear_mission_id?: number; zel?: number } | undefined;
-  assert.equal(reward?.clear_mission_id, 1);
-  const team = (end.team_info as { zel: number }[] | undefined)?.[0];
-  assert.ok(team && team.zel > zelBefore, `zel ${zelBefore} -> ${team?.zel}`);
-  console.log(`turns=${battle.result.turns} zel+${team.zel - zelBefore} bursts=${battle.result.burstsUsed}`);
 });

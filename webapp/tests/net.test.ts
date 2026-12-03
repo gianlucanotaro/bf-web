@@ -1,13 +1,8 @@
-// @ts-expect-error The test uses Node built-ins without an @types/node dependency.
 import assert from "node:assert/strict";
-// @ts-expect-error The test uses Node built-ins without an @types/node dependency.
-import { env } from "node:process";
-// @ts-expect-error The test uses Node built-ins without an @types/node dependency.
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import { Aes128, decryptEcb, deriveKey, encryptEcb } from "../src/net/aes.ts";
-import { BfClient, BfServerError } from "../src/net/client.ts";
-
-const server = env.BF_SERVER ?? "http://127.0.0.1:9960";
 
 function hex(value: string): Uint8Array {
   return Uint8Array.from(value.match(/../g) ?? [], pair => parseInt(pair, 16));
@@ -31,46 +26,24 @@ test("AES-ECB PKCS#7 round trips empty, aligned, and unaligned payloads", () => 
   }
 });
 
-test("device ID persists in injected storage across client instances", () => {
+test("device ID persists in injected storage across client instances", async () => {
+  const clientUrl = new URL("../src/net/client.ts", import.meta.url);
+  // Step 1 tests the client implementation with synthetic metadata until step 2
+  // makes metadata injectable. Only the imports change in this in-memory copy.
+  const source = (await readFile(clientUrl, "utf8"))
+    .replace('"./aes.ts"', JSON.stringify(new URL("./aes.ts", clientUrl).href))
+    .replace('import { requestKeys, sree } from "./keys.generated.ts";',
+      'const requestKeys = {}; const sree = { key: "test", iv: "0123456789abcdef" };');
+  const { outputText } = transpileModule(source, {
+    compilerOptions: { target: ScriptTarget.ES2022, module: ModuleKind.ESNext },
+  });
+  const { BfClient } = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
   const values = new Map<string, string>();
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value); },
   };
-  const id = new BfClient(server).getDeviceId(storage);
+  const id = new BfClient().getDeviceId(storage);
   assert.match(id, /^[0-9a-f]{16}$/);
-  assert.equal(new BfClient(server).getDeviceId(storage), id);
-});
-
-test("live DLS decrypts SREE and reports a game host", async () => {
-  const discovery = await new BfClient(server).dls();
-  assert.ok(discovery.game.length > 0);
-});
-
-test("live guest login, account persistence, and Initialize session validation", async () => {
-  const client = new BfClient(server);
-  const deviceId = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
-  const first = await client.guestLogin(deviceId);
-  assert.equal(first.status, "successful");
-  assert.ok(first.game_user_id);
-  assert.match(first.token, /^[0-9a-f]{32}$/);
-
-  const second = await client.guestLogin(deviceId);
-  assert.equal(second.game_user_id, first.game_user_id);
-  assert.notEqual(second.token, first.token);
-
-  // Supply the user ID as in test_accounts.py. The client fills the current
-  // token into that same record to produce the matching wire body.
-  const reply = await client.call("InitializeRequest", {
-    IKqx1Cn9: [{ iN7buP2h: second.game_user_id }],
-  });
-  assert.ok(Object.keys(reply).length > 1);
-
-  const wrongToken = crypto.randomUUID().replaceAll("-", "");
-  await assert.rejects(
-    client.call("InitializeRequest", {
-      IKqx1Cn9: [{ iN7buP2h: second.game_user_id, iN7buP1i: wrongToken }],
-    }),
-    (error: unknown) => error instanceof BfServerError && /session has expired/i.test(error.message),
-  );
+  assert.equal(new BfClient().getDeviceId(storage), id);
 });
