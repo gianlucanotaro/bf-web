@@ -8,7 +8,7 @@ import { contentUrl } from '../ui/paths.ts';
 import { go, showError, type Screen } from '../ui/router.ts';
 import { session } from '../game/session.ts';
 import { Battle, type BattleEvent, type Fighter } from '../battle/engine.ts';
-import { missionStart, missionEnd, type DeckRow, type MissionStartData } from '../battle/protocol.ts';
+import { quests, type QuestAttempt } from '../game/services/quest.ts';
 import { buildParty, buildWaves } from '../battle/setup.ts';
 import { Field, FIELD_H, TICK_MS, type Actor } from '../battle/view/field.ts';
 import { UnitPanel, emptyPanel } from '../battle/view/panel.ts';
@@ -34,13 +34,12 @@ export const battleScreen = (missionId: number, title: string, bgImg: string): S
         showError(e);
         setTimeout(() => { if (!stopped) go(questScreen()); }, 2500);
       };
-      const id = { gumiId: session.gumiId, userId: session.userId };
-      let start: MissionStartData;
+      let attempt: QuestAttempt;
       let battle: Battle;
       let party: Fighter[];
       let L: Awaited<ReturnType<typeof loadBattleLayout>>;
       try {
-        start = await missionStart(session.client, id, missionId);
+        attempt = await quests.start(missionId);
       } catch (e) {
         back(e);
         return;
@@ -48,13 +47,17 @@ export const battleScreen = (missionId: number, title: string, bgImg: string): S
       try {
         // BattleSetupError (bad table data / mission without monsters) lands here too.
         party = await buildParty(session.units);
-        battle = new Battle(party, buildWaves(start));
+        battle = new Battle(party, buildWaves(attempt.waves));
         L = await loadBattleLayout();
       } catch (e) {
-        back(e);
+        await attempt.abandon();
+        if (!stopped) back(e);
         return;
       }
-      if (stopped) return;
+      if (stopped) {
+        await attempt.abandon();
+        return;
+      }
 
       const f = new Field(root);
       field = f;
@@ -67,7 +70,9 @@ export const battleScreen = (missionId: number, title: string, bgImg: string): S
       const acting = new Set<string>();
 
       const hud = new Hud(root, L, () => { auto = !auto; hud.setAuto(auto); if (auto) autoStep(); }, () => {
-        if (!finished && window.confirm('Give up this quest?')) go(questScreen());
+        if (finished || battle.over || !window.confirm('Give up this quest?')) return;
+        finished = true;
+        void attempt.abandon().then(() => { if (!stopped) go(questScreen()); }).catch(back);
       });
       hud.rewards(0, 0, 0);
       const panels = new Map<string, UnitPanel>();
@@ -263,18 +268,16 @@ export const battleScreen = (missionId: number, title: string, bgImg: string): S
       };
 
       const finish = async (win: boolean) => {
-        if (finished) return;
+        if (finished || stopped) return;
         finished = true;
         hud.showBanner(win);
         await sleep(1800);
         if (stopped) return;
-        const deck = ((session.user?.partyDeckInfo ?? []) as unknown as DeckRow[]).filter((d) => Number(d.deck_num) === 0 && Number(d.deck_type) === 1);
         try {
-          const end = await missionEnd(session.client, id, start, battle.result, deck);
-          await session.refresh();
-          go(resultScreen(title, battle.result, end));
+          const reward = await attempt.finish(battle.result);
+          if (!stopped) go(resultScreen(title, win, reward));
         } catch (e) {
-          showError(e);
+          if (!stopped) showError(e);
         }
       };
 

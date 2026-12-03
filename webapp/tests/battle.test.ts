@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Battle, BattleSetupError, RULES, elementMult, parseHits, parseLeaderSkill, applyLeaderSkill, type BattleEvent, type Fighter } from '../src/battle/engine.ts';
 import { setTableSource } from '../src/data/tables.ts';
 import { encode, type Row } from '../src/data/schema.ts';
-import type { MissionStartData } from '../src/battle/protocol.ts';
+import type { MissionWaves } from '../src/battle/protocol.ts';
 import { buildParty, buildWaves, levelEntry } from '../src/battle/setup.ts';
 import type { UserUnit } from '../src/game/session.ts';
 
@@ -162,11 +162,10 @@ const monster = (id: number, over: Record<string, unknown> = {}) => ({
   monster_id: id, base_name: `m${id}`, hp: 100, atk: 10, def: 0, element: 1, unit_id: id, damage_frame: '0:100',
   drop_check_count: 1, max_zel_drop: 0, max_karma_drop: 0, ai_id: 0, ...over,
 });
-const mission = (monsters: ReturnType<typeof monster>[], members: { id: number; pos?: string }[], groups = [1]): MissionStartData => ({
-  serial: 1, dropInfo: '', raw: {},
-  groups: groups.map((g, i) => ({ battle_group_id: 1, battle_monster_group_id: g, battle_order: i, boss_flag: '0' })),
+const mission = (monsters: ReturnType<typeof monster>[], members: { id: number; pos?: string }[], groups = [1]): MissionWaves => ({
+  groups: groups.map((g, i) => ({ battle_monster_group_id: g, battle_order: i })),
   monsterGroups: members.map((m, i) => ({ battle_monster_group_id: groups[0]!, monster_id: m.id, group_order: i, position: m.pos ?? '100:200' })),
-  monsters: monsters as MissionStartData['monsters'],
+  monsters,
 });
 
 test('#1 empty waves are skipped at start and on wave transitions', () => {

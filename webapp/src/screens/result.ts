@@ -6,26 +6,22 @@ import { Layout } from '../ui/layout.ts';
 import { img, windowFrame, labeledButton } from '../ui/img.ts';
 import { bmText } from '../ui/bmfont.ts';
 import { go, type Screen } from '../ui/router.ts';
-import type { BattleResult } from '../battle/engine.ts';
-import type { Row } from '../data/schema.ts';
+import type { MissionRewardInfo } from '../api/generated.ts';
 import { questScreen } from './quest.ts';
 
-interface Reward { zel?: number; karma?: number; inc_exp?: number; lvlup_flag?: number; before_level?: number }
-
-export const resultScreen = (title: string, res: BattleResult, end: Row & { reward_info?: Row[] }): Screen => ({
+export const resultScreen = (title: string, win: boolean, reward: MissionRewardInfo): Screen => ({
   async mount(root) {
     const L = await Layout.load('layout_mission_result_top', 'body');
-    const r = (end.reward_info?.[0] ?? {}) as Reward;
     img(root, 'common/base.jpg', { x: 0, y: 0, w: 320, h: 568 });
     windowFrame(root, { x: 10, y: 160, w: 300, h: 282 }); // encloses quest_name .. lvup_text
     const q = L.get('quest_name');
-    const qt = el('div', { x: q.x, y: q.y, w: q.w, h: q.h, lineHeight: `${q.h}px`, textAlign: 'center', fontSize: '15px', color: res.win ? '#ffd76a' : '#f77' }, root);
+    const qt = el('div', { x: q.x, y: q.y, w: q.w, h: q.h, lineHeight: `${q.h}px`, textAlign: 'center', fontSize: '15px', color: win ? '#ffd76a' : '#f77' }, root);
     qt.className = 'label';
-    qt.textContent = res.win ? `${title} — Clear` : `${title} — Failed`;
+    qt.textContent = win ? `${title} — Clear` : `${title} — Failed`;
 
     const rows: [string, string, string, string, number][] = [
-      ['get_zel_icon', 'get_zel_label', 'get_zel_num', '/apk/zell_thum.png', r.zel ?? 0],
-      ['get_karma_icon', 'get_karma_label', 'get_karma_num', 'common/karma_thum.png', r.karma ?? 0],
+      ['get_zel_icon', 'get_zel_label', 'get_zel_num', '/apk/zell_thum.png', reward.zel],
+      ['get_karma_icon', 'get_karma_label', 'get_karma_num', 'common/karma_thum.png', reward.karma],
     ];
     const names: Record<string, string> = { get_zel_label: 'Zel', get_karma_label: 'Karma' };
     for (const [ic, lb, nu, icon, val] of rows) {
@@ -42,11 +38,11 @@ export const resultScreen = (title: string, res: BattleResult, end: Row & { rewa
     const el_ = L.get('get_exp_label');
     const en = L.get('get_exp_num');
     img(root, 'common/experience_point.png', { x: el_.x, y: el_.y + 2, w: 68, h: 15 });
-    bmText(root, 'num32_font', String(r.inc_exp ?? 0), en, 'right');
+    bmText(root, 'num32_font', String(reward.inc_exp), en, 'right');
     const bar = L.get('exp_bar');
     img(root, '/apk/dl_bar_frame.png', { x: bar.x, y: bar.y, w: bar.w, h: bar.h });
-    img(root, '/apk/dl_bar.png', { x: bar.x, y: bar.y, w: bar.w * (r.lvlup_flag ? 1 : 0.35), h: bar.h });
-    if (r.lvlup_flag) {
+    img(root, '/apk/dl_bar.png', { x: bar.x, y: bar.y, w: bar.w * (reward.lvlup_flag ? 1 : 0.35), h: bar.h });
+    if (reward.lvlup_flag) {
       const lv = L.get('lvup_text');
       const t = el('div', { x: lv.x, y: lv.y, w: lv.w, h: lv.h, lineHeight: `${lv.h}px`, textAlign: 'center', fontSize: '16px', color: '#7fd3ff' }, root);
       t.className = 'label';

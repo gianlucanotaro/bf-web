@@ -3,7 +3,8 @@ import { initRouter, go } from './ui/router.ts';
 import { titleScreen } from './screens/title.ts';
 
 import { createApi, type RequestClass } from './api/generated.ts';
-import { initSession } from './game/session.ts';
+import { initQuestService } from './game/services/quest.ts';
+import { initSession, session } from './game/session.ts';
 import { createStore } from './game/store.ts';
 import { BfClient, type ProtocolMetadata } from './net/client.ts';
 
@@ -62,6 +63,9 @@ initSession(client, store, () => {
   resetAccount();
   return api;
 });
+initQuestService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}), store);
 const stage = mountStage(document.getElementById('stage')!);
 initRouter(stage);
 go(titleScreen());

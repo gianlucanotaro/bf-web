@@ -3,7 +3,7 @@
 import { loadTable } from '../data/tables.ts';
 import type { UserUnit } from '../game/session.ts';
 import { applyLeaderSkill, BattleSetupError, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter } from './engine.ts';
-import type { MissionStartData, MonsterRow } from './protocol.ts';
+import type { MissionWaves } from './protocol.ts';
 
 interface UnitMst { id: number; unit_name: string; element: number; damage_frame: string; drop_check_count: number; skill_id: number; leader_skill_id?: number }
 interface SkillMst { id: number; skill_name: string; process_id: string; target_area: string; damage_frame: string; element: number; drop_check_cnt?: number }
@@ -80,11 +80,8 @@ export async function buildParty(units: UserUnit[]): Promise<Fighter[]> {
   return party;
 }
 
-/** MissionStart monsters carry more fields than MonsterRow types (§4, §7). */
-type Monster = MonsterRow & { zel_drop_count?: number; karma_drop_count?: number; min_act_count?: number; max_act_count?: number };
-
-export function buildWaves(start: MissionStartData): Fighter[][] {
-  const M = new Map((start.monsters as Monster[]).map((m) => [m.monster_id, m]));
+export function buildWaves(start: MissionWaves): Fighter[][] {
+  const M = new Map(start.monsters.map((m) => [m.monster_id, m]));
   const coord = (v: string | undefined, fallback: number) => { const n = num(v); return Number.isFinite(n) ? n : fallback; };
   const actCount = (v: number | undefined, what: string, ids: string) => {
     if (v === undefined || v === null) return undefined;

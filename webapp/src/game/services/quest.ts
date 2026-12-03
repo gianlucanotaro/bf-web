@@ -1,0 +1,59 @@
+import type { Api, LoginInfoReq, MissionRewardInfo } from '../../api/generated.ts';
+import type { BattleResult } from '../../battle/engine.ts';
+import type { MissionWaves } from '../../battle/protocol.ts';
+import type { Store } from '../store.ts';
+
+export interface QuestAttempt {
+  readonly waves: MissionWaves;
+  finish(result: BattleResult): Promise<MissionRewardInfo>;
+  abandon(): Promise<void>;
+}
+
+export function createQuestService(getApi: () => Api, getIdentity: () => LoginInfoReq, store: Pick<Store, 'get'>) {
+  return {
+    async start(missionId: number): Promise<QuestAttempt> {
+      const api = getApi();
+      const loginInfo = [getIdentity()] as const;
+      const start = await api.missionStart({
+        loginInfo,
+        start_info: [{ mission_id: missionId, deck_num: 0, reinforce_user_id: '', friend_point: 0, reinforce_info: '' }],
+      });
+      const [mission] = start.mission_num;
+      let submission: Promise<MissionRewardInfo> | undefined;
+      let abandonment: Promise<void> | undefined;
+      return {
+        waves: { groups: start.battle_groups, monsterGroups: start.battle_monster_groups, monsters: start.monsters },
+        async finish(result) {
+          if (abandonment) throw new Error('This quest was abandoned');
+          submission ??= api.missionEnd({
+            loginInfo,
+            mission_num: [{
+              serial_id: mission.serial_id, drop_info: mission.drop_info, mission_status: result.win ? 2 : 1,
+            }],
+            battle_result: [{
+              use_item_log: '', zel: result.zel, karma: result.karma, clear_turns: String(result.turns),
+              item_rewards: '', unit_rewards: '', battle_crystal_num: result.bcCollected,
+              heart_crystal_num: result.hcCollected, max_turn_damage: result.maxTurnDamage,
+              max_turn_spark_cnt: 0, spark_cnt: 0, skill_use_cnt: result.burstsUsed,
+              mimic_cnt: 0, one_attack_damage: result.oneAttackDamage,
+            }],
+            party_deck_info: [...store.get('decks').values()].filter(d => d.deck_num === 0 && d.deck_type === 1),
+          }).then(end => end.reward_info[0]);
+          return submission;
+        },
+        async abandon() {
+          if (submission) throw new Error('This quest was already submitted');
+          // MissionStart can spend energy without returning team state.
+          abandonment ??= api.getUserInfo({ loginInfo }).then(() => {});
+          return abandonment;
+        },
+      };
+    },
+  };
+}
+
+export let quests: ReturnType<typeof createQuestService>;
+
+export function initQuestService(...args: Parameters<typeof createQuestService>): void {
+  quests = createQuestService(...args);
+}

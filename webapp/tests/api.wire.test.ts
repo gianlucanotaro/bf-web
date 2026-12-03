@@ -82,9 +82,7 @@ test('LIVE: typed guest creation, deck save, and tutorial mission', async () => 
   const [mission] = start.mission_num;
   const party = await buildParty(user.unitInfo.map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' })));
   const waves = buildWaves({
-    serial: mission.serial_id, dropInfo: mission.drop_info,
-    groups: start.battle_groups.map(group => ({ ...group, boss_flag: group.boss_flag ? '1' : '0' })), monsterGroups: [...start.battle_monster_groups],
-    monsters: [...start.monsters], raw: {},
+    groups: start.battle_groups, monsterGroups: start.battle_monster_groups, monsters: start.monsters,
   });
   const battle = new Battle(party, waves, 7);
   battle.start();
