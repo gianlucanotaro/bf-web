@@ -10,7 +10,7 @@ Three steps: **pack on the Mac → copy to the server → run `install.sh`**. Up
 
 | | |
 |---|---|
-| **Server** | Ubuntu 22.04/24.04 (or Debian 12), x86_64 **or** ARM64. 2 vCPU, **4 GB RAM** recommended (2 GB works; the installer adds swap for the one-time build), **15 GB free disk**. |
+| **Server** | Ubuntu 22.04/24.04 (or Debian 12), x86_64 **or** ARM64. 2 vCPU, **4 GB RAM** (on x86_64 with 4 GB the installer adds a 4 GB swap file and builds with one job: expect 1.5–3 h once), **25 GB free disk** (art 3.5 GB + one-time build ~10 GB; the download needs ~7 GB extra while unpacking). |
 | **Domain** | A domain or subdomain (e.g. `bf.example.com`) with an **A record** pointing at the server's IP. Any length. |
 | **Ports** | 80 and 443 open to the internet (Let's Encrypt needs port 80). Port 22 for SSH. |
 | **Access** | SSH as `root` (or a user with `sudo`). |

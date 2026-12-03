@@ -15,6 +15,10 @@ die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ $EUID -eq 0 ]] || die "run as root (sudo $0)"
 [[ -f "$REL/compose.yaml" && -d "$REL/web/dist" && -d "$REL/server-build" ]] || die "run from the unpacked release folder"
+FREE_GB=$(( $(df -Pk /opt | awk 'NR==2{print $4}') / 1024 / 1024 ))
+if ! docker image inspect bf-server:prod >/dev/null 2>&1 && (( FREE_GB < 12 )); then
+  die "only ${FREE_GB} GB free on /opt; the one-time server build needs ~12 GB"
+fi
 [[ -d "$ASSETS/content" && -d "$ASSETS/mst" ]] || die "game art missing: run $REL/fetch_assets.sh (or rsync work/assets/{content,mst} from the Mac to $ASSETS/)"
 
 # --- Docker -------------------------------------------------------------------------------
@@ -78,6 +82,8 @@ if [[ "${REBUILD:-0}" == 1 ]] || ! docker image inspect bf-server:prod >/dev/nul
   sed "s/x64-linux-release/$TRIPLET/g" "$REL/server-build/prod/Dockerfile" > "$REL/server-build/prod/Dockerfile.local"
   DOCKER_BUILDKIT=1 docker build --build-arg "JOBS=$JOBS" -f "$REL/server-build/prod/Dockerfile.local" \
     -t bf-server:prod "$REL/server-build"
+  say "Freeing build cache"
+  docker builder prune -af >/dev/null || true
 fi
 
 # --- Firewall -----------------------------------------------------------------------------
