@@ -2,7 +2,7 @@
 // Rules referenced as §n are in work/re/BATTLE_SPEC.md.
 import { loadTable } from '../data/tables.ts';
 import type { UserUnit } from '../game/session.ts';
-import { applyLeaderSkill, parseHits, parseLeaderSkill, type BurstDef, type Fighter } from './engine.ts';
+import { applyLeaderSkill, BattleSetupError, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter } from './engine.ts';
 import type { MissionStartData, MonsterRow } from './protocol.ts';
 
 interface UnitMst { id: number; unit_name: string; element: number; damage_frame: string; drop_check_count: number; skill_id: number; leader_skill_id?: number }
@@ -10,11 +10,19 @@ interface SkillMst { id: number; skill_name: string; process_id: string; target_
 interface SkillLevelMst { skill_id: number; level_info: string }
 interface LeaderSkillMst { leader_skill_id: number; process_id: string; process_param: string }
 
-/** level_info "lv:cost:p1,p2,..@q1,..|lv:...": cost in gauge points, 100 per BC (§3). */
+/**
+ * level_info "lv:cost:p1,p2,..@q1,..|lv:...": cost in gauge points, 100 per BC (§3). The cost is kept exact
+ * (1550 points = 15.5 BC). Only an absent cost defaults (2000 points); a malformed one (non-numeric or <= 0)
+ * throws a BattleSetupError. Blank params are 0; malformed params stay NaN so validateBurst() can reject the
+ * burst if an implemented proc uses them (unimplemented procs carry non-numeric data in the real tables).
+ */
 export function levelEntry(levelInfo: string, lv: number) {
   const rows = levelInfo.split('|').map((r) => r.split(':'));
-  const row = rows.find((r) => Number(r[0]) === lv) ?? rows[0] ?? [];
-  return { cost: Math.max(1, Math.round(Number(row[1] ?? 2000) / 100)), params: (row[2] ?? '').split('@').map((g) => g.split(',').map(Number)) };
+  const row = rows.find((r) => num(r[0]) === lv) ?? rows[0] ?? [];
+  const rawCost = row[1] === undefined || row[1].trim() === '' ? 2000 : num(row[1]);
+  if (!Number.isFinite(rawCost) || rawCost <= 0) throw new BattleSetupError(`skill level ${lv}: bad cost "${row[1]}"`);
+  const params = (row[2] ?? '').split('@').map((g) => (g.trim() === '' ? [] : g.split(',').map((t) => (t.trim() === '' ? 0 : num(t)))));
+  return { cost: rawCost / 100, params };
 }
 
 /**
@@ -38,14 +46,24 @@ export async function buildParty(units: UserUnit[]): Promise<Fighter[]> {
     const s = S.get(skillId);
     let burst: BurstDef | undefined;
     if (s) {
-      const lvl = levelEntry(L.get(skillId)?.level_info ?? '', u.bb_lvl || 1);
-      const ids = String(s.process_id).split('@').map(Number);
-      burst = {
-        id: s.id, name: s.skill_name, cost: lvl.cost,
-        procs: ids.map((id, k) => ({ id, params: lvl.params[k] ?? [] })),
-        hits: parseHits(s.damage_frame), targetAll: String(s.target_area) === '2', element: s.element || (m?.element ?? 0),
-        dropChecks: s.drop_check_cnt || undefined,
-      };
+      try {
+        const lvl = levelEntry(L.get(skillId)?.level_info ?? '', u.bb_lvl || 1);
+        const ids = String(s.process_id).split('@').map(Number);
+        const dc = s.drop_check_cnt === undefined || s.drop_check_cnt === null ? undefined : num(s.drop_check_cnt);
+        burst = {
+          id: s.id, name: s.skill_name, cost: lvl.cost,
+          procs: ids.map((id, k) => ({ id, params: lvl.params[k] ?? [] })),
+          hits: parseHits(s.damage_frame), targetAll: String(s.target_area) === '2', element: s.element || (m?.element ?? 0),
+          // An explicit 0 means the BB drops no BC (§3); only an absent value falls back to the unit's count.
+          dropChecks: dc,
+        };
+        validateBurst(burst, `unit ${u.unit_id} skill ${skillId}`);
+      } catch (err) {
+        if (!(err instanceof BattleSetupError)) throw err;
+        // Malformed skill data: the unit fights without a burst rather than with NaN damage or a stuck gauge.
+        console.warn(`battle setup: ${err.message}; burst disabled`);
+        burst = undefined;
+      }
     }
     return {
       key: `p${i}`, side: 'player', unitId: u.unit_id, name: m?.unit_name ?? `Unit ${u.unit_id}`, element: m?.element ?? 0,
@@ -67,20 +85,36 @@ type Monster = MonsterRow & { zel_drop_count?: number; karma_drop_count?: number
 
 export function buildWaves(start: MissionStartData): Fighter[][] {
   const M = new Map((start.monsters as Monster[]).map((m) => [m.monster_id, m]));
-  return [...start.groups].sort((a, b) => a.battle_order - b.battle_order).map((g, w) =>
+  const coord = (v: string | undefined, fallback: number) => { const n = num(v); return Number.isFinite(n) ? n : fallback; };
+  const actCount = (v: number | undefined, what: string, ids: string) => {
+    if (v === undefined || v === null) return undefined;
+    const n = num(v);
+    if (!Number.isInteger(n) || n < 0) throw new BattleSetupError(`${ids}: bad ${what} ${String(v)}`);
+    return n;
+  };
+  if (!start.groups.length) throw new BattleSetupError('MissionStart: the mission has no battle groups');
+  const waves = [...start.groups].sort((a, b) => a.battle_order - b.battle_order).map((g, w) =>
     start.monsterGroups.filter((mg) => mg.battle_monster_group_id === g.battle_monster_group_id)
       .sort((a, b) => a.group_order - b.group_order)
       .map((mg, i) => {
-        const m = M.get(mg.monster_id)!;
-        const [x = 200, y = 300] = String(mg.position).split(':').map(Number);
+        const m = M.get(mg.monster_id);
+        const ids = `battle_monster_group ${mg.battle_monster_group_id} monster ${mg.monster_id}`;
+        if (!m) throw new BattleSetupError(`${ids}: no monsters row in MissionStart`);
+        const [px, py] = String(mg.position ?? '').split(':');
+        const x = coord(px, 200), y = coord(py, 300);
+        const minAct = actCount(m.min_act_count, 'min_act_count', ids) ?? 1;
+        const maxAct = actCount(m.max_act_count, 'max_act_count', ids) ?? minAct;
+        if (maxAct < minAct) throw new BattleSetupError(`${ids}: act count range ${minAct}..${maxAct}`);
         return {
           key: `w${w}e${i}`, side: 'enemy', unitId: m.unit_id, name: m.base_name, element: m.element,
           maxHp: m.hp, hp: m.hp, atk: m.atk, def: m.def, rec: 0, hits: parseHits(m.damage_frame),
           dropChecks: m.drop_check_count, bc: 0, buffs: { atk: 0, def: 0, rec: 0, crit: 0, turns: 0 },
           zel: m.max_zel_drop, karma: m.max_karma_drop,
           zelDrops: m.zel_drop_count ?? 1, karmaDrops: m.karma_drop_count ?? 1,
-          minAct: m.min_act_count ?? 1, maxAct: m.max_act_count ?? 1,
+          minAct, maxAct,
           pos: { x, y },
         } satisfies Fighter;
       }));
+  if (!waves.some((w) => w.length)) throw new BattleSetupError('MissionStart: the mission has no monsters');
+  return waves;
 }

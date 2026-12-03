@@ -2,13 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { Battle, RULES, elementMult, parseHits, parseLeaderSkill, applyLeaderSkill, type Fighter } from '../src/battle/engine.ts';
+import { Battle, BattleSetupError, RULES, elementMult, parseHits, parseLeaderSkill, applyLeaderSkill, type BattleEvent, type Fighter } from '../src/battle/engine.ts';
 import { setTableSource } from '../src/data/tables.ts';
 import { BfClient } from '../src/net/client.ts';
 import { decode, encode, type Row } from '../src/data/schema.ts';
-import { missionStart, missionEnd, type DeckRow } from '../src/battle/protocol.ts';
-import { buildParty, buildWaves } from '../src/battle/setup.ts';
-import type { UserInfo } from '../src/game/session.ts';
+import { missionStart, missionEnd, type DeckRow, type MissionStartData } from '../src/battle/protocol.ts';
+import { buildParty, buildWaves, levelEntry } from '../src/battle/setup.ts';
+import type { UserInfo, UserUnit } from '../src/game/session.ts';
 
 setTableSource(async (url) => JSON.parse(await readFile(new URL(`../public${url}`, import.meta.url), 'utf8')));
 const SERVER = process.env.BF_SERVER ?? 'http://127.0.0.1:9960';
@@ -132,6 +132,190 @@ test('a full auto battle is won, a wiped party loses', () => {
   const l = new Battle([weak], [[boss]], 1);
   while (!l.over) l.playTurn(l.autoOrders());
   assert.equal(l.result.win, false);
+});
+
+// ---------- regressions for work/reviews/codex-engine-review.md ----------
+
+const ends = (ev: BattleEvent[]) => ev.filter((e) => e.t === 'end');
+const monster = (id: number, over: Record<string, unknown> = {}) => ({
+  monster_id: id, base_name: `m${id}`, hp: 100, atk: 10, def: 0, element: 1, unit_id: id, damage_frame: '0:100',
+  drop_check_count: 1, max_zel_drop: 0, max_karma_drop: 0, ai_id: 0, ...over,
+});
+const mission = (monsters: ReturnType<typeof monster>[], members: { id: number; pos?: string }[], groups = [1]): MissionStartData => ({
+  serial: 1, dropInfo: '', raw: {},
+  groups: groups.map((g, i) => ({ battle_group_id: 1, battle_monster_group_id: g, battle_order: i, boss_flag: '0' })),
+  monsterGroups: members.map((m, i) => ({ battle_monster_group_id: groups[0]!, monster_id: m.id, group_order: i, position: m.pos ?? '100:200' })),
+  monsters: monsters as MissionStartData['monsters'],
+});
+
+test('#1 empty waves are skipped at start and on wave transitions', () => {
+  const hero = f({ key: 'p0', atk: 5000 });
+  const foe = f({ key: 'w1e0', side: 'enemy', hp: 10, maxHp: 10 });
+  const b = new Battle([hero], [[], [foe]], 1);
+  const st = b.start();
+  assert.deepEqual(st[0] && st[0].t === 'wave' && st[0].wave, 1);
+  assert.ok(b.act('p0', 'attack', 'w1e0').some((e) => e.t === 'hit'));
+  assert.equal(b.result.win, true);
+  // Empty wave in the middle: clearing wave 0 jumps over it.
+  const h2 = f({ key: 'p0', atk: 5000 });
+  const b2 = new Battle([h2], [[f({ key: 'a', side: 'enemy', hp: 10 })], [], [f({ key: 'c', side: 'enemy', hp: 10 })]], 1);
+  b2.start();
+  const ev = b2.act('p0', 'attack');
+  assert.ok(ev.some((e) => e.t === 'wave' && e.wave === 2));
+  // Only empty waves: auto play finishes instead of looping.
+  const b3 = new Battle([f({ key: 'p0' })], [[], []], 1);
+  let n = 0;
+  while (!b3.over && n++ < 5) b3.playTurn(b3.autoOrders());
+  assert.equal(b3.over, true);
+  assert.ok(n < 5);
+});
+
+test('#2 a missing monster row is a BattleSetupError naming the group and monster', () => {
+  assert.throws(() => buildWaves(mission([monster(1)], [{ id: 1 }, { id: 999 }])),
+    (e: unknown) => e instanceof BattleSetupError && /battle_monster_group 1/.test(e.message) && /monster 999/.test(e.message));
+});
+
+test('#3 malformed numbers never reach the damage formula', () => {
+  // Leader skill: a malformed passive is rejected, not turned into NaN.
+  assert.equal(parseLeaderSkill('1', 'bad,0,0,0,0'), undefined);
+  const mixed = parseLeaderSkill('1@1', 'bad@10')!;
+  assert.equal(mixed.atk, 10);
+  assert.ok([mixed.atk, mixed.def, mixed.rec, mixed.crit, mixed.hp].every(Number.isFinite));
+  // Absent params still default.
+  assert.equal(parseLeaderSkill('1', '20')!.def, 0);
+  // Burst: bad cost / bad ATK param are rejected at setup and by the Battle constructor.
+  assert.throws(() => levelEntry('1:oops:100', 1), BattleSetupError);
+  assert.throws(() => levelEntry('1:0:100', 1), BattleSetupError);
+  assert.equal(levelEntry('1::100', 1).cost, 20, 'absent cost defaults to 2000 points');
+  const burst = { id: 1, name: 'b', cost: 1, procs: [{ id: 1, params: [NaN] }], hits: [{ frame: 0, pct: 100 }], targetAll: true, element: 1 };
+  assert.throws(() => new Battle([f({ key: 'p0', burst })], [[f({ key: 'w0e0', side: 'enemy' })]], 1), BattleSetupError);
+  assert.throws(() => new Battle([f({ key: 'p0', burst: { ...burst, procs: [], cost: NaN } })], [[f({ key: 'w0e0', side: 'enemy' })]], 1), BattleSetupError);
+  // A NaN leader skill object passed directly is rejected too (no false victory).
+  assert.throws(() => new Battle([f({ key: 'p0' })], [[f({ key: 'w0e0', side: 'enemy' })]], 1,
+    { elements: [], atk: NaN, def: 0, rec: 0, crit: 0, hp: 0 }), BattleSetupError);
+  // Unimplemented procs may carry non-numeric data (real tables do); that does not reject the burst.
+  assert.doesNotThrow(() => new Battle([f({ key: 'p0', burst: { ...burst, procs: [{ id: 99, params: [NaN] }] } })], [[f({ key: 'w0e0', side: 'enemy' })]], 1));
+});
+
+test('#3 buildParty drops a malformed burst instead of using NaN', async () => {
+  const unit = (over: Partial<UserUnit>): UserUnit => ({
+    user_unit_id: 1, unit_id: 810205, unit_lvl: 1, exp: 0, base_hp: 1000, add_hp: 0, ext_hp: 0, base_atk: 300, add_atk: 0, ext_atk: 0,
+    base_def: 100, add_def: 0, ext_def: 0, base_rec: 100, add_rec: 0, ext_rec: 0, bb_id: '', bb_lvl: 1, sbb_id: '', sbb_lvl: 0,
+    leader_skill_id: 0, unit_type_id: 1, is_new: '0', ...over,
+  });
+  const [p] = await buildParty([unit({})]);
+  assert.ok(p!.burst && p!.burst.procs.every((pr) => pr.params.every(Number.isFinite)));
+  // bb_id pointing at a cost-0 skill (no valid cost): the unit has no burst rather than a free one.
+  const warn = console.warn; console.warn = () => {};
+  try {
+    const [q] = await buildParty([unit({ bb_id: '904924' })]);
+    assert.equal(q!.burst, undefined);
+  } finally { console.warn = warn; }
+});
+
+test('#4 a battle that starts decided emits an end event', () => {
+  const noParty = new Battle([], [[f({ key: 'w0e0', side: 'enemy' })]], 1);
+  assert.deepEqual(ends(noParty.start()), [{ t: 'end', win: false }]);
+  assert.equal(noParty.result.win, false);
+  assert.deepEqual(noParty.playTurn([]), [], 'end is emitted once');
+  const noWaves = new Battle([f({ key: 'p0' })], [], 1);
+  assert.deepEqual(ends(noWaves.start()), [{ t: 'end', win: true }]);
+  // Callers that skip start() still get the end event from the first turn call.
+  const b = new Battle([f({ key: 'p0' })], [], 1);
+  assert.equal(ends(b.playTurn(b.autoOrders())).length, 1);
+  // Setup rejects a mission without monsters.
+  assert.throws(() => buildWaves({ ...mission([], []), groups: [] }), BattleSetupError);
+  assert.throws(() => buildWaves(mission([], [])), BattleSetupError);
+});
+
+test('#6 each stat buff keeps its own duration', () => {
+  const buff = (atk: number, def: number, turns: number) => ({ id: 1, name: 'b', cost: 1, procs: [{ id: 5, params: [0, atk, def, 0, 0, turns] }], hits: [{ frame: 0, pct: 100 }], targetAll: false, element: 1 });
+  const p0 = f({ key: 'p0', bc: 1, burst: buff(100, 0, 1) });
+  const p1 = f({ key: 'p1', bc: 1, burst: buff(0, 20, 3) });
+  const foe = f({ key: 'w0e0', side: 'enemy', hp: 1e9, maxHp: 1e9, atk: 1 });
+  const b = new Battle([p0, p1], [[foe]], 1);
+  b.start();
+  b.act('p0', 'burst');
+  b.act('p1', 'burst');
+  assert.equal(p0.buffs.atk, 100);
+  assert.equal(p0.buffs.def, 20);
+  b.endPlayerPhase(); // turn 2: both still active (buffs last through the next enemy phase)
+  assert.equal(p0.buffs.atk, 100);
+  b.playTurn([{ key: 'p0', action: 'guard' }, { key: 'p1', action: 'guard' }]); // turn 3
+  assert.equal(p0.buffs.atk, 0, 'the 1-turn ATK buff expired');
+  assert.equal(p0.buffs.def, 20, 'the 3-turn DEF buff is still up');
+  b.playTurn([{ key: 'p0', action: 'guard' }, { key: 'p1', action: 'guard' }]);
+  b.playTurn([{ key: 'p0', action: 'guard' }, { key: 'p1', action: 'guard' }]); // turn 5
+  assert.equal(p0.buffs.def, 0);
+  assert.equal(p0.buffs.turns, 0);
+});
+
+test('#7 mixed leader passives keep their own element filters', () => {
+  const ls = parseLeaderSkill('1@2', '10@1,0,25,0,0,0,0')!;
+  const fire = f({ key: 'a', element: 1, atk: 100 });
+  const water = f({ key: 'b', element: 2, atk: 100 });
+  const b = new Battle([fire, water], [], 1, ls);
+  assert.equal(b.totalAtk(fire), 135);
+  assert.equal(b.totalAtk(water), 110);
+});
+
+test('#8 enemy action counts: zero is valid, absent max defaults to min, bad ranges are rejected', () => {
+  const p0 = f({ key: 'p0', hp: 1000 });
+  const idle = f({ key: 'w0e0', side: 'enemy', hp: 1e9, maxHp: 1e9, atk: 9999, minAct: 0, maxAct: 0 });
+  const b = new Battle([p0], [[idle]], 1);
+  b.start();
+  for (let i = 0; i < 5; i++) b.playTurn([{ key: 'p0', action: 'guard' }]);
+  assert.equal(p0.hp, 1000, 'a 0..0 monster never attacks');
+  const [w] = buildWaves(mission([monster(1, { min_act_count: 3 })], [{ id: 1 }]));
+  assert.deepEqual([w![0]!.minAct, w![0]!.maxAct], [3, 3]);
+  assert.throws(() => buildWaves(mission([monster(1, { min_act_count: 3, max_act_count: 1 })], [{ id: 1 }])), BattleSetupError);
+  // A fighter built by hand with an omitted max and min 2 acts exactly twice.
+  const p = f({ key: 'p0', hp: 1e9, maxHp: 1e9, def: 0 });
+  const two = f({ key: 'w0e0', side: 'enemy', hp: 1e9, maxHp: 1e9, minAct: 2 });
+  const b2 = new Battle([p], [[two]], 1);
+  const ev = b2.playTurn([{ key: 'p0', action: 'guard' }]);
+  assert.equal(ev.filter((e) => e.t === 'attack' && e.actor === 'w0e0').length, 2);
+});
+
+test('#9 exact burst cost and explicit zero drop checks', async () => {
+  assert.equal(levelEntry('1:1550:100', 1).cost, 15.5);
+  const hero = f({ key: 'p0', bc: 16, burst: { id: 1, name: 'b', cost: 15.5, procs: [{ id: 1, params: [0] }], hits: [{ frame: 0, pct: 100 }], targetAll: true, element: 1, dropChecks: 0 } });
+  const foe = f({ key: 'w0e0', side: 'enemy', hp: 1e9, maxHp: 1e9 });
+  const b = new Battle([hero], [[foe]], 1);
+  b.start();
+  const ev = b.act('p0', 'burst');
+  assert.equal(b.result.burstsUsed, 1);
+  assert.ok(!ev.some((e) => e.t === 'crystal' && e.kind === 'bc'), 'drop_check_cnt 0 drops no BC');
+  assert.equal(hero.bc, 0.5, '16 BC - 15.5 BC leaves 50 gauge points');
+  // Setup keeps an explicit drop_check_cnt of 0 (unit 750216's BB has 0, the unit has 3).
+  const [p] = await buildParty([{ user_unit_id: 1, unit_id: 750216, unit_lvl: 1, exp: 0, base_hp: 1000, add_hp: 0, ext_hp: 0, base_atk: 300, add_atk: 0, ext_atk: 0,
+    base_def: 100, add_def: 0, ext_def: 0, base_rec: 100, add_rec: 0, ext_rec: 0, bb_id: '', bb_lvl: 1, sbb_id: '', sbb_lvl: 0, leader_skill_id: 0, unit_type_id: 1, is_new: '0' }]);
+  assert.equal(p!.burst?.dropChecks, 0);
+});
+
+test('#10 zel/karma slices use the original drop count', () => {
+  const hero = f({ key: 'p0', dropChecks: 0, atk: 1 });
+  const foe = f({ key: 'w0e0', side: 'enemy', hp: 1e9, maxHp: 1e9, def: 0, zel: 100, karma: 50, zelDrops: 2, karmaDrops: 2, minAct: 0, maxAct: 0 });
+  const b = new Battle([hero], [[foe]], 3);
+  b.start();
+  const zels: number[] = [];
+  const karmas: number[] = [];
+  for (let i = 0; i < 300 && (foe.zelDrops! > 0 || foe.karmaDrops! > 0); i++) {
+    for (const e of b.playTurn([{ key: 'p0', action: 'attack' }])) {
+      if (e.t === 'drops') { if (e.zel) zels.push(e.zel); if (e.karma) karmas.push(e.karma); }
+    }
+  }
+  assert.deepEqual(zels, [50, 50]);
+  assert.deepEqual(karmas, [25, 25]);
+  assert.equal(b.result.zel, 100);
+});
+
+test('#11 invalid frame and position strings fall back instead of NaN', () => {
+  assert.deepEqual(parseHits('bad:100'), [{ frame: 0, pct: 100 }]);
+  assert.deepEqual(parseHits('bad:100,10:50'), [{ frame: 10, pct: 50 }]);
+  assert.deepEqual(parseHits('10:bad'), [{ frame: 0, pct: 100 }]);
+  const [w] = buildWaves(mission([monster(1)], [{ id: 1, pos: 'bad:300' }, { id: 1, pos: '120:' }, { id: 1, pos: '' }]));
+  assert.deepEqual(w!.map((e) => e.pos), [{ x: 200, y: 300 }, { x: 120, y: 300 }, { x: 200, y: 300 }]);
 });
 
 test('LIVE: new player clears quest 1 with the engine and gets rewards', async () => {

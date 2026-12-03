@@ -19,15 +19,24 @@ export function elementMult(attacker: number, target: number): number {
 }
 
 export interface Hit { frame: number; pct: number }
+/** Strict number parse: blank or non-numeric text is NaN (Number('') would be 0). */
+export function num(v: unknown): number {
+  if (typeof v === 'number') return v;
+  const t = String(v ?? '').trim();
+  return t === '' ? NaN : Number(t);
+}
+
+/** damage_frame "frame:pct[:..],...". Entries with a non-finite frame or pct are dropped (§1). */
 export function parseHits(damageFrame: string | undefined): Hit[] {
   const hits = (damageFrame ?? '').split(',').map((h) => h.split(':')).filter((p) => p.length >= 2)
-    .map(([f, p]) => ({ frame: Number(f), pct: Number(p) })).filter((h) => h.pct > 0);
+    .map(([f, p]) => ({ frame: num(f), pct: num(p) }))
+    .filter((h) => Number.isFinite(h.frame) && Number.isFinite(h.pct) && h.pct > 0);
   return hits.length ? hits : [{ frame: 0, pct: 100 }];
 }
 
 export interface BurstDef {
   id: number; name: string;
-  /** Gauge cost in BC (level_info cost / 100, §3). */
+  /** Gauge cost in BC (level_info cost / 100, §3); fractional, e.g. 1550 points = 15.5 BC. */
   cost: number;
   procs: { id: number; params: number[] }[];
   hits: Hit[]; targetAll: boolean; element: number;
@@ -35,8 +44,18 @@ export interface BurstDef {
   dropChecks?: number;
 }
 
-/** Leader skill passive (§6): stat % boosts, optionally limited to elements. */
-export interface LeaderSkill { elements: number[]; atk: number; def: number; rec: number; crit: number; hp: number }
+/** One leader-skill passive (§6): stat % boosts, optionally limited to elements. */
+export interface LeaderPassive { elements: number[]; atk: number; def: number; rec: number; crit: number; hp: number }
+/**
+ * Leader skill (§6). The top-level fields are the legacy sum of all passives; when `passives` is present
+ * it is authoritative: each passive keeps its own element filter and they are summed per fighter.
+ */
+export interface LeaderSkill extends LeaderPassive { passives?: LeaderPassive[] }
+
+/** Thrown for malformed master data (bad numbers, missing rows); callers can show it as a setup error. */
+export class BattleSetupError extends Error {
+  constructor(message: string) { super(message); this.name = 'BattleSetupError'; }
+}
 
 export interface Fighter {
   key: string; side: 'player' | 'enemy'; unitId: number; name: string; element: number;
@@ -44,7 +63,10 @@ export interface Fighter {
   hits: Hit[]; dropChecks: number;
   /** BB gauge in BC (100 gauge points = 1 BC, §3). */
   bc: number; burst?: BurstDef;
+  /** Current buff % per stat; `turns` is the longest remaining duration (kept for display). */
   buffs: { atk: number; def: number; rec: number; turns: number; crit?: number };
+  /** Remaining turns per stat buff; each stat expires on its own (§2 proc 5). */
+  buffTurns?: { atk: number; def: number; rec: number; crit: number };
   /** Leader-skill percentages applied by the Battle constructor. */
   ls?: { atk: number; def: number; rec: number; crit: number };
   hot?: { lo: number; hi: number; recPct: number; turns: number };
@@ -108,37 +130,98 @@ export const SKIPPED_PROCS = new Set<number>();
 
 /** Apply a leader skill (§6) to the party: additive % on ATK/DEF/REC/crit, max HP boost. Idempotent per fighter. */
 export function applyLeaderSkill(party: Fighter[], ls: LeaderSkill) {
+  const passives = ls.passives ?? [ls];
   for (const f of party) {
-    if (f.ls || (ls.elements.length && !ls.elements.includes(f.element))) continue;
-    f.ls = { atk: ls.atk, def: ls.def, rec: ls.rec, crit: ls.crit };
-    if (ls.hp) {
-      const hp = Math.floor(f.maxHp * (1 + ls.hp / 100));
+    if (f.ls) continue;
+    const apply = passives.filter((p) => !p.elements.length || p.elements.includes(f.element));
+    if (!apply.length) continue;
+    const sum = (k: 'atk' | 'def' | 'rec' | 'crit' | 'hp') => apply.reduce((t, p) => t + p[k], 0);
+    f.ls = { atk: sum('atk'), def: sum('def'), rec: sum('rec'), crit: sum('crit') };
+    const hpPct = sum('hp');
+    if (hpPct) {
+      const hp = Math.floor(f.maxHp * (1 + hpPct / 100));
       f.hp = Math.min(hp, f.hp + (hp - f.maxHp));
       f.maxHp = hp;
     }
   }
 }
 
-/** LeaderSkillMst process_id/process_param -> LeaderSkill (§6). Only passives 1 and 2; others return undefined. */
+/**
+ * Parse a numeric parameter list "a,b,c". Absent (missing or blank) entries are undefined so the caller's
+ * default applies; present but malformed entries throw a BattleSetupError.
+ */
+export function parseParams(group: string | undefined, what: string): (number | undefined)[] {
+  if (group === undefined || group.trim() === '') return [];
+  return group.split(',').map((t, i) => {
+    if (t.trim() === '') return undefined;
+    const v = num(t);
+    if (!Number.isFinite(v)) throw new BattleSetupError(`${what}: parameter ${i} "${t}" is not a number`);
+    return v;
+  });
+}
+
+/**
+ * LeaderSkillMst process_id/process_param -> LeaderSkill (§6). Only passives 1 and 2; others return undefined.
+ * A passive with a malformed number (or element outside 0..6) is rejected (left out), never defaulted;
+ * absent trailing params default to 0.
+ */
 export function parseLeaderSkill(processId: string, processParam: string): LeaderSkill | undefined {
   const ids = String(processId).split('@');
-  const params = String(processParam).split('@').map((g) => g.split(',').map(Number));
-  const out: LeaderSkill = { elements: [], atk: 0, def: 0, rec: 0, crit: 0, hp: 0 };
-  let used = false;
+  const groups = String(processParam).split('@');
+  const passives: LeaderPassive[] = [];
   ids.forEach((id, i) => {
-    const p = params[i] ?? [];
-    if (id === '1') {
-      const [atk = 0, def = 0, rec = 0, crit = 0, hp = 0] = p;
-      Object.assign(out, { atk: out.atk + atk, def: out.def + def, rec: out.rec + rec, crit: out.crit + crit, hp: out.hp + hp });
-      used = true;
-    } else if (id === '2') {
-      const [e1 = 0, e2 = 0, atk = 0, def = 0, rec = 0, crit = 0, hp = 0] = p;
-      out.elements = [e1, e2].filter((e) => e > 0);
-      Object.assign(out, { atk: out.atk + atk, def: out.def + def, rec: out.rec + rec, crit: out.crit + crit, hp: out.hp + hp });
-      used = true;
+    if (id !== '1' && id !== '2') return;
+    try {
+      const p = parseParams(groups[i], `leader skill passive ${id}`);
+      if (id === '1') {
+        const [atk = 0, def = 0, rec = 0, crit = 0, hp = 0] = p;
+        passives.push({ elements: [], atk, def, rec, crit, hp });
+      } else {
+        const [e1 = 0, e2 = 0, atk = 0, def = 0, rec = 0, crit = 0, hp = 0] = p;
+        for (const e of [e1, e2]) {
+          if (!Number.isInteger(e) || e < 0 || e > 6) throw new BattleSetupError(`leader skill passive 2: bad element ${e}`);
+        }
+        passives.push({ elements: [e1, e2].filter((e) => e > 0), atk, def, rec, crit, hp });
+      }
+    } catch (err) {
+      if (!(err instanceof BattleSetupError)) throw err;
     }
   });
-  return used ? out : undefined;
+  if (!passives.length) return undefined;
+  const sum = (k: 'atk' | 'def' | 'rec' | 'crit' | 'hp') => passives.reduce((t, p) => t + p[k], 0);
+  const elements = passives.find((p) => p.elements.length)?.elements ?? [];
+  return { elements, atk: sum('atk'), def: sum('def'), rec: sum('rec'), crit: sum('crit'), hp: sum('hp'), passives };
+}
+
+/** Burst procs the engine runs (§2); params of other procs are never read. */
+export const IMPLEMENTED_PROCS = new Set([1, 2, 3, 5]);
+
+/** Throw a BattleSetupError unless the burst's cost, hits and implemented-proc params are finite and in range. */
+export function validateBurst(b: BurstDef, who = `burst ${b.id}`) {
+  const bad = (field: string, v: unknown) => { throw new BattleSetupError(`${who}: invalid ${field} ${String(v)}`); };
+  if (!Number.isFinite(b.cost) || b.cost <= 0) bad('cost', b.cost);
+  if (b.dropChecks !== undefined && (!Number.isFinite(b.dropChecks) || b.dropChecks < 0)) bad('drop checks', b.dropChecks);
+  for (const h of b.hits) if (!Number.isFinite(h.frame) || !Number.isFinite(h.pct)) bad('hit', `${h.frame}:${h.pct}`);
+  for (const p of b.procs) {
+    if (!IMPLEMENTED_PROCS.has(p.id)) continue;
+    for (const v of p.params) if (!Number.isFinite(v)) bad(`proc ${p.id} param`, v);
+  }
+}
+
+/** Throw a BattleSetupError unless every numeric field the engine computes with is finite and in range. */
+export function validateFighter(f: Fighter) {
+  const bad = (field: string, v: unknown) => { throw new BattleSetupError(`${f.key}: invalid ${field} ${String(v)}`); };
+  for (const k of ['maxHp', 'hp', 'atk', 'def', 'rec', 'bc', 'dropChecks'] as const) {
+    if (!Number.isFinite(f[k]) || f[k] < 0) bad(k, f[k]);
+  }
+  for (const h of f.hits) if (!Number.isFinite(h.frame) || !Number.isFinite(h.pct)) bad('hit', `${h.frame}:${h.pct}`);
+  for (const k of ['zel', 'karma', 'zelDrops', 'karmaDrops', 'minAct', 'maxAct'] as const) {
+    const v = f[k];
+    if (v !== undefined && (!Number.isFinite(v) || v < 0)) bad(k, v);
+  }
+  if (f.minAct !== undefined && f.maxAct !== undefined && f.maxAct < f.minAct) bad('act range', `${f.minAct}..${f.maxAct}`);
+  if (f.ls) for (const [k, v] of Object.entries(f.ls)) if (!Number.isFinite(v)) bad(`leader ${k}`, v);
+  if (f.burst) validateBurst(f.burst, `${f.key} burst ${f.burst.id}`);
 }
 
 export class Battle {
@@ -153,12 +236,19 @@ export class Battle {
   private turnDamage = 0;
   /** Hits landed this player phase: target -> frames (for sparks, §5). */
   private hitLog = new Map<string, { actor: string; frame: number }[]>();
+  /** Original zel/karma drop counts per enemy, so each payout slice stays max / count (§4). */
+  private dropCounts = new WeakMap<Fighter, { zel: number; karma: number }>();
 
+  /** Throws BattleSetupError on malformed fighters (non-finite stats, burst cost or params). */
   constructor(party: Fighter[], waves: Fighter[][], seed = Date.now(), leader?: LeaderSkill) {
     this.party = party;
     this.waves = waves;
     this.rand = rng(seed);
     if (leader) applyLeaderSkill(this.party, leader);
+    for (const f of [...party, ...waves.flat()]) validateFighter(f);
+    for (const e of waves.flat()) this.dropCounts.set(e, { zel: e.zelDrops ?? 0, karma: e.karmaDrops ?? 0 });
+    // Waves with no living enemies are skipped (they would otherwise stall the battle).
+    while (this.wave < this.waves.length && !this.alive(this.enemies).length) this.wave++;
   }
 
   // ---------- queries ----------
@@ -170,8 +260,23 @@ export class Battle {
   /** True once every living party member has acted this turn. */
   get allActed(): boolean { return this.alive(this.party).every((p) => this.acted.has(p.key)); }
 
+  /**
+   * Opening events. A battle that is already decided (no living party: loss; no wave with living
+   * enemies: win) emits a single 'end' event instead.
+   */
   start(): BattleEvent[] {
-    return [{ t: 'wave', wave: 0, enemies: this.enemies }, { t: 'turn', turn: this.turn }];
+    const ev: BattleEvent[] = [];
+    if (this.finishIfDecided(ev)) return ev;
+    if (this.phase === 'over') return ev;
+    return [{ t: 'wave', wave: this.wave, enemies: this.enemies }, { t: 'turn', turn: this.turn }];
+  }
+
+  /** Emit the 'end' event once if the battle is decided but not yet finalized. */
+  private finishIfDecided(ev: BattleEvent[]): boolean {
+    if (this.phase === 'over') return false;
+    if (!this.alive(this.party).length) { this.finish(false, ev); return true; }
+    if (this.wave >= this.waves.length) { this.finish(true, ev); return true; }
+    return false;
   }
 
   // ---------- random helpers ----------
@@ -212,6 +317,7 @@ export class Battle {
   /** One unit acts immediately (§7). Returns the events; does not start the enemy phase. */
   act(key: string, action: Action = 'attack', targetKey?: string, startFrame = 0): BattleEvent[] {
     const ev: BattleEvent[] = [];
+    if (this.finishIfDecided(ev)) return ev;
     const a = this.party.find((p) => p.key === key);
     if (!a || !this.canAct(a) || !this.alive(this.enemies).length) return ev;
     this.acted.add(key);
@@ -232,11 +338,14 @@ export class Battle {
   /** Enemy phase (§7), then a new player turn. */
   endPlayerPhase(): BattleEvent[] {
     const ev: BattleEvent[] = [];
-    if (this.over || this.phase !== 'player') return ev;
+    if (this.finishIfDecided(ev) || this.over || this.phase !== 'player') return ev;
     this.phase = 'enemy';
     ev.push({ t: 'enemyPhase' });
     for (const e of this.alive(this.enemies)) {
-      const n = this.randi(Math.max(1, e.minAct ?? 1), Math.max(1, e.maxAct ?? e.minAct ?? 1));
+      // rand(min_act_count, max_act_count) (§7); zero is valid, an absent max defaults to the min.
+      const lo = Math.max(0, Math.floor(e.minAct ?? 1));
+      const hi = Math.max(lo, Math.floor(e.maxAct ?? lo));
+      const n = this.randi(lo, hi);
       for (let i = 0; i < n && this.alive(this.party).length; i++) {
         this.attack(e, undefined, ev, NO_MODS, e.hits, e.element, false, 0, 0);
       }
@@ -249,7 +358,7 @@ export class Battle {
   /** Convenience: run the given orders, then the enemy phase. */
   playTurn(orders: { key: string; action: Action; target?: string }[]): BattleEvent[] {
     const ev: BattleEvent[] = [];
-    if (this.over) return ev;
+    if (this.finishIfDecided(ev) || this.over) return ev;
     const waveAtStart = this.wave;
     // Orders given together start together, so their hits can spark (§5).
     for (const o of orders) {
@@ -331,12 +440,14 @@ export class Battle {
       }
     }
     let zel = 0, karma = 0;
+    // Each drop is max / original drop count (§4), so the total never exceeds the max.
+    const counts = this.dropCounts.get(d) ?? { zel: d.zelDrops ?? 0, karma: d.karmaDrops ?? 0 };
     if ((d.zelDrops ?? 0) > 0 && this.chance(RULES.zelChance * x2)) {
-      zel = Math.floor((d.zel ?? 0) / Math.max(1, d.zelDrops!));
+      zel = Math.floor((d.zel ?? 0) / Math.max(1, counts.zel));
       d.zelDrops!--;
     }
     if ((d.karmaDrops ?? 0) > 0 && this.chance(RULES.karmaChance * x2)) {
-      karma = Math.floor((d.karma ?? 0) / Math.max(1, d.karmaDrops!));
+      karma = Math.floor((d.karma ?? 0) / Math.max(1, counts.karma));
       d.karmaDrops!--;
     }
     this.result.zel += zel;
@@ -374,16 +485,31 @@ export class Battle {
         for (const f of this.alive(this.party)) {
           if (elem && f.element !== elem) continue;
           // Buffs last through the next enemy phase: turns counts player turns from the next one.
-          f.buffs = { atk: Math.max(f.buffs.atk, atk), def: Math.max(f.buffs.def, def), rec: Math.max(f.buffs.rec, rec), crit: Math.max(f.buffs.crit ?? 0, crit), turns: Math.max(f.buffs.turns, turns + 1) };
+          // Each stat has its own magnitude and expiry; the highest active value wins (assumed, §2).
+          const bt = this.buffTurns(f);
           for (const [stat, pct] of [['atk', atk], ['def', def], ['rec', rec], ['crit', crit]] as const) {
-            if (pct) ev.push({ t: 'buff', target: f.key, stat, pct, turns });
+            if (!pct) continue;
+            const cur = f.buffs[stat] ?? 0;
+            if (pct > cur) { f.buffs[stat] = pct; bt[stat] = turns + 1; }
+            else if (pct === cur) bt[stat] = Math.max(bt[stat], turns + 1);
+            ev.push({ t: 'buff', target: f.key, stat, pct, turns });
           }
+          f.buffs.turns = Math.max(bt.atk, bt.def, bt.rec, bt.crit);
         }
       } else {
         SKIPPED_PROCS.add(p.id);
       }
     }
     if (!attacked) ev.push({ t: 'attack', actor: a.key, target: a.key, burst: true });
+  }
+
+  /** Per-stat buff timers; fighters created with only `buffs.turns` inherit it for their active stats. */
+  private buffTurns(f: Fighter) {
+    if (!f.buffTurns) {
+      const t = (k: 'atk' | 'def' | 'rec' | 'crit') => ((f.buffs[k] ?? 0) ? f.buffs.turns : 0);
+      f.buffTurns = { atk: t('atk'), def: t('def'), rec: t('rec'), crit: t('crit') };
+    }
+    return f.buffTurns;
   }
 
   private newTurn(ev: BattleEvent[]) {
@@ -394,7 +520,13 @@ export class Battle {
     this.turnDamage = 0;
     for (const p of this.party) {
       p.guarding = false;
-      if (p.buffs.turns > 0 && --p.buffs.turns === 0) p.buffs = { atk: 0, def: 0, rec: 0, crit: 0, turns: 0 };
+      if (p.buffs.turns > 0) {
+        const bt = this.buffTurns(p);
+        for (const k of ['atk', 'def', 'rec', 'crit'] as const) {
+          if (bt[k] > 0 && --bt[k] === 0) p.buffs[k] = 0;
+        }
+        p.buffs.turns = Math.max(bt.atk, bt.def, bt.rec, bt.crit);
+      }
       if (p.hot && p.hp > 0) {
         const amount = this.randi(p.hot.lo, p.hot.hi) + Math.floor((this.totalRec(p) * (1 + p.hot.recPct / 100)) / 10);
         p.hp = Math.min(p.maxHp, p.hp + amount);
@@ -409,6 +541,8 @@ export class Battle {
   private nextWaveIfCleared(ev: BattleEvent[]): boolean {
     if (this.alive(this.enemies).length) return false;
     this.wave++;
+    // Skip waves that have no living enemies.
+    while (this.wave < this.waves.length && !this.alive(this.enemies).length) this.wave++;
     if (this.wave >= this.waves.length) { this.finish(true, ev); return true; }
     ev.push({ t: 'wave', wave: this.wave, enemies: this.enemies });
     this.newTurn(ev);
