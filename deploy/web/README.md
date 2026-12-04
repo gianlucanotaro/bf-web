@@ -42,12 +42,16 @@ rsync -rt --chmod=D755,F644 --exclude='/data/' --exclude='/index.html' webapp/di
 rsync -rt --chmod=D755,F644 webapp/dist/data/ "$VPS:/opt/bf/web/webdata/"
 rsync -rt --chmod=F644 webapp/dist/index.html "$VPS:/opt/bf/web/dist/"
 rsync -rt deploy/web/Caddyfile deploy/web/compose.yaml "$VPS:/opt/bf/web/"
+ssh "$VPS" 'mkdir -p /opt/bf/balance/server && test -e /opt/bf/balance/server/starter.json' ||
+  rsync -rt --chmod=F644 deploy/web/balance/server/starter.json "$VPS:/opt/bf/balance/server/"
 
 sed -e "s/API_HOST_PLACEHOLDER/$WEB_HOST/g" \
     -e "s/RESOURCE_HOST_PLACEHOLDER/$WEB_HOST/g" deploy/config.json |
   ssh "$VPS" 'cat > /opt/bf/web/config.json && chmod 644 /opt/bf/web/config.json'
 printf 'WEB_HOST=%s\n' "$WEB_HOST" | ssh "$VPS" 'cat > /opt/bf/web/.env'
 ```
+
+The starter pack (`deploy/web/balance/server/starter.json`: 100 gems, 10,000 zel, three healing potions) is what a new player receives as presents when the web client finishes the tutorial; the web client claims them at once. It is copied only when the server has none, so an edited pack is kept. `make_release.sh` and `install.sh` do the same. Restart the game container after changing it.
 
 On a VPS already running the APK kit, stop that stack before starting the web stack to free ports 80 and 443. The web stack creates its own save volume. To reuse the APK save, back it up first, then set the top-level `volumes.bf-data` in the VPS web Compose file to `{external: true, name: bf_bf-data}` and keep the APK game container stopped.
 

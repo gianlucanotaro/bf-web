@@ -1,4 +1,5 @@
-import type { MissionRewardInfo } from '../api/generated.ts';
+import type { GachaInfoMst, MissionRewardInfo } from '../api/generated.ts';
+import type { SummonResult } from '../game/services/summon.ts';
 import { stackRouter } from '../ui/router.ts';
 import type { Router, Scene } from '../ui/scene.ts';
 
@@ -18,6 +19,11 @@ interface Routes {
   battle: (missionId: number, title: string, background: string) => Scene;
   result: (title: string, win: boolean, reward: MissionRewardInfo) => Scene;
   placeholder: (title: string) => () => Scene;
+  summon: () => () => Scene;
+  summonGate: (gates: readonly GachaInfoMst[]) => () => Scene;
+  summonDetail: (gate: GachaInfoMst) => () => Scene;
+  summonReveal: (gate: GachaInfoMst, result: SummonResult) => Scene;
+  summonResult: (gate: GachaInfoMst, result: SummonResult) => Scene;
 }
 
 let routes: Routes;
@@ -62,4 +68,26 @@ export function openPlaceholder(router: Router, title: string, replace = false):
 
 export function openResult(router: Router, title: string, win: boolean, reward: MissionRewardInfo): Promise<void> {
   return router.replace(() => routes.result(title, win, reward));
+}
+
+/** Footer Summon: the category rail (SummonsCategorizationScene) over a fresh Home. */
+export function openSummon(router: Router): Promise<void> {
+  return router.reset(routes.summon(), routes.home);
+}
+
+export function openSummonGate(router: Router, gates: readonly GachaInfoMst[]): Promise<void> {
+  return router.push(routes.summonGate(gates));
+}
+
+export function openSummonDetail(router: Router, gate: GachaInfoMst): Promise<void> {
+  return router.push(routes.summonDetail(gate));
+}
+
+/** The pull replaces the confirmation, so the results return to the gate. */
+export function openSummonReveal(router: Router, gate: GachaInfoMst, result: SummonResult): Promise<void> {
+  return router.replace(() => routes.summonReveal(gate, result));
+}
+
+export function openSummonResult(router: Router, gate: GachaInfoMst, result: SummonResult): Promise<void> {
+  return router.replace(() => routes.summonResult(gate, result));
 }

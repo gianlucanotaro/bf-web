@@ -6,6 +6,7 @@ import { windowPanel } from './window.ts';
 import { textLabel } from './label.ts';
 import { artButton, PLATE, type ButtonArt } from './button.ts';
 import { splitColumns, centerIn } from './geometry.ts';
+import { rewardList, type Reward } from './reward.ts';
 
 export interface DialogButton<T> { value: T; art: ButtonArt }
 export interface DialogOptions<T> {
@@ -16,6 +17,8 @@ export interface DialogOptions<T> {
   cancel: T;
   signal?: AbortSignal;
   height?: number;
+  /** Optional reward rows between the message and the buttons. */
+  rewards?: readonly Reward[];
 }
 
 const SUB_M = '/apk/sub_m_btn';
@@ -34,7 +37,11 @@ export function dialog<T>(host: HTMLElement, o: DialogOptions<T>): Promise<T> {
     const h = o.height ?? 170;
     const box = { x: 16, y: (568 - h) / 2, w: 288, h };
     const win = windowPanel(backdrop, box, { title: o.title });
-    textLabel(win.content, { x: 0, y: 0, w: win.inner.w, h: win.inner.h - 48 }, o.message, { size: 12, align: 'center', wrap: true });
+    const listH = o.rewards?.length ? Math.min(3, o.rewards.length) * 30 + 4 : 0;
+    textLabel(win.content, { x: 0, y: 0, w: win.inner.w, h: win.inner.h - 48 - listH }, o.message, { size: 12, align: 'center', wrap: true });
+    if (o.rewards?.length) {
+      rewardList(win.content, { x: 24, y: win.inner.h - 48 - listH, w: win.inner.w - 48, h: listH }, o.rewards, 30);
+    }
     const row = { x: 0, y: win.inner.h - 44, w: win.inner.w, h: 44 };
     let done = false;
     const finish = (v: T) => {
@@ -71,6 +78,9 @@ export function confirmDialog(host: HTMLElement, message: string, opts: { title?
 }
 
 /** A message with a single OK. */
-export function alertDialog(host: HTMLElement, message: string, opts: { title?: string; signal?: AbortSignal } = {}): Promise<void> {
+export function alertDialog(
+  host: HTMLElement, message: string,
+  opts: { title?: string; signal?: AbortSignal; height?: number; rewards?: readonly Reward[] } = {},
+): Promise<void> {
   return dialog(host, { ...opts, message, cancel: undefined, buttons: [{ value: undefined, art: DIALOG_ART.ok }] });
 }

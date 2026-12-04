@@ -115,6 +115,16 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         team: merge(state.team, reply.body.team_info?.[0]),
         units: updateRows(state.units, reply.body.unit_info, row => String(row.user_unit_id), 'insert'),
       };
+    case 'PresentReceiptRequest': {
+      // Paid presents: HUD currency, new units, and the complete warehouse when items were paid.
+      const body = reply.body;
+      return {
+        ...state,
+        team: merge(state.team, body.teamInfo[0]),
+        units: updateRows(state.units, body.unit_info, row => String(row.user_unit_id), 'insert'),
+        items: updateRows(state.items, body.warehouse_info, row => row.instance_id, 'snapshot'),
+      };
+    }
     case 'FriendGetRequest': {
       const body = reply.body;
       return {

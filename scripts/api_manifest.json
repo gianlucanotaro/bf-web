@@ -59,6 +59,15 @@
     "UserClearMissionInfo": {
       "default": true,
       "mission_id": false
+    },
+    "TutorialUpdateReq": {
+      "signalKey": true,
+      "mstRequests": true
+    },
+    "PresentReceiptResp": {
+      "default": true,
+      "presents": false,
+      "teamInfo": false
     }
   },
   "classes": {
@@ -799,11 +808,13 @@
     },
     "PresentListRequest": {
       "method": "presentList",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "PresentListReq",
+      "response": "PresentListResp"
     },
     "PresentReceiptRequest": {
       "method": "presentReceipt",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "PresentReceiptReq",
+      "response": "PresentReceiptResp"
     },
     "RaidAgreementRequest": {
       "method": "raidAgreement",
@@ -1063,7 +1074,9 @@
     },
     "TutorialUpdateRequest": {
       "method": "tutorialUpdate",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "TutorialUpdateReq",
+      "response": "EmptyAck",
+      "evidence": "gimuserver/gme/handlers/Tutorial.cpp TutorialUpdate returns an empty object; verified on the local server by tests/summon.wire.test.ts"
     },
     "URLMstRequest": {
       "method": "uRLMst",

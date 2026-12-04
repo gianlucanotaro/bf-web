@@ -2,6 +2,7 @@ import type { Api, LoginInfoReq, MissionRewardInfo } from '../../api/generated.t
 import type { BattleResult } from '../../battle/engine.ts';
 import type { MissionWaves } from '../../battle/protocol.ts';
 import { loadTable } from '../../data/tables.ts';
+import { activeParty } from '../party.ts';
 import type { Store } from '../store.ts';
 
 interface MissionMst {
@@ -29,9 +30,10 @@ export function createQuestService(getApi: () => Api, getIdentity: () => LoginIn
     async start(missionId: number): Promise<QuestAttempt> {
       const api = getApi();
       const loginInfo = [getIdentity()] as const;
+      const { deckNumber, deck } = activeParty(store);
       const start = await api.missionStart({
         loginInfo,
-        start_info: [{ mission_id: missionId, deck_num: 0, reinforce_user_id: '', friend_point: 0, reinforce_info: '' }],
+        start_info: [{ mission_id: missionId, deck_num: deckNumber, reinforce_user_id: '', friend_point: 0, reinforce_info: '' }],
       });
       const [mission] = start.mission_num;
       let submission: Promise<MissionRewardInfo> | undefined;
@@ -52,7 +54,7 @@ export function createQuestService(getApi: () => Api, getIdentity: () => LoginIn
               max_turn_spark_cnt: 0, spark_cnt: 0, skill_use_cnt: result.burstsUsed,
               mimic_cnt: 0, one_attack_damage: result.oneAttackDamage,
             }],
-            party_deck_info: [...store.get('decks').values()].filter(d => d.deck_num === 0 && d.deck_type === 1),
+            party_deck_info: deck,
           }).then(end => end.reward_info[0]);
           return submission;
         },

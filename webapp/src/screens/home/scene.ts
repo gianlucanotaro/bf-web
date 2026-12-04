@@ -7,7 +7,12 @@ import type { HeaderProgression } from '../../ui/chromeModel.ts';
 import { contentUrl } from '../../ui/paths.ts';
 import type { Scene } from '../../ui/scene.ts';
 import { bindLayout } from '../../ui/widgets/bind.ts';
-import type { Slices, Store } from '../../game/store.ts';
+import { alertDialog } from '../../ui/widgets/dialog.ts';
+import type { Reward } from '../../ui/widgets/reward.ts';
+import type { UserPresentInfo } from '../../api/generated.ts';
+import { giftReward, TUTORIAL_END_TEXT, TUTORIAL_END_TITLE } from '../../game/services/tutorial.ts';
+import { activeParty } from '../../game/party.ts';
+import type { Store } from '../../game/store.ts';
 import { loadTable } from '../../data/tables.ts';
 import { footerWith } from '../home.ts';
 import { openPlaceholder, openQuest, openUnits } from '../routes.ts';
@@ -35,7 +40,9 @@ function updateSlotArt(art: HTMLImageElement, unitId: number, pos: string | unde
   art.src = url;
 }
 
-export const homeScene = (store: Store, progression: HeaderProgression): Scene => ({
+export const homeScene = (
+  store: Store, progression: HeaderProgression, takeTutorialGifts: () => readonly UserPresentInfo[] = () => [],
+): Scene => ({
   assets: homeAssets,
   bgm: music.home,
   async mount(ctx) {
@@ -57,8 +64,8 @@ export const homeScene = (store: Store, progression: HeaderProgression): Scene =
       slot.appendChild(art);
       return { slot, art };
     });
-    function renderParty(units: Slices['units']) {
-      const party = units.values();
+    function renderParty() {
+      const party = activeParty(store).units.values();
       for (const { slot, art } of slots) {
         const unit = party.next().value;
         art.style.display = unit ? '' : 'none';
@@ -67,8 +74,10 @@ export const homeScene = (store: Store, progression: HeaderProgression): Scene =
         if (unit) updateSlotArt(art, unit.unit_id, mst.get(unit.unit_id)?.home_img_pos);
       }
     }
-    renderParty(store.get('units'));
+    renderParty();
     onDispose(store.subscribe('units', renderParty));
+    onDispose(store.subscribe('decks', renderParty));
+    onDispose(store.subscribe('team', renderParty));
     img(root, partyFrame, ui.box('party_frame')).style.pointerEvents = 'none';
 
     const openWindow = (title?: string) => title ? openPlaceholder(router, title) : openQuest(router);
@@ -107,5 +116,14 @@ export const homeScene = (store: Store, progression: HeaderProgression): Scene =
     sync();
 
     await Promise.all([sceneHeader(ctx, store, progression), footerWith(root, router)]);
+
+    // POPUP_TUTORIAL_END after the starter presents were claimed (game/services/tutorial.ts).
+    // The web client claims them at once (no Gift Box yet), so the dialog lists what arrived.
+    const gifts: Reward[] = takeTutorialGifts().flatMap(gift => giftReward(gift) ?? []);
+    if (gifts.length) {
+      void alertDialog(root, TUTORIAL_END_TEXT, {
+        title: TUTORIAL_END_TITLE, signal, rewards: gifts, height: 160 + Math.min(3, gifts.length) * 30,
+      });
+    }
   },
 });

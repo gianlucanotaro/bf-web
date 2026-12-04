@@ -604,6 +604,45 @@ export interface GuildInfo {
   "max_members"?: number;
   "create_date": string;
 }
+export interface GuildMemberInfo {
+  "guild_id": number;
+  "user_id": string;
+  "handle_name": string;
+  "team_lv": number;
+  "friend_id": string;
+  "friend_message": string;
+  "member_type": number;
+  "cp_points": number;
+  "tokens": number;
+  "active_guild_deck": number;
+  "last_online": string;
+  "arena_rank_id": string;
+  "fe_skill_info": string;
+  "unit_img_type": number;
+  "unit_id": number;
+  "unit_lv": number;
+  "base_hp": number;
+  "base_atk": number;
+  "base_def": number;
+  "base_heal": number;
+  "add_hp": number;
+  "ext_hp": number;
+  "add_atk": number;
+  "ext_atk": number;
+  "add_def": number;
+  "ext_def": number;
+  "add_heal": number;
+  "ext_heal": number;
+  "equipitem_id": number;
+  "equipitem_id2": number;
+  "skill_id": number;
+  "skill_lv": number;
+  "extra_skill_id": number;
+  "extra_skill_lv": number;
+  "extra_passive_skill_id": number;
+  "extra_passive_skill_id2": number;
+  "omni_level": number;
+}
 export interface HelpMst {
   "id": number;
   "name": string;
@@ -993,6 +1032,37 @@ export interface PermitReceipe {
   "craft_count": number;
   "available_seconds": number;
 }
+export interface PresentListReq {
+  "loginInfo": readonly [LoginInfoReq];
+}
+export interface PresentListResp {
+  "presents": readonly (UserPresentInfo)[];
+}
+export interface PresentReceiptNode {
+  "receipt_type": number;
+  "present_id": string;
+}
+export interface PresentReceiptReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "nodes": readonly (PresentReceiptNode)[];
+}
+export interface PresentReceiptResp {
+  "guild_members"?: readonly (GuildMemberInfo)[];
+  "presents": readonly (UserPresentInfo)[];
+  "teamInfo": readonly [UserTeamInfo];
+  "medalInfo"?: readonly (UserBraveMedalInfo)[];
+  "unit_info"?: readonly (UserUnitInfo)[];
+  "unit_dictionary"?: readonly (UserUnitDictionary)[];
+  "warehouse_info"?: readonly (UserWarehouseInfo)[];
+  "item_favorite"?: readonly (ItemFavorite)[];
+  "item_dictionary_info"?: readonly (UserItemDictionaryInfo)[];
+  "dungeon_key_info"?: readonly (UserDungeonKeyInfo)[];
+  "summoner_info"?: readonly (UserSummonerInfo)[];
+  "summoner_arm_info"?: readonly (UserSummonerArmsInfo)[];
+  "selector_ticket_info"?: readonly (UnitSelectorGachaUserInfo)[];
+  "summon_ticket_v2_user"?: readonly (SummonTicketV2UserInfo)[];
+  "event_token_info"?: readonly (EventTokenInfo)[];
+}
 export interface RaidUserInfo {
   "rc": number;
   "agreement": number;
@@ -1187,6 +1257,11 @@ export interface TrophyMst {
 }
 export interface TutorialSelectedElement {
   "element": number;
+}
+export interface TutorialUpdateReq {
+  "signalKey"?: readonly [SignalKey];
+  "loginInfo": readonly [LoginInfoReq];
+  "mstRequests"?: readonly (MstUrlList)[];
 }
 export interface UnitExpPatternMst {
   "id": number;
@@ -1416,6 +1491,22 @@ export interface UserPartyDeckInfo {
   "deck_num": number;
   "member_type": number;
   "disp_order": number;
+}
+export interface UserPresentInfo {
+  "user_id": string;
+  "present_id": string;
+  "present_type": number;
+  "target_id": string;
+  "target_cnt": number;
+  "target_param": string;
+  "receipt_type": number;
+  "present_date": number;
+  "present_date_str": string;
+  "receipt_date": number;
+  "receipt_date_str": string;
+  "description": string;
+  "list_op": number;
+  "is_receipt": boolean;
 }
 export interface UserPurchaseInfo {
   "unk": string;
@@ -1774,6 +1865,7 @@ interface SchemaTypes {
   GeneralEventMst: GeneralEventMst;
   GiftItemMst: GiftItemMst;
   GuildInfo: GuildInfo;
+  GuildMemberInfo: GuildMemberInfo;
   HelpMst: HelpMst;
   HelpSubMst: HelpSubMst;
   InformationMst: InformationMst;
@@ -1806,6 +1898,11 @@ interface SchemaTypes {
   PermitPlaceML: PermitPlaceML;
   PermitPlaceSP: PermitPlaceSP;
   PermitReceipe: PermitReceipe;
+  PresentListReq: PresentListReq;
+  PresentListResp: PresentListResp;
+  PresentReceiptNode: PresentReceiptNode;
+  PresentReceiptReq: PresentReceiptReq;
+  PresentReceiptResp: PresentReceiptResp;
   RaidUserInfo: RaidUserInfo;
   ReceipeMst: ReceipeMst;
   ReinforcementInfo: ReinforcementInfo;
@@ -1824,6 +1921,7 @@ interface SchemaTypes {
   TrophyGroupMst: TrophyGroupMst;
   TrophyMst: TrophyMst;
   TutorialSelectedElement: TutorialSelectedElement;
+  TutorialUpdateReq: TutorialUpdateReq;
   UnitExpPatternMst: UnitExpPatternMst;
   UnitSelectorGachaMst: UnitSelectorGachaMst;
   UnitSelectorGachaUserInfo: UnitSelectorGachaUserInfo;
@@ -1846,6 +1944,7 @@ interface SchemaTypes {
   UserLevelMst: UserLevelMst;
   UserLoginCampaignInfo: UserLoginCampaignInfo;
   UserPartyDeckInfo: UserPartyDeckInfo;
+  UserPresentInfo: UserPresentInfo;
   UserPurchaseInfo: UserPurchaseInfo;
   UserReleaseInfo: UserReleaseInfo;
   UserSettings: UserSettings;
@@ -2470,6 +2569,45 @@ const schemas: Schemas = {
     ["max_members", "Nt38aDqi", ["scalar", "i32::str"], true],
     ["create_date", "o94cnA8P", ["scalar", "str"], false],
   ] },
+  GuildMemberInfo: { fields: [
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["handle_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["team_lv", "2Fh3J7ng", ["scalar", "i32::str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["friend_message", "bM7RLu5K", ["scalar", "str"], false],
+    ["member_type", "gr48vsdJ", ["scalar", "i32::str"], false],
+    ["cp_points", "9SVsdnwl", ["scalar", "i32::str"], false],
+    ["tokens", "23b6d2ia", ["scalar", "i32::str"], false],
+    ["active_guild_deck", "Z0Y4RoD7", ["scalar", "i32::str"], false],
+    ["last_online", "93nclsc8", ["scalar", "i64::str"], false],
+    ["arena_rank_id", "JmFn3g9t", ["scalar", "str"], false],
+    ["fe_skill_info", "Fnxab5CN", ["scalar", "str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "i32::str"], false],
+    ["unit_lv", "4A6LzBxr", ["scalar", "i32::str"], false],
+    ["base_hp", "e7DK0FQT", ["scalar", "i32::str"], false],
+    ["base_atk", "67CApcti", ["scalar", "i32::str"], false],
+    ["base_def", "q08xLEsy", ["scalar", "i32::str"], false],
+    ["base_heal", "PWXu25cg", ["scalar", "i32::str"], false],
+    ["add_hp", "cuIWp89g", ["scalar", "i32::str"], false],
+    ["ext_hp", "TokWs1B3", ["scalar", "i32::str"], false],
+    ["add_atk", "RT4CtH5d", ["scalar", "i32::str"], false],
+    ["ext_atk", "t4m1RH6Y", ["scalar", "i32::str"], false],
+    ["add_def", "GcMD0hy6", ["scalar", "i32::str"], false],
+    ["ext_def", "e6mY8Z0k", ["scalar", "i32::str"], false],
+    ["add_heal", "C1HZr3pb", ["scalar", "i32::str"], false],
+    ["ext_heal", "X6jf8DUw", ["scalar", "i32::str"], false],
+    ["equipitem_id", "Ge8Yo32T", ["scalar", "i32::str"], false],
+    ["equipitem_id2", "mZA7fH2v", ["scalar", "i32::str"], false],
+    ["skill_id", "nj9Lw7mV", ["scalar", "i32::str"], false],
+    ["skill_lv", "3NbeC8AB", ["scalar", "i32::str"], false],
+    ["extra_skill_id", "iEFZ6H19", ["scalar", "i32::str"], false],
+    ["extra_skill_lv", "RQ5GnFE2", ["scalar", "i32::str"], false],
+    ["extra_passive_skill_id", "cP83zNsv", ["scalar", "i32::str"], false],
+    ["extra_passive_skill_id2", "LjY4DfRg", ["scalar", "i32::str"], false],
+    ["omni_level", "49sa3sld", ["scalar", "i32::str"], false],
+  ] },
   HelpMst: { fields: [
     ["id", "v9dyS8fi", ["scalar", "i32::str"], false],
     ["name", "v4QT2gbL", ["scalar", "str"], false],
@@ -2856,6 +2994,37 @@ const schemas: Schemas = {
     ["craft_count", "H6k1LIxC", ["scalar", "i32::str"], false],
     ["available_seconds", "VDKB0Y5h", ["scalar", "i32::str"], false],
   ] },
+  PresentListReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
+  PresentListResp: { fields: [
+    ["presents", "sEA41vFK", ["array", ["row", "UserPresentInfo"], null, null], false],
+  ] },
+  PresentReceiptNode: { fields: [
+    ["receipt_type", "i1WQkh4G", ["scalar", "i32::str"], false],
+    ["present_id", "S1B82FHK", ["scalar", "str"], false],
+  ] },
+  PresentReceiptReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "o6uWU0Z7", ["array", ["row", "PresentReceiptNode"], null, null], false],
+  ] },
+  PresentReceiptResp: { fields: [
+    ["guild_members", "csIuech30", ["array", ["row", "GuildMemberInfo"], null, null], true],
+    ["presents", "sEA41vFK", ["array", ["row", "UserPresentInfo"], null, null], false],
+    ["teamInfo", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+    ["medalInfo", "6C0kzwM5", ["array", ["row", "UserBraveMedalInfo"], null, null], true],
+    ["unit_info", "qC2tJs4E", ["array", ["row", "UserUnitInfo"], null, null], true],
+    ["unit_dictionary", "GV81ctzR", ["array", ["row", "UserUnitDictionary"], null, null], true],
+    ["warehouse_info", "9wjrh74P", ["array", ["row", "UserWarehouseInfo"], null, null], true],
+    ["item_favorite", "VSRPkdId", ["array", ["row", "ItemFavorite"], null, null], true],
+    ["item_dictionary_info", "bd5Rj6pN", ["array", ["row", "UserItemDictionaryInfo"], null, null], true],
+    ["dungeon_key_info", "eFU7Qtb0", ["array", ["row", "UserDungeonKeyInfo"], null, null], true],
+    ["summoner_info", "n5mdIUqj", ["array", ["row", "UserSummonerInfo"], null, null], true],
+    ["summoner_arm_info", "dhMmbm5p", ["array", ["row", "UserSummonerArmsInfo"], null, null], true],
+    ["selector_ticket_info", "CGHaOZda", ["array", ["row", "UnitSelectorGachaUserInfo"], null, null], true],
+    ["summon_ticket_v2_user", "a3d5d12i", ["array", ["row", "SummonTicketV2UserInfo"], null, null], true],
+    ["event_token_info", "l234vdKs", ["array", ["row", "EventTokenInfo"], null, null], true],
+  ] },
   RaidUserInfo: { fields: [
     ["rc", "7x3pPB2C", ["scalar", "i32::str"], false],
     ["agreement", "dziN1Ha9", ["scalar", "i32::str"], false],
@@ -3050,6 +3219,11 @@ const schemas: Schemas = {
   ] },
   TutorialSelectedElement: { fields: [
     ["element", "Kn51uR4Y", ["scalar", "u32::str"], false],
+  ] },
+  TutorialUpdateReq: { fields: [
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], true],
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["mstRequests", "KeC10fuL", ["array", ["row", "MstUrlList"], null, null], true],
   ] },
   UnitExpPatternMst: { fields: [
     ["id", "5UvTp7q1", ["scalar", "i32::str"], false],
@@ -3279,6 +3453,22 @@ const schemas: Schemas = {
     ["deck_num", "zsiAn9P1", ["scalar", "u32::str"], false],
     ["member_type", "gr48vsdJ", ["scalar", "i32::str"], false],
     ["disp_order", "XuJL4pc5", ["scalar", "i32::str"], false],
+  ] },
+  UserPresentInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["present_id", "S1B82FHK", ["scalar", "str"], false],
+    ["present_type", "30Kw4WBa", ["scalar", "i32::str"], false],
+    ["target_id", "TdDHf59J", ["scalar", "str"], false],
+    ["target_cnt", "wJsB35iH", ["scalar", "i32::str"], false],
+    ["target_param", "37moriMq", ["scalar", "str"], false],
+    ["receipt_type", "i1WQkh4G", ["scalar", "i32::str"], false],
+    ["present_date", "fAi8Th5s", ["scalar", "i32::str"], false],
+    ["present_date_str", "ya7UHG9v", ["scalar", "str"], false],
+    ["receipt_date", "0wmDb9vi", ["scalar", "i32::str"], false],
+    ["receipt_date_str", "vo1GT3Rs", ["scalar", "str"], false],
+    ["description", "ZC0msu2L", ["scalar", "str"], false],
+    ["list_op", "DbMVG16I", ["scalar", "i32::str"], false],
+    ["is_receipt", "g85qMNxf", ["scalar", "bool::str"], false],
   ] },
   UserPurchaseInfo: { fields: [
     ["unk", "KAD6iZj9", ["scalar", "str"], false],
@@ -3766,8 +3956,8 @@ export interface RequestMap {
   NoticeListRequest: { request: never; response: never };
   NoticeReadUpdateRequest: { request: never; response: never };
   NoticeUpdateRequest: { request: never; response: never };
-  PresentListRequest: { request: never; response: never };
-  PresentReceiptRequest: { request: never; response: never };
+  PresentListRequest: { request: PresentListReq; response: PresentListResp };
+  PresentReceiptRequest: { request: PresentReceiptReq; response: PresentReceiptResp };
   RaidAgreementRequest: { request: never; response: never };
   RaidCampRestEndRequest: { request: never; response: never };
   RaidCampRestGetRequest: { request: never; response: never };
@@ -3832,7 +4022,7 @@ export interface RequestMap {
   TrialDeckEditRequest: { request: never; response: never };
   TrialDeckGetRequest: { request: never; response: never };
   TutorialSkipRequest: { request: never; response: never };
-  TutorialUpdateRequest: { request: never; response: never };
+  TutorialUpdateRequest: { request: TutorialUpdateReq; response: EmptyAck };
   URLMstRequest: { request: never; response: never };
   UnitBondBoostRequest: { request: never; response: never };
   UnitEvoRequest: { request: never; response: never };
@@ -4056,8 +4246,8 @@ export const requestMetadata = {
   NoticeListRequest: {"route": "(inherit)", "group": "5s4aVWfc", "method": "noticeList", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   NoticeReadUpdateRequest: {"route": "/actionSymbol/cuKwx5rF.php", "group": "cuKwx5rF", "method": "noticeReadUpdate", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   NoticeUpdateRequest: {"route": "/actionSymbol/68pTQAJv.php", "group": "68pTQAJv", "method": "noticeUpdate", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  PresentListRequest: {"route": "/actionSymbol/XKF7BT8m.php", "group": "nhjvB52R", "method": "presentList", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  PresentReceiptRequest: {"route": "/actionSymbol/mwWk9Gh4.php", "group": "bV5xa0ZW", "method": "presentReceipt", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  PresentListRequest: {"route": "/actionSymbol/XKF7BT8m.php", "group": "nhjvB52R", "method": "presentList"},
+  PresentReceiptRequest: {"route": "/actionSymbol/mwWk9Gh4.php", "group": "bV5xa0ZW", "method": "presentReceipt"},
   RaidAgreementRequest: {"route": "/actionSymbol/Thi9nJX3.php", "group": "Cu94xU8j", "method": "raidAgreement", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   RaidCampRestEndRequest: {"route": "/actionSymbol/Z2bh0SEw.php", "group": "f9Dh4djx", "method": "raidCampRestEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   RaidCampRestGetRequest: {"route": "/actionSymbol/ZPs40D7i.php", "group": "diIe8ux7", "method": "raidCampRestGet", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -4122,7 +4312,7 @@ export const requestMetadata = {
   TrialDeckEditRequest: {"route": "/actionSymbol/2tx3jRI5.php", "group": "MbdL5D4K", "method": "trialDeckEdit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   TrialDeckGetRequest: {"route": "/actionSymbol/tz0q62xK.php", "group": "gY63Zvy7", "method": "trialDeckGet", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   TutorialSkipRequest: {"route": "(inherit)", "group": "d36DaiJl", "method": "tutorialSkip", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
-  TutorialUpdateRequest: {"route": "/actionSymbol/01YABGWc.php", "group": "T1nCVvx4", "method": "tutorialUpdate", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  TutorialUpdateRequest: {"route": "/actionSymbol/01YABGWc.php", "group": "T1nCVvx4", "method": "tutorialUpdate"},
   URLMstRequest: {"route": "/actionSymbol/qHNx5D4d.php", "group": "MfZyu1q9", "method": "uRLMst", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   UnitBondBoostRequest: {"route": "", "group": "tr5rOwro", "method": "unitBondBoost", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   UnitEvoRequest: {"route": "/actionSymbol/3cb2DAap.php", "group": "0gUSE84e", "method": "unitEvo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -4340,8 +4530,8 @@ export interface Api {
   noticeList(input: never): Promise<never>;
   noticeReadUpdate(input: never): Promise<never>;
   noticeUpdate(input: never): Promise<never>;
-  presentList(input: never): Promise<never>;
-  presentReceipt(input: never): Promise<never>;
+  presentList(input: PresentListReq): Promise<PresentListResp>;
+  presentReceipt(input: PresentReceiptReq): Promise<PresentReceiptResp>;
   raidAgreement(input: never): Promise<never>;
   raidCampRestEnd(input: never): Promise<never>;
   raidCampRestGet(input: never): Promise<never>;
@@ -4406,7 +4596,7 @@ export interface Api {
   trialDeckEdit(input: never): Promise<never>;
   trialDeckGet(input: never): Promise<never>;
   tutorialSkip(input: never): Promise<never>;
-  tutorialUpdate(input: never): Promise<never>;
+  tutorialUpdate(input: TutorialUpdateReq): Promise<EmptyAck>;
   uRLMst(input: never): Promise<never>;
   unitBondBoost(input: never): Promise<never>;
   unitEvo(input: never): Promise<never>;
@@ -5021,11 +5211,19 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async noticeUpdate(_input) {
       throw new Error(requestMetadata.NoticeUpdateRequest.unavailableReason);
     },
-    async presentList(_input) {
-      throw new Error(requestMetadata.PresentListRequest.unavailableReason);
+    async presentList(input) {
+      const encoded = codecs.PresentListReq.encode(input);
+      const wire = await transport.call("PresentListRequest", encoded);
+      const body = codecs.PresentListResp.decode(wire);
+      onReply({ requestClass: "PresentListRequest", body });
+      return body;
     },
-    async presentReceipt(_input) {
-      throw new Error(requestMetadata.PresentReceiptRequest.unavailableReason);
+    async presentReceipt(input) {
+      const encoded = codecs.PresentReceiptReq.encode(input);
+      const wire = await transport.call("PresentReceiptRequest", encoded);
+      const body = codecs.PresentReceiptResp.decode(wire);
+      onReply({ requestClass: "PresentReceiptRequest", body });
+      return body;
     },
     async raidAgreement(_input) {
       throw new Error(requestMetadata.RaidAgreementRequest.unavailableReason);
@@ -5219,8 +5417,12 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async tutorialSkip(_input) {
       throw new Error(requestMetadata.TutorialSkipRequest.unavailableReason);
     },
-    async tutorialUpdate(_input) {
-      throw new Error(requestMetadata.TutorialUpdateRequest.unavailableReason);
+    async tutorialUpdate(input) {
+      const encoded = codecs.TutorialUpdateReq.encode(input);
+      const wire = await transport.call("TutorialUpdateRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "TutorialUpdateRequest", body });
+      return body;
     },
     async uRLMst(_input) {
       throw new Error(requestMetadata.URLMstRequest.unavailableReason);

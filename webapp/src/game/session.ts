@@ -1,7 +1,9 @@
 // Login flow and player state, mirroring the original client:
 //   /dls → guest login (device id) → Initialize → [CreateUser for a new player] → GetUserInfo
-import type { Api, InitializeResp, LoginInfoReq, UserInfoResp, UserTeamInfo } from '../api/generated.ts';
+//   → [TutorialUpdate end + claim the starter presents while the tutorial is unfinished]
+import type { Api, InitializeResp, LoginInfoReq, UserInfoResp, UserPresentInfo, UserTeamInfo } from '../api/generated.ts';
 import type { BfClient, DeviceStorage } from '../net/client.ts';
+import { finishTutorial } from './services/tutorial.ts';
 import type { Store } from './store.ts';
 
 export interface TeamInfo extends Omit<UserTeamInfo, 'zel' | 'karma'> {
@@ -36,6 +38,7 @@ export class Session {
   init: Readonly<Partial<InitializeResp>> = {};
   private api?: Api;
   private creationAcknowledged = false;
+  private tutorialGifts: UserPresentInfo[] = [];
   readonly client: BfClient;
   private readonly store: Pick<Store, 'get'>;
   private readonly beginAccount: () => Api;
@@ -54,6 +57,7 @@ export class Session {
   async start(storage?: DeviceStorage): Promise<boolean> {
     this.gumiId = '';
     this.creationAcknowledged = false;
+    this.tutorialGifts = [];
     this.init = {};
     const api = this.api = this.beginAccount();
     await this.client.dls();
@@ -63,6 +67,7 @@ export class Session {
     this.init = initial;
     if (!initial.loginInfo[0].user_id) return true;
     await this.refresh();
+    await this.completeTutorial();
     return false;
   }
 
@@ -75,6 +80,22 @@ export class Session {
       });
       this.creationAcknowledged = true;
     }
+    await this.refresh();
+    await this.completeTutorial();
+  }
+
+  /** Claimed starter presents not yet shown to the player (POPUP_TUTORIAL_END). */
+  takeTutorialGifts(): UserPresentInfo[] {
+    const gifts = this.tutorialGifts;
+    this.tutorialGifts = [];
+    return gifts;
+  }
+
+  /** The web client has no tutorial scripts: finish it and claim the starter pack once. */
+  private async completeTutorial(): Promise<void> {
+    if (this.store.get('user').tutorial_end_flag) return;
+    const gifts = await finishTutorial(this.accountApi, { ...this.loginInfo, user_id: this.userId });
+    this.tutorialGifts.push(...gifts);
     await this.refresh();
   }
 

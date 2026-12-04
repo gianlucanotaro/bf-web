@@ -11,11 +11,17 @@ import { dungeonScene } from './screens/quest/dungeon.ts';
 import { missionScene } from './screens/quest/mission.ts';
 import { battleScene } from './screens/battle/scene.ts';
 import { resultScene } from './screens/result/scene.ts';
+import { summonBannerScene } from './screens/summon/banner.ts';
+import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
+import { summonRevealScene } from './screens/summon/reveal.ts';
+import { summonResultScene } from './screens/summon/result.ts';
 import { openTitle, registerRoutes } from './screens/routes.ts';
 
 import { createApi, type RequestClass } from './api/generated.ts';
 import { initQuestService, quests } from './game/services/quest.ts';
+import { createSummonService } from './game/services/summon.ts';
 import { initSession, session } from './game/session.ts';
+import { activeParty } from './game/party.ts';
 import { createStore } from './game/store.ts';
 import { BfClient, type ProtocolMetadata } from './net/client.ts';
 
@@ -35,6 +41,7 @@ let account = 0;
 let queue = Promise.resolve();
 const mutations = new Set<RequestClass>([
   'CreateUserRequest', 'DeckEditRequest', 'GachaActionRequest', 'MissionStartRequest', 'MissionEndRequest',
+  'TutorialUpdateRequest', 'PresentReceiptRequest',
 ]);
 
 function accountApi(generation: number) {
@@ -77,6 +84,9 @@ initSession(client, store, () => {
 initQuestService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }), store);
+const summons = createSummonService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
 const stage = mountStage(document.getElementById('stage')!);
 const audio = createAudioPlayer(browserAudio(), audioCatalog(undefined, undefined, () => session.init.sound ?? []), {
   getItem: key => localStorage.getItem(key),
@@ -98,13 +108,19 @@ export const router = initRouter(stage, audio.setBgm);
 registerRoutes({
   title: () => titleScene(session),
   create: () => createScene(session),
-  home: () => homeScene(store, session.init.progression ?? []),
+  home: () => homeScene(store, session.init.progression ?? [], () => session.takeTutorialGifts()),
   units: () => unitsScene(store, session.init.progression ?? []),
   dungeon: () => dungeonScene(store, session.init.progression ?? []),
   mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
-  battle: (missionId, title, background) => battleScene(missionId, title, background, session.units, quests, audio.playSe),
+  battle: (missionId, title, background) => battleScene(missionId, title, background,
+    activeParty(store).units.map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' })), quests, audio.playSe),
   result: resultScene,
   placeholder: title => placeholderScene(title, audio),
+  summon: () => summonBannerScene(store, session.init.progression ?? [], summons),
+  summonGate: gates => summonGateScene(store, session.init.progression ?? [], gates),
+  summonDetail: gate => summonDetailScene(store, session.init.progression ?? [], summons, gate),
+  summonReveal: (gate, result) => summonRevealScene(gate, result, () => session.init.gachaEffects ?? []),
+  summonResult: (gate, result) => summonResultScene(store, session.init.progression ?? [], gate, result),
 });
 void openTitle(router);
 

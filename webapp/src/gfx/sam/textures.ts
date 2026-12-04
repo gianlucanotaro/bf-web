@@ -62,7 +62,7 @@ export async function loadSam(url: string, signal: AbortSignal, layout: SamBound
       return scope.image(url.slice(0, url.lastIndexOf('/') + 1) + name);
     }));
     signal.throwIfAborted();
-    return prepareSam(animation, textures(images));
+    return Object.assign(prepareSam(animation, textures(images)), { bounds: animation.bounds });
   } finally {
     scope.release();
   }

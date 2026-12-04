@@ -66,6 +66,13 @@ cp -a "$REL/web/dist/." "$WEB/dist/"
 cp -a "$REL/web/dist/index.html" "$WEB/dist/index.html"
 rm -rf "$WEB/webdata" && cp -a "$REL/web/webdata" "$WEB/webdata"
 cp "$REL/compose.yaml" "$REL/Caddyfile" "$WEB/"
+# Starter pack: installed once. An edited /opt/bf/balance/server/starter.json is kept.
+if [[ ! -e "$BASE/balance/server/starter.json" ]]; then
+  [[ -f "$REL/balance/server/starter.json" ]] || die "release is missing balance/server/starter.json"
+  install -d -m 755 "$BASE/balance/server"
+  install -m 644 "$REL/balance/server/starter.json" "$BASE/balance/server/starter.json"
+  echo "  installed the starter pack: $BASE/balance/server/starter.json"
+fi
 sed -e "s/API_HOST_PLACEHOLDER/$WEB_HOST/g" -e "s/RESOURCE_HOST_PLACEHOLDER/$WEB_HOST/g" \
   "$REL/config.template.json" > "$WEB/config.json"
 chmod 644 "$WEB/config.json"

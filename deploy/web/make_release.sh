@@ -48,6 +48,9 @@ cp "$SRV/prod/Dockerfile" "$SRV/prod/config.json" "$OUT/server-build/prod/"
 
 cp "$ROOT/deploy/web/compose.yaml" "$ROOT/deploy/web/Caddyfile" "$ROOT/deploy/web/install.sh" "$ROOT/deploy/web/fetch_assets.sh" "$OUT/"
 cp "$ROOT/deploy/config.json" "$OUT/config.template.json"
+# Starter pack (server balance overlay): presents queued when a new player finishes the tutorial.
+mkdir -p "$OUT/balance/server"
+cp "$ROOT/deploy/web/balance/server/starter.json" "$OUT/balance/server/starter.json"
 chmod +x "$OUT/install.sh" "$OUT/fetch_assets.sh"
 git -C "$ROOT" rev-parse --short HEAD > "$OUT/VERSION" 2>/dev/null || date +%Y%m%d > "$OUT/VERSION"
 

@@ -78,7 +78,12 @@ test("live typed session bootstraps new and returning guests and recovers from r
 
   const starter = STARTERS[1];
   await session.createUser("SessionTest", starter.element);
-  assert.deepEqual(requests.splice(0), ["CreateUserRequest", "GetUserInfoRequest"]);
+  // A new player finishes the tutorial and claims the starter presents (game/services/tutorial.ts).
+  assert.deepEqual(requests.splice(0), [
+    "CreateUserRequest", "GetUserInfoRequest",
+    "TutorialUpdateRequest", "PresentListRequest", "PresentReceiptRequest", "GetUserInfoRequest",
+  ]);
+  assert.equal(store.get("user").tutorial_end_flag, true);
   assert.equal(session.name, "SessionTest");
   assert.ok(session.userId);
   assert.ok(session.team?.level);

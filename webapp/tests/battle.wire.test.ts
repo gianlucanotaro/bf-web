@@ -55,12 +55,13 @@ async function winningBattle(session: Session, start: QuestAttempt) {
 test('LIVE: new player clears quest 1 with the engine and gets rewards', async () => {
   const { store, session, quests, calls, snapshot } = await guest();
   const zelBefore = store.get('team').zel;
+  const from = calls.length;
   const start = await quests.start(1);
   const battle = await winningBattle(session, start);
   const [reward, repeated] = await Promise.all([start.finish(battle.result), start.finish(battle.result)]);
   assert.equal(repeated, reward);
   assert.equal(reward.clear_mission_id, 1);
-  assert.deepEqual(calls.slice(3), ['MissionStartRequest', 'MissionEndRequest']);
+  assert.deepEqual(calls.slice(from), ['MissionStartRequest', 'MissionEndRequest']);
   const zelAfter = store.get('team').zel;
   assert.ok(zelAfter !== undefined && zelBefore !== undefined && BigInt(zelAfter) > BigInt(zelBefore));
 

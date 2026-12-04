@@ -1,0 +1,5 @@
+Implemented the [typed summon service](/Users/rsdf/code/bffffff/webapp/src/game/services/summon.ts) and its tests. Each confirmation sends one `gachaAction` request. The existing API callback updates the store, and the service returns every award in server order with the last row selected for reveal.
+
+Typecheck, 87 unit tests, 11 fixture tests, 7 wire tests, and the production build passed. Typecheck and unit tests also passed with the generated keys moved aside. The keys were restored byte-for-byte. The live suite used a zero-cost tutorial gate on an isolated server because a fresh guest could afford none on the default server. A positive gem debit was verified with fake transport. [Summon protocol and test setup](/Users/rsdf/code/bffffff/work/re/SUMMON_SPEC.md)
+
+Issue #18 remains incomplete. I couldn’t reproduce Brave Frontier’s original summon scenes and assets, so the footer still opens the placeholder and there are no summon browser captures. No Git commands were run. [Review notes](/Users/rsdf/code/bffffff/work/reviews/codex-summon.md)
