@@ -11,6 +11,7 @@ import { scrollList } from '../../ui/widgets/list.ts';
 import type { Store } from '../../game/store.ts';
 import { loadTable } from '../../data/tables.ts';
 import { footerWith } from '../home.ts';
+import { openUnitDetail } from '../routes.ts';
 import { sortBase, sortLabel, unitsAssets, unitsBackground, unitsLayout } from './assets.ts';
 import { observeUnitCount } from './viewModel.ts';
 
@@ -43,6 +44,9 @@ export const unitsScene = (store: Store, progression: HeaderProgression): Scene 
         unitId: unit.unit_id, rarity: m?.rarity, element: Math.max(1, Number(m?.element ?? 1)), level: unit.unit_lvl,
       });
       icon.title = m?.unit_name ?? '';
+      icon.setAttribute('role', 'button');
+      icon.style.cursor = 'pointer';
+      icon.onclick = () => void openUnitDetail(router, String(unit.user_unit_id));
       return icon;
     }, {
       cols: 5, pitchX: 60, pitchY: cell.h + 12, x0: cell.x, y0: 4, cellW: cell.w, cellH: cell.h + 8,

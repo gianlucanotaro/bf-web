@@ -19,6 +19,7 @@ import { unitIcon } from '../../ui/widgets/icon.ts';
 import { textLabel } from '../../ui/widgets/label.ts';
 import { scrollList } from '../../ui/widgets/list.ts';
 import { footerWith } from '../home.ts';
+import { openUnitDetail } from '../routes.ts';
 import { continueLabel, menuBackground, plate, resultAssets, resultLayout } from './assets.ts';
 
 interface UnitMstRow { id: number; unit_name: string; rarity: number; element?: number }
@@ -48,6 +49,9 @@ export function summonResultScene(store: Store, progression: HeaderProgression, 
           unitIcon(holder, { x: 0, y: 2, w: cell.w, h: cell.h }, {
             unitId: unit.unit_id, rarity: m?.rarity, element: Math.max(1, Number(m?.element ?? 1)),
           }).title = m?.unit_name ?? '';
+          holder.setAttribute('role', 'button');
+          holder.style.cursor = 'pointer';
+          holder.onclick = () => void openUnitDetail(router, String(unit.user_unit_id));
         }
         textLabel(holder, { x: -4, y: cell.h + 4, w: cell.w + 8, h: 10 }, m?.unit_name ?? 'Unit', { size: 7, align: 'center' });
         return holder;
