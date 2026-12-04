@@ -29,6 +29,8 @@ interface Routes {
   squad: () => Scene;
   fusion: () => Scene;
   sell: () => Scene;
+  evolution: () => Scene;
+  evolutionDetail: (userUnitId: string) => Scene;
   giftBox: () => () => Scene;
 }
 
@@ -123,4 +125,12 @@ export function openFusion(router: Router): Promise<void> {
 
 export function openSell(router: Router): Promise<void> {
   return router.push(routes.sell);
+}
+
+export function openEvolution(router: Router): Promise<void> {
+  return router.push(routes.evolution);
+}
+
+export function openEvolutionDetail(router: Router, userUnitId: string): Promise<void> {
+  return router.push(() => routes.evolutionDetail(userUnitId));
 }

@@ -16,5 +16,12 @@ Scenes found in `libgame.so` (via `scripts/re/fn.py`):
 - The recipe is the server's: `UnitEvoMst` (current form -> target) must match exactly: the right material unit species, items in storage, Zel/Karma enough.
 - Response: `evo_result` (`evolved_unit_id`, `user_unit_id`, `orig_mst_id`, ...), refreshed units, team info, warehouse. `ope_result` stays empty by design.
 
+## Recipe table (`F_UNIT_EVO_MST`, 1342 rows)
+Row = `unit_id` -> `evo_unit_id`, `zel`, `karma`, `material_1..9_kind`, `material_1..9` (ids; 0 = empty). Kind 2 = item id, anything else = unit species id; the same id in several slots means "need N". Example: 10011 -> 10012 costs 2500 Zel and needs item 10130; 10012 -> 10013 costs 100000 Zel and needs items 10132 + 10131. Server also requires the base at max level, non-favourite materials, and (duplicate-evolution mode) one copy of the base itself.
+
+## Work split
+- `webapp/src/screens/evolution/viewModel.ts` + tests: Codex (pure logic: recipe slots, plan, request builder).
+- Scenes (select, detail, play, result) with original layouts/art: Claude.
+
 ## Still to do
 Spec the recipe slots from `F_UNIT_EVO_MST` (nine slots, kind 2 = item), build the select -> detail -> play -> result flow, then Sell and Favorites. Entry already exists as tiles in the Unit menu (`screens/unitmenu/`), currently opening the placeholder.

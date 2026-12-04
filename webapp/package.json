@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --experimental-strip-types --no-warnings --test tests/net.test.ts tests/battle.test.ts tests/cgg.test.ts tests/api.test.ts tests/store.test.ts tests/router.test.ts tests/layout.test.ts tests/assets.test.ts tests/sw.test.ts tests/sam.test.ts tests/sam.player.test.ts tests/audio.test.ts tests/summon.test.ts tests/summon.ui.test.ts tests/tutorial.test.ts tests/unitdetail.test.ts tests/phase1.test.ts tests/gifts.test.ts tests/fusion.test.ts tests/sell.test.ts",
+    "test:unit": "node --experimental-strip-types --no-warnings --test tests/net.test.ts tests/battle.test.ts tests/cgg.test.ts tests/api.test.ts tests/store.test.ts tests/router.test.ts tests/layout.test.ts tests/assets.test.ts tests/sw.test.ts tests/sam.test.ts tests/sam.player.test.ts tests/audio.test.ts tests/summon.test.ts tests/summon.ui.test.ts tests/tutorial.test.ts tests/unitdetail.test.ts tests/phase1.test.ts tests/gifts.test.ts tests/fusion.test.ts tests/evolution.test.ts tests/sell.test.ts",
     "test:wire": "node --experimental-strip-types --no-warnings --test tests/net.wire.test.ts tests/battle.wire.test.ts tests/api.wire.test.ts tests/summon.wire.test.ts tests/phase1.wire.test.ts",
     "test:fixtures": "node --experimental-strip-types --no-warnings --test tests/data.fixture.test.ts tests/cgg.fixture.test.ts tests/sam.fixture.test.ts"
   },
