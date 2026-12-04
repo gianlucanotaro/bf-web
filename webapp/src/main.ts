@@ -16,10 +16,13 @@ import { summonBannerScene } from './screens/summon/banner.ts';
 import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
 import { summonRevealScene } from './screens/summon/reveal.ts';
 import { summonResultScene } from './screens/summon/result.ts';
-import { openTitle, registerRoutes } from './screens/routes.ts';
+import { openFusion, openPlaceholder, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
 import { giftBoxScene } from './screens/gifts/scene.ts';
 import type { CampaignData } from './screens/gifts/loginCampaign.ts';
 import { squadPickScene, squadScene } from './screens/squad/scene.ts';
+import { unitMenuScene } from './screens/unitmenu/scene.ts';
+import { fusionPickScene, fusionScene } from './screens/fusion/scene.ts';
+import { createUnitsService } from './game/services/units.ts';
 import { createSquadService } from './game/services/squad.ts';
 import { createGiftsService } from './game/services/gifts.ts';
 
@@ -98,6 +101,9 @@ const summons = createSummonService(() => api, () => ({
 const squads = createSquadService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }));
+const unitOps = createUnitsService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
 const gifts = createGiftsService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }));
@@ -135,6 +141,10 @@ registerRoutes({
   create: () => createScene(session),
   home: () => homeScene(store, session.init.progression ?? [], () => session.takeTutorialGifts(), takeLoginCampaign),
   units: () => unitsScene(store, session.init.progression ?? []),
+  unitMenu: () => unitMenuScene(store, session.init.progression ?? [], {
+    list: r => void openUnitList(r), squad: r => void openSquad(r), fusion: r => void openFusion(r),
+    soon: (r, title) => void openPlaceholder(r, title),
+  }),
   unitDetail: id => unitDetailScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], id),
   dungeon: () => dungeonScene(store, session.init.progression ?? []),
   mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
@@ -150,6 +160,8 @@ registerRoutes({
   squad: () => squadScene(store, session.init.progression ?? [], () => session.init.progression ?? [],
     () => session.init.defines?.max_party_deck_count, squads,
     (r, deck, slot) => r.push(() => squadPickScene(store, session.init.progression ?? [], () => session.init.progression ?? [], squads, deck, slot))),
+  fusion: () => fusionScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], unitOps,
+    (r, mode, selected, baseId, done) => r.push(() => fusionPickScene(store, session.init.progression ?? [], mode, selected, baseId, done))),
   giftBox: () => giftBoxScene(store, session.init.progression ?? [], gifts),
 });
 void openTitle(router);

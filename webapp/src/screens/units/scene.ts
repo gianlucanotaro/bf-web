@@ -6,14 +6,14 @@ import type { HeaderProgression } from '../../ui/chromeModel.ts';
 import { el } from '../../ui/stage.ts';
 import type { Scene } from '../../ui/scene.ts';
 import { bindLayout } from '../../ui/widgets/bind.ts';
-import { artButton, PLATE } from '../../ui/widgets/button.ts';
+import { PLATE } from '../../ui/widgets/button.ts';
 import { unitIcon } from '../../ui/widgets/icon.ts';
 import { scrollList } from '../../ui/widgets/list.ts';
 import type { Store } from '../../game/store.ts';
 import { loadTable } from '../../data/tables.ts';
 import { footerWith } from '../home.ts';
-import { openSquad, openUnitDetail } from '../routes.ts';
-import { editLabel, sortBase, sortLabel, unitsAssets, unitsBackground, unitsLayout } from './assets.ts';
+import { openUnitDetail } from '../routes.ts';
+import { sortBase, sortLabel, unitsAssets, unitsBackground, unitsLayout } from './assets.ts';
 import { observeUnitCount } from './viewModel.ts';
 
 interface UnitMstRow { id: number; unit_name: string; rarity: number; element?: number }
@@ -53,11 +53,6 @@ export const unitsScene = (store: Store, progression: HeaderProgression): Scene 
       cols: 5, pitchX: 60, pitchY: cell.h + 12, x0: cell.x, y0: 4, cellW: cell.w, cellH: cell.h + 8,
     });
     onDispose(store.subscribe('units', units => list.update([...units.values()])));
-
-    // Squad editing entry: sub_m plate with the Edit label, on the sort button's row.
-    const sortBox = ui.box('sort_btn');
-    artButton(root, { x: 12, y: sortBox.y + sortBox.h / 2 - PLATE.subM.h / 2, w: PLATE.subM.w, h: PLATE.subM.h },
-      { base: '/apk/sub_m_btn', label: editLabel, size: PLATE.subM }, () => void openSquad(router));
 
     ui.button('sort_btn', { base: sortBase, label: sortLabel, size: PLATE.square2 }, () => {});
     await Promise.all([sceneHeader(ctx, store, progression), footerWith(root, router)]);

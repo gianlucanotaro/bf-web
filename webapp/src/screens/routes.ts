@@ -14,6 +14,7 @@ interface Routes {
   create: () => Scene;
   home: () => Scene;
   units: () => Scene;
+  unitMenu: () => Scene;
   unitDetail: (userUnitId: string) => Scene;
   dungeon: () => () => Scene;
   mission: (dungeon: DungeonSelection) => () => Scene;
@@ -26,6 +27,7 @@ interface Routes {
   summonReveal: (gate: GachaInfoMst, result: SummonResult) => Scene;
   summonResult: (gate: GachaInfoMst, result: SummonResult) => Scene;
   squad: () => Scene;
+  fusion: () => Scene;
   giftBox: () => () => Scene;
 }
 
@@ -49,7 +51,12 @@ export function openHome(router: Router = stackRouter()): Promise<void> {
 
 /** Footer navigation clears previous routes and gives Units a fresh Home to return to. */
 export function openUnits(router: Router, fromFooter = false): Promise<void> {
-  return fromFooter ? router.reset(routes.units, routes.home) : router.push(routes.units);
+  return fromFooter ? router.reset(routes.unitMenu, routes.home) : router.push(routes.unitMenu);
+}
+
+/** The unit list (menu tile "Box"). */
+export function openUnitList(router: Router): Promise<void> {
+  return router.push(routes.units);
 }
 
 /** Unit detail over the list (or summon results); Back pops. */
@@ -107,4 +114,8 @@ export function openGiftBox(router: Router): Promise<void> {
 
 export function openSquad(router: Router): Promise<void> {
   return router.push(routes.squad);
+}
+
+export function openFusion(router: Router): Promise<void> {
+  return router.push(routes.fusion);
 }
