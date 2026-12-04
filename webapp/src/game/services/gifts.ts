@@ -30,7 +30,10 @@ export function createGiftsService(
       const api = getApi();
       const loginInfo = identity();
       const result = await api.userLoginCampaignInfo({ loginInfo });
-      if (result.campaign_info?.[0].first_for_the_day) await api.getUserInfo({ loginInfo });
+      if (result.campaign_info?.[0].first_for_the_day) {
+        await api.getUserInfo({ loginInfo });
+        await api.presentList({ loginInfo });
+      }
       return result;
     }),
   };

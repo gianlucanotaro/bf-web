@@ -74,7 +74,7 @@ test('friend deletion reconciles a missing roster and keeps helper identity inta
   await pending;
   includesRoster = true;
   await friends.remove('9007199254740993');
-  assert.deepEqual(calls, ['FriendDeleteRequest', 'FriendGetRequest', 'FriendDeleteRequest']);
+  assert.deepEqual(calls, ['FriendDeleteRequest', 'FriendGetRequest', 'FriendDeleteRequest', 'FriendGetRequest']);
   assert.deepEqual(missionReinforcement({ user_id: '9007199254740993', friend_point: 10 }),
     { reinforce_user_id: '9007199254740993', friend_point: 10, reinforce_info: '' });
 });
@@ -95,4 +95,84 @@ test('gift service shares a claim-all submission and merges the absolute balance
   assert.equal(store.get('team').free_gems, 0);
   assert.equal(store.get('team').zel, '50');
   assert.equal(store.get('presents').size, 0);
+});
+
+test('squad propagates a rejected edit and detects an unpersisted active deck before retry', async () => {
+  let rejectEdit = true;
+  let persisted = 1;
+  const { getApi, calls } = setup(async (requestClass, request) => {
+    if (requestClass === 'DeckEditRequest') {
+      assert.deepEqual(codecs.DeckEditReq.decode(request).teamInfo, [{ activeDeck: 0 }]);
+      if (rejectEdit) throw new Error('edit rejected');
+      return {};
+    }
+    return codecs.UserInfoResp.encode({ teamInfo: [{ active_deck: persisted }] });
+  });
+  const squad = createSquadService(getApi, identity);
+  const input = { partyDeckInfo: [], teamInfo: [{ activeDeck: 0 }] } as const;
+  await assert.rejects(squad.edit(input), /edit rejected/);
+  assert.deepEqual(calls, ['DeckEditRequest']);
+  rejectEdit = false;
+  await assert.rejects(squad.edit(input), /confirm the active deck/);
+  persisted = 0;
+  assert.equal((await squad.edit(input)).teamInfo?.[0].active_deck, 0);
+});
+
+test('accepting and refusing the same request cannot race, and a rejected accept can be retried', async () => {
+  const id = '9007199254740993';
+  let rejectAccept = true;
+  const { getApi, calls } = setup(async (requestClass, request) => {
+    if (requestClass === 'FriendAgreeRequest') {
+      assert.deepEqual(codecs.FriendTargetReq.decode(request).nodes, [{ user_id: id }]);
+      if (rejectAccept) throw new Error('accept rejected');
+      return {};
+    }
+    return codecs.FriendGetResp.encode({ friend_info: [], reinforce_info: [], friend_point_info: [] });
+  });
+  const friends = createFriendsService(getApi, identity);
+  const pending = friends.accept(id);
+  assert.equal(friends.accept(id), pending);
+  await Promise.all([
+    assert.rejects(friends.refuse(id), /already pending/),
+    assert.rejects(pending, /accept rejected/),
+  ]);
+  rejectAccept = false;
+  assert.deepEqual((await friends.accept(id)).friend_info, []);
+  assert.deepEqual(calls, ['FriendAgreeRequest', 'FriendAgreeRequest', 'FriendGetRequest']);
+});
+
+test('unit mutations reconcile a missing roster but accept an empty roster snapshot', async () => {
+  let includeRoster = false;
+  const { getApi, calls } = setup(async requestClass => {
+    const body = { ope_result: [], team_info: [{}], ...(includeRoster && { unit_refresh: [] }) };
+    if (requestClass === 'UnitMixRequest') return codecs.UnitMixResp.encode({ ...body, unit_update: [] });
+    if (requestClass === 'UnitEvoRequest') return codecs.UnitEvoResp.encode({ ...body, evo_result: [] });
+    return codecs.UserInfoResp.encode({ unitInfo: [] });
+  });
+  const units = createUnitsService(getApi, identity);
+  for (includeRoster of [false, true]) {
+    await units.fuse({ units: [], zel_cost_list: [] });
+    await units.evolve({ units: [], target: [], elem_units: [], zel_cost_list: [] });
+  }
+  assert.deepEqual(calls, ['UnitMixRequest', 'GetUserInfoRequest', 'UnitEvoRequest', 'GetUserInfoRequest',
+    'UnitMixRequest', 'UnitEvoRequest']);
+});
+
+test('only the first campaign check of the day refreshes the present inbox', async () => {
+  let first = true;
+  const { getApi, calls } = setup(async requestClass => {
+    if (requestClass === 'UserLoginCampaignInfoRequest') {
+      return codecs.UserLoginCampaignInfoResp.encode({
+        campaign_info: [{ id: 1, current_day: 1, total_days: 7, first_for_the_day: first }],
+      });
+    }
+    if (requestClass === 'PresentListRequest') return codecs.PresentListResp.encode({ presents: [] });
+    return {};
+  });
+  const gifts = createGiftsService(getApi, identity);
+  await gifts.checkLoginCampaign();
+  first = false;
+  await gifts.checkLoginCampaign();
+  assert.deepEqual(calls, ['UserLoginCampaignInfoRequest', 'GetUserInfoRequest', 'PresentListRequest',
+    'UserLoginCampaignInfoRequest']);
 });

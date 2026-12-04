@@ -15,7 +15,8 @@ import { activeParty } from '../../game/party.ts';
 import type { Store } from '../../game/store.ts';
 import { loadTable } from '../../data/tables.ts';
 import { footerWith } from '../home.ts';
-import { openPlaceholder, openQuest, openUnits } from '../routes.ts';
+import { openGiftBox, openPlaceholder, openQuest, openUnits } from '../routes.ts';
+import { loginCampaignPopup, type CampaignData } from '../gifts/loginCampaign.ts';
 import { buttonStates, homeAssets, homeBackground, homeButtons, homeLayout, homeWindows, pageMark, partyFrame, slotBackground } from './assets.ts';
 
 const START_PAGE = 1;
@@ -42,6 +43,7 @@ function updateSlotArt(art: HTMLImageElement, unitId: number, pos: string | unde
 
 export const homeScene = (
   store: Store, progression: HeaderProgression, takeTutorialGifts: () => readonly UserPresentInfo[] = () => [],
+  takeLoginCampaign: () => CampaignData | undefined = () => undefined,
 ): Scene => ({
   assets: homeAssets,
   bgm: music.home,
@@ -80,7 +82,7 @@ export const homeScene = (
     onDispose(store.subscribe('team', renderParty));
     img(root, partyFrame, ui.box('party_frame')).style.pointerEvents = 'none';
 
-    const openWindow = (title?: string) => title ? openPlaceholder(router, title) : openQuest(router);
+    const openWindow = (title?: string) => title === 'Gift Box' ? openGiftBox(router) : title ? openPlaceholder(router, title) : openQuest(router);
     for (const { id, art, title } of homeButtons) {
       ui.button(id, { base: art, suffix: buttonStates }, () => openWindow(title));
     }
@@ -120,10 +122,13 @@ export const homeScene = (
     // POPUP_TUTORIAL_END after the starter presents were claimed (game/services/tutorial.ts).
     // The web client claims them at once (no Gift Box yet), so the dialog lists what arrived.
     const gifts: Reward[] = takeTutorialGifts().flatMap(gift => giftReward(gift) ?? []);
-    if (gifts.length) {
-      void alertDialog(root, TUTORIAL_END_TEXT, {
+    const tutorial = gifts.length
+      ? alertDialog(root, TUTORIAL_END_TEXT, {
         title: TUTORIAL_END_TITLE, signal, rewards: gifts, height: 160 + Math.min(3, gifts.length) * 30,
-      });
-    }
+      })
+      : Promise.resolve();
+    // LoginCampaignScene on the first login of the day (work/re/GIFTS_SPEC.md), after the tutorial note.
+    const campaign = takeLoginCampaign();
+    if (campaign) void tutorial.then(() => loginCampaignPopup(root, campaign, signal));
   },
 });

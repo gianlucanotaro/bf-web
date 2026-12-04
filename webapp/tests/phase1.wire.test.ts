@@ -163,3 +163,13 @@ test('LIVE: campaign presents, friend gift inbox and daily spin', async () => {
   assert.ok(spin.dailyLoginRewards.user_current_count > 0);
   assert.deepEqual(store.get('dailyLogin'), spin.dailyLoginRewards);
 });
+
+test('LIVE: switching the active deck without editing members persists on a separate read', async () => {
+  const { squad, store } = await guest('DeckSwitch');
+  const decks = store.get('decks');
+  for (const activeDeck of [1, 0]) {
+    await squad.edit({ partyDeckInfo: [], teamInfo: [{ activeDeck }] });
+    assert.equal(store.get('team').active_deck, activeDeck);
+    assert.deepEqual([...store.get('decks').values()], [...decks.values()]);
+  }
+});

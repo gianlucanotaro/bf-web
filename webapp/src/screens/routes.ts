@@ -25,6 +25,8 @@ interface Routes {
   summonDetail: (gate: GachaInfoMst) => () => Scene;
   summonReveal: (gate: GachaInfoMst, result: SummonResult) => Scene;
   summonResult: (gate: GachaInfoMst, result: SummonResult) => Scene;
+  squad: () => Scene;
+  giftBox: () => () => Scene;
 }
 
 let routes: Routes;
@@ -96,4 +98,13 @@ export function openSummonReveal(router: Router, gate: GachaInfoMst, result: Sum
 
 export function openSummonResult(router: Router, gate: GachaInfoMst, result: SummonResult): Promise<void> {
   return router.replace(() => routes.summonResult(gate, result));
+}
+
+/** Home's gift button: the gift box (PresentTopScene) over Home; Back pops. */
+export function openGiftBox(router: Router): Promise<void> {
+  return router.push(routes.giftBox());
+}
+
+export function openSquad(router: Router): Promise<void> {
+  return router.push(routes.squad);
 }

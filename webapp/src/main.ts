@@ -17,6 +17,11 @@ import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
 import { summonRevealScene } from './screens/summon/reveal.ts';
 import { summonResultScene } from './screens/summon/result.ts';
 import { openTitle, registerRoutes } from './screens/routes.ts';
+import { giftBoxScene } from './screens/gifts/scene.ts';
+import type { CampaignData } from './screens/gifts/loginCampaign.ts';
+import { squadPickScene, squadScene } from './screens/squad/scene.ts';
+import { createSquadService } from './game/services/squad.ts';
+import { createGiftsService } from './game/services/gifts.ts';
 
 import { createApi, type RequestClass } from './api/generated.ts';
 import { initQuestService, quests } from './game/services/quest.ts';
@@ -90,6 +95,23 @@ initQuestService(() => api, () => ({
 const summons = createSummonService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }));
+const squads = createSquadService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
+const gifts = createGiftsService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
+// GetUserInfo reports first_for_the_day once, on the reply that turned the day over (server
+// LoginCampaign.hpp); later replies say false. Latch it so Home can show the calendar once.
+let pendingCampaign = false;
+store.subscribe('loginCampaign', info => { if (info.first_for_the_day) pendingCampaign = true; });
+function takeLoginCampaign(): CampaignData | undefined {
+  if (!pendingCampaign) return undefined;
+  pendingCampaign = false;
+  const mst = session.init.loginCampagin?.[0];
+  if (!mst) return undefined;
+  return { mst, rewards: session.init.loginCampaignReward ?? [], info: { ...store.get('loginCampaign'), first_for_the_day: true } };
+}
 const stage = mountStage(document.getElementById('stage')!);
 const audio = createAudioPlayer(browserAudio(), audioCatalog(undefined, undefined, () => session.init.sound ?? []), {
   getItem: key => localStorage.getItem(key),
@@ -111,7 +133,7 @@ export const router = initRouter(stage, audio.setBgm);
 registerRoutes({
   title: () => titleScene(session),
   create: () => createScene(session),
-  home: () => homeScene(store, session.init.progression ?? [], () => session.takeTutorialGifts()),
+  home: () => homeScene(store, session.init.progression ?? [], () => session.takeTutorialGifts(), takeLoginCampaign),
   units: () => unitsScene(store, session.init.progression ?? []),
   unitDetail: id => unitDetailScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], id),
   dungeon: () => dungeonScene(store, session.init.progression ?? []),
@@ -125,6 +147,10 @@ registerRoutes({
   summonDetail: gate => summonDetailScene(store, session.init.progression ?? [], summons, gate),
   summonReveal: (gate, result) => summonRevealScene(gate, result, () => session.init.gachaEffects ?? []),
   summonResult: (gate, result) => summonResultScene(store, session.init.progression ?? [], gate, result),
+  squad: () => squadScene(store, session.init.progression ?? [], () => session.init.progression ?? [],
+    () => session.init.defines?.max_party_deck_count, squads,
+    (r, deck, slot) => r.push(() => squadPickScene(store, session.init.progression ?? [], () => session.init.progression ?? [], squads, deck, slot))),
+  giftBox: () => giftBoxScene(store, session.init.progression ?? [], gifts),
 });
 void openTitle(router);
 

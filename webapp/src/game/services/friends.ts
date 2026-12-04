@@ -11,22 +11,29 @@ export function createFriendsService(
   getIdentity: () => LoginInfoReq,
 ) {
   const identity = () => [{ ...getIdentity() }] as const;
+  const mutate = singleFlight(async ({ method, userId }: {
+    method: 'friendApply' | 'friendAgree' | 'friendRefuse' | 'friendDelete';
+    userId: string;
+  }) => {
+    const api = getApi();
+    const loginInfo = identity();
+    const result = await api[method]({ loginInfo, nodes: [{ user_id: userId }] });
+    // Membership changes also affect the reinforcement list, only returned by friendGet.
+    if (method === 'friendAgree' || method === 'friendDelete' || result.friend_info === undefined) {
+      const refreshed = method === 'friendRefuse'
+        ? await api.friendGetAgree({ loginInfo })
+        : await api.friendGet({ loginInfo });
+      if (result.friend_info === undefined) return { ...result, friend_info: refreshed.friend_info };
+    }
+    return result;
+  });
   return {
     list: () => getApi().friendGet({ loginInfo: identity() }),
     requests: () => getApi().friendGetAgree({ loginInfo: identity() }),
     search: (friendId: string) => getApi().friendSearch({ loginInfo: identity(), nodes: [{ friend_id: friendId }] }),
-    apply: singleFlight(async (userId: string) =>
-      getApi().friendApply({ loginInfo: identity(), nodes: [{ user_id: userId }] })),
-    accept: singleFlight(async (userId: string) =>
-      getApi().friendAgree({ loginInfo: identity(), nodes: [{ user_id: userId }] })),
-    refuse: singleFlight(async (userId: string) =>
-      getApi().friendRefuse({ loginInfo: identity(), nodes: [{ user_id: userId }] })),
-    remove: singleFlight(async (userId: string) => {
-      const api = getApi();
-      const loginInfo = identity();
-      const result = await api.friendDelete({ loginInfo, nodes: [{ user_id: userId }] });
-      if (result.friend_info === undefined) await api.friendGet({ loginInfo });
-      return result;
-    }),
+    apply: (userId: string) => mutate({ method: 'friendApply', userId }),
+    accept: (userId: string) => mutate({ method: 'friendAgree', userId }),
+    refuse: (userId: string) => mutate({ method: 'friendRefuse', userId }),
+    remove: (userId: string) => mutate({ method: 'friendDelete', userId }),
   };
 }

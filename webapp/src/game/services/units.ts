@@ -7,10 +7,20 @@ export function createUnitsService(
 ) {
   const identity = () => [{ ...getIdentity() }] as const;
   return {
-    fuse: singleFlight(async (selection: Omit<UnitMixReq, 'loginInfo'>) =>
-      getApi().unitMix({ ...selection, loginInfo: identity() })),
-    evolve: singleFlight(async (selection: Omit<UnitEvoReq, 'loginInfo'>) =>
-      getApi().unitEvo({ ...selection, loginInfo: identity() })),
+    fuse: singleFlight(async (selection: Omit<UnitMixReq, 'loginInfo'>) => {
+      const api = getApi();
+      const loginInfo = identity();
+      const result = await api.unitMix({ ...selection, loginInfo });
+      if (result.unit_refresh === undefined) await api.getUserInfo({ loginInfo });
+      return result;
+    }),
+    evolve: singleFlight(async (selection: Omit<UnitEvoReq, 'loginInfo'>) => {
+      const api = getApi();
+      const loginInfo = identity();
+      const result = await api.unitEvo({ ...selection, loginInfo });
+      if (result.unit_refresh === undefined) await api.getUserInfo({ loginInfo });
+      return result;
+    }),
     sell: singleFlight(async (units: UnitSellReq['units']) => {
       const api = getApi();
       const loginInfo = identity();
