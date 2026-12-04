@@ -14,6 +14,7 @@ interface Routes {
   create: () => Scene;
   home: () => Scene;
   units: () => Scene;
+  unitDetail: (userUnitId: string) => Scene;
   dungeon: () => () => Scene;
   mission: (dungeon: DungeonSelection) => () => Scene;
   battle: (missionId: number, title: string, background: string) => Scene;
@@ -47,6 +48,11 @@ export function openHome(router: Router = stackRouter()): Promise<void> {
 /** Footer navigation clears previous routes and gives Units a fresh Home to return to. */
 export function openUnits(router: Router, fromFooter = false): Promise<void> {
   return fromFooter ? router.reset(routes.units, routes.home) : router.push(routes.units);
+}
+
+/** Unit detail over the list (or summon results); Back pops. */
+export function openUnitDetail(router: Router, userUnitId: string): Promise<void> {
+  return router.push(() => routes.unitDetail(userUnitId));
 }
 
 export function openQuest(router: Router): Promise<void> {

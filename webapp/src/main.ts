@@ -6,6 +6,7 @@ import { titleScene } from './screens/title/scene.ts';
 import { createScene } from './screens/create/scene.ts';
 import { homeScene } from './screens/home/scene.ts';
 import { unitsScene } from './screens/units/scene.ts';
+import { unitDetailScene } from './screens/unitdetail/scene.ts';
 import { placeholderScene } from './screens/placeholder/scene.ts';
 import { dungeonScene } from './screens/quest/dungeon.ts';
 import { missionScene } from './screens/quest/mission.ts';
@@ -41,7 +42,9 @@ let account = 0;
 let queue = Promise.resolve();
 const mutations = new Set<RequestClass>([
   'CreateUserRequest', 'DeckEditRequest', 'GachaActionRequest', 'MissionStartRequest', 'MissionEndRequest',
-  'TutorialUpdateRequest', 'PresentReceiptRequest',
+  'TutorialUpdateRequest', 'PresentReceiptRequest', 'FixGiftInfoRequest', 'DailyLoginRequest',
+  'UserLoginCampaignInfoRequest', 'UnitMixRequest', 'UnitEvoRequest', 'UnitSellRequest', 'UnitFavoriteRequest',
+  'FriendApplyRequest', 'FriendAgreeRequest', 'FriendRefuseRequest', 'FriendDeleteRequest',
 ]);
 
 function accountApi(generation: number) {
@@ -110,6 +113,7 @@ registerRoutes({
   create: () => createScene(session),
   home: () => homeScene(store, session.init.progression ?? [], () => session.takeTutorialGifts()),
   units: () => unitsScene(store, session.init.progression ?? []),
+  unitDetail: id => unitDetailScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], id),
   dungeon: () => dungeonScene(store, session.init.progression ?? []),
   mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
   battle: (missionId, title, background) => battleScene(missionId, title, background,

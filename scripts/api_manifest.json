@@ -68,6 +68,20 @@
       "default": true,
       "presents": false,
       "teamInfo": false
+    },
+    "FriendTargetNode": {
+      "user_ids_csv": true,
+      "favorite": true,
+      "user_id": true
+    },
+    "FriendSocialResp": {
+      "default": true
+    },
+    "FriendApplyResp": {
+      "default": true
+    },
+    "PresentReceiptNode": {
+      "present_id": true
     }
   },
   "classes": {
@@ -307,7 +321,9 @@
     },
     "DailyLoginRequest": {
       "method": "dailyLogin",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "DailyLoginReq",
+      "response": "DailyLoginResp",
+      "evidence": "gimuserver/gme/handlers/RewardsMenu.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "DailyTaskClaimRewardRequest": {
       "method": "dailyTaskClaimReward",
@@ -329,7 +345,7 @@
       "method": "deckEdit",
       "request": "DeckEditReq",
       "response": "EmptyAck",
-      "evidence": "gimuserver/gme/handlers/DeckEdit.cpp returns an empty object"
+      "evidence": "gimuserver/gme/handlers/DeckEdit.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "DungeonEventUpdateRequest": {
       "method": "dungeonEventUpdate",
@@ -369,19 +385,27 @@
     },
     "FixGiftInfoRequest": {
       "method": "fixGiftInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FixGiftInfoReq",
+      "response": "GetGiftInfoResp",
+      "evidence": "gimuserver/gme/handlers/FixGiftInfo.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "FriendAgreeRequest": {
       "method": "friendAgree",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FriendTargetReq",
+      "response": "FriendSocialResp",
+      "evidence": "gimuserver/gme/handlers/FriendSocial.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "FriendApplyRequest": {
       "method": "friendApply",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FriendApplyReq",
+      "response": "FriendApplyResp",
+      "evidence": "gimuserver/gme/handlers/FriendApply.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "FriendDeleteRequest": {
       "method": "friendDelete",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FriendDeleteReq",
+      "response": "FriendSocialResp",
+      "evidence": "gimuserver/gme/handlers/FriendDelete.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "FriendFavoriteRequest": {
       "method": "friendFavorite",
@@ -389,12 +413,15 @@
     },
     "FriendGetAgreeRequest": {
       "method": "friendGetAgree",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FriendGetAgreeReq",
+      "response": "FriendSocialResp",
+      "evidence": "gimuserver/gme/handlers/FriendSocial.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "FriendGetRequest": {
       "method": "friendGet",
       "request": "FriendGetReq",
-      "response": "FriendGetResp"
+      "response": "FriendGetResp",
+      "evidence": "gimuserver/gme/handlers/FriendGet.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "FriendRandomSearchRequest": {
       "method": "friendRandomSearch",
@@ -402,11 +429,15 @@
     },
     "FriendRefuseRequest": {
       "method": "friendRefuse",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FriendTargetReq",
+      "response": "FriendSocialResp",
+      "evidence": "gimuserver/gme/handlers/FriendSocial.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "FriendSearchRequest": {
       "method": "friendSearch",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FriendSearchReq",
+      "response": "FriendSocialResp",
+      "evidence": "gimuserver/gme/handlers/FriendSocial.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "FrontierGateContinueRequest": {
       "method": "frontierGateContinue",
@@ -472,7 +503,9 @@
     },
     "GetGiftInfoRequest": {
       "method": "getGiftInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "GetGiftInfoReq",
+      "response": "GetGiftInfoResp",
+      "evidence": "gimuserver/gme/handlers/GetGiftInfo.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "GetPlayerInfoRequest": {
       "method": "getPlayerInfo",
@@ -809,12 +842,14 @@
     "PresentListRequest": {
       "method": "presentList",
       "request": "PresentListReq",
-      "response": "PresentListResp"
+      "response": "PresentListResp",
+      "evidence": "gimuserver/gme/handlers/Present.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "PresentReceiptRequest": {
       "method": "presentReceipt",
       "request": "PresentReceiptReq",
-      "response": "PresentReceiptResp"
+      "response": "PresentReceiptResp",
+      "evidence": "gimuserver/gme/handlers/Present.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "RaidAgreementRequest": {
       "method": "raidAgreement",
@@ -1088,15 +1123,21 @@
     },
     "UnitEvoRequest": {
       "method": "unitEvo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "UnitEvoReq",
+      "response": "UnitEvoResp",
+      "evidence": "gimuserver/gme/handlers/UnitEvo.cpp and tests/phase1.wire.test.ts against the local server (fresh starter rejection and successful already-evolved replay)."
     },
     "UnitFavoriteRequest": {
       "method": "unitFavorite",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "UnitFavoriteReq",
+      "response": "UnitFavoriteResp",
+      "evidence": "gimuserver/gme/handlers/UnitFavorite.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "UnitMixRequest": {
       "method": "unitMix",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "UnitMixReq",
+      "response": "UnitMixResp",
+      "evidence": "gimuserver/gme/handlers/UnitMix.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "UnitOmniEvoRequest": {
       "method": "unitOmniEvo",
@@ -1108,7 +1149,9 @@
     },
     "UnitSellRequest": {
       "method": "unitSell",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "UnitSellReq",
+      "response": "UnitSellResp",
+      "evidence": "gimuserver/gme/handlers/UnitSell.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "UpdateEventInfoRequest": {
       "method": "updateEventInfo",
@@ -1136,7 +1179,9 @@
     },
     "UserLoginCampaignInfoRequest": {
       "method": "userLoginCampaignInfo",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "UserLoginCampaignInfoReq",
+      "response": "UserLoginCampaignInfoResp",
+      "evidence": "gimuserver/gme/handlers/UpdateInfoLight.cpp and tests/phase1.wire.test.ts against the local server."
     },
     "UserSummonerInfoEditRequest": {
       "method": "userSummonerInfoEdit",

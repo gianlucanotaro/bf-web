@@ -1,6 +1,6 @@
 import type {
-  ApiReply, FriendInfo, LoginInfoResp, ReinforcementInfo, UserClearMissionInfo,
-  UserGiftInfo, UserPartyDeckInfo, UserTeamInfo, UserUnitInfo, UserWarehouseInfo,
+  ApiReply, DailyLoginRewardsUserInfo, FriendInfo, LoginInfoResp, ReinforcementInfo, UserClearMissionInfo,
+  UserFavorite, UserGiftInfo, UserLoginCampaignInfo, UserPresentInfo, UserPartyDeckInfo, UserTeamInfo, UserUnitInfo, UserWarehouseInfo,
 } from '../api/generated.ts';
 import { applyResponseSections, emptySlices } from './responseSections.ts';
 
@@ -13,6 +13,10 @@ export interface Slices {
   clearMissions: ReadonlyMap<number, Readonly<UserClearMissionInfo>>;
   friends: ReadonlyMap<string, Readonly<FriendInfo>>;
   helpers: readonly ReinforcementInfo[];
+  favorites: ReadonlyMap<string, Readonly<UserFavorite>>;
+  presents: ReadonlyMap<string, Readonly<UserPresentInfo>>;
+  dailyLogin: Readonly<Partial<DailyLoginRewardsUserInfo>>;
+  loginCampaign: Readonly<Partial<UserLoginCampaignInfo>>;
   gifts: ReadonlyMap<number, Readonly<UserGiftInfo>>;
 }
 

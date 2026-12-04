@@ -1,4 +1,4 @@
-import type { ApiReply, UserPartyDeckInfo } from '../api/generated.ts';
+import type { ApiReply, FriendInfo, ReinforcementInfo, UserPartyDeckInfo } from '../api/generated.ts';
 import type { Slices } from './store.ts';
 
 // The mutable map stays private, including when a caller bypasses ReadonlyMap in JS.
@@ -71,11 +71,20 @@ function deckSlot(row: UserPartyDeckInfo): string {
   return [row.deck_type, row.deck_num, row.member_type, row.disp_order].join(':');
 }
 
+function social(state: Slices, friends?: readonly FriendInfo[], helpers?: readonly ReinforcementInfo[]) {
+  return {
+    friends: updateRows(state.friends, friends, row => row.user_id, 'snapshot'),
+    helpers: helpers === undefined || equal(state.helpers, helpers) ? state.helpers : snapshot(helpers),
+  };
+}
+
 export function emptySlices(): Slices {
   return {
     user: Object.freeze({}), team: Object.freeze({}),
     units: readonlyMap(new Map()), items: readonlyMap(new Map()), decks: readonlyMap(new Map()),
     clearMissions: readonlyMap(new Map()), friends: readonlyMap(new Map()),
+    favorites: readonlyMap(new Map()), presents: readonlyMap(new Map()),
+    dailyLogin: Object.freeze({}), loginCampaign: Object.freeze({}),
     helpers: Object.freeze([]), gifts: readonlyMap(new Map()),
   };
 }
@@ -84,7 +93,8 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
   switch (reply.requestClass) {
     case 'InitializeRequest':
       // Progression remains on the Initialize reply for header consumers.
-      return { ...state, user: merge(state.user, reply.body.loginInfo[0]) };
+      return { ...state, user: merge(state.user, reply.body.loginInfo[0]),
+        dailyLogin: merge(state.dailyLogin, reply.body.dailyLoginRewards) };
     case 'GetUserInfoRequest': {
       const body = reply.body;
       return {
@@ -95,6 +105,8 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         items: updateRows(state.items, body.warehouseInfo, row => row.instance_id, 'snapshot'),
         decks: updateRows(state.decks, body.partyDeckInfo, deckSlot, 'snapshot'),
         clearMissions: updateRows(state.clearMissions, body.clearMissionInfo, row => row.mission_id, 'snapshot'),
+        favorites: updateRows(state.favorites, body.favorite, row => String(row.user_unit_id), 'snapshot'),
+        loginCampaign: merge(state.loginCampaign, body.campaignInfo?.[0]),
         gifts: updateRows(state.gifts, body.giftInfo, row => row.gift_identify_id, 'snapshot'),
       };
     }
@@ -115,29 +127,69 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         team: merge(state.team, reply.body.team_info?.[0]),
         units: updateRows(state.units, reply.body.unit_info, row => String(row.user_unit_id), 'insert'),
       };
+    case 'PresentListRequest':
+      return {
+        ...state,
+        presents: updateRows(state.presents, reply.body.presents, row => row.present_id, 'snapshot'),
+      };
     case 'PresentReceiptRequest': {
-      // Paid presents: HUD currency, new units, and the complete warehouse when items were paid.
       const body = reply.body;
       return {
         ...state,
+        presents: updateRows(state.presents, body.presents, row => row.present_id, 'snapshot'),
         team: merge(state.team, body.teamInfo[0]),
         units: updateRows(state.units, body.unit_info, row => String(row.user_unit_id), 'insert'),
         items: updateRows(state.items, body.warehouse_info, row => row.instance_id, 'snapshot'),
       };
     }
-    case 'FriendGetRequest': {
+    case 'FriendGetRequest':
+      return { ...state, ...social(state, reply.body.friend_info, reply.body.reinforce_info) };
+    case 'FriendSearchRequest':
+    case 'FriendGetAgreeRequest':
+    case 'FriendApplyRequest':
+    case 'FriendAgreeRequest':
+    case 'FriendRefuseRequest':
+    case 'FriendDeleteRequest':
+      return { ...state, ...social(state, reply.body.friend_info) };
+    case 'UnitMixRequest':
+    case 'UnitEvoRequest': {
       const body = reply.body;
       return {
         ...state,
-        friends: updateRows(state.friends, body.friend_info, row => row.user_id, 'snapshot'),
-        helpers: body.reinforce_info === undefined || equal(state.helpers, body.reinforce_info)
-          ? state.helpers : snapshot(body.reinforce_info),
+        ...social(state, body.helper_friends, body.helper_list),
+        team: merge(state.team, body.team_info[0]),
+        units: body.unit_refresh !== undefined
+          ? updateRows(state.units, body.unit_refresh, row => String(row.user_unit_id), 'snapshot')
+          : updateRows(state.units, reply.requestClass === 'UnitMixRequest' ? reply.body.unit_update : undefined,
+            row => String(row.user_unit_id), 'insert'),
+        items: updateRows(state.items, body.warehouse_info, row => row.instance_id, 'snapshot'),
       };
     }
-    // The typed API does not yet expose UnitMix/UnitEvo unit_refresh or
-    // GetGiftInfo giftInfo. Both are snapshot policies once those joins are enabled.
-    // Reconcile UnitSell and DeckEdit with GetUserInfo. FriendDelete needs its
-    // returned social snapshot or FriendGet. None supplies a generic tombstone.
+    case 'UnitFavoriteRequest':
+      // The reply echoes requested flags. GetUserInfo reads the persisted locks and unit art.
+      return { ...state, ...social(state, reply.body.helper_friends, reply.body.helper_list) };
+    case 'UnitSellRequest':
+      return {
+        ...state,
+        team: merge(state.team, reply.body.team_info[0]),
+        items: updateRows(state.items, reply.body.warehouse_info, row => row.instance_id, 'snapshot'),
+      };
+    case 'GetGiftInfoRequest':
+    case 'FixGiftInfoRequest':
+      return {
+        ...state,
+        gifts: updateRows(state.gifts, reply.body.giftInfo, row => row.gift_identify_id, 'snapshot'),
+      };
+    case 'DailyLoginRequest':
+      return {
+        ...state,
+        dailyLogin: merge(state.dailyLogin, reply.body.dailyLoginRewards),
+        team: merge(state.team, reply.body.team_info[0]),
+        units: updateRows(state.units, reply.body.unit_info, row => String(row.user_unit_id), 'insert'),
+        items: updateRows(state.items, reply.body.warehouse_info, row => row.instance_id, 'snapshot'),
+      };
+    case 'UserLoginCampaignInfoRequest':
+      return { ...state, loginCampaign: merge(state.loginCampaign, reply.body.campaign_info?.[0]) };
     default:
       return state;
   }

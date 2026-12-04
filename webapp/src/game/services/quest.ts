@@ -1,8 +1,9 @@
-import type { Api, LoginInfoReq, MissionRewardInfo } from '../../api/generated.ts';
+import type { Api, LoginInfoReq, MissionRewardInfo, ReinforcementInfo } from '../../api/generated.ts';
 import type { BattleResult } from '../../battle/engine.ts';
 import type { MissionWaves } from '../../battle/protocol.ts';
 import { loadTable } from '../../data/tables.ts';
 import { activeParty } from '../party.ts';
+import { missionReinforcement } from './friends.ts';
 import type { Store } from '../store.ts';
 
 interface MissionMst {
@@ -27,13 +28,13 @@ export interface QuestAttempt {
 
 export function createQuestService(getApi: () => Api, getIdentity: () => LoginInfoReq, store: Pick<Store, 'get'>) {
   return {
-    async start(missionId: number): Promise<QuestAttempt> {
+    async start(missionId: number, helper?: Pick<ReinforcementInfo, 'user_id' | 'friend_point'>): Promise<QuestAttempt> {
       const api = getApi();
       const loginInfo = [getIdentity()] as const;
       const { deckNumber, deck } = activeParty(store);
       const start = await api.missionStart({
         loginInfo,
-        start_info: [{ mission_id: missionId, deck_num: deckNumber, reinforce_user_id: '', friend_point: 0, reinforce_info: '' }],
+        start_info: [{ mission_id: missionId, deck_num: deckNumber, ...missionReinforcement(helper) }],
       });
       const [mission] = start.mission_num;
       let submission: Promise<MissionRewardInfo> | undefined;
