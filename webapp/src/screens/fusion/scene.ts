@@ -23,19 +23,14 @@ import {
   barBase, barGauge, baseChangeButton, baseSelectLayout, elemSelectLayout, fusionBackground, infoFrame, mainAssets, mainLayout,
   mixButton, pickAssets, platform,
 } from './assets.ts';
+import { favoriteIds, squadMembers } from '../unitSets.ts';
+import { fusionPlayScene, fusionResultScene, type FusionOutcome } from './play.ts';
 import { canBeMaterial, MAX_MATERIALS, previewFusion, restExp, type FusionMst } from './viewModel.ts';
 
 export type UnitsService = ReturnType<typeof createUnitsService>;
 export type OpenPick = (router: Router, mode: 'base' | 'material', selected: string[], baseId: string | null, done: (ids: string[]) => void) => Promise<void>;
 
 const SLOT_IDS = Array.from({ length: MAX_MATERIALS }, (_, i) => `elem_unit${i}`);
-
-function squadMembers(store: Store): Set<string> {
-  return new Set([...store.get('decks').values()].map(r => String(r.user_unit_id)));
-}
-function favoriteIds(store: Store): Set<string> {
-  return new Set([...store.get('favorites').values()].filter(f => f.favorite).map(f => String(f.user_unit_id)));
-}
 
 // The router re-creates a popped-to scene from its factory, so the picks live outside it and are
 // cleared when the player leaves Fusion with Back.
@@ -135,7 +130,7 @@ export function fusionScene(
           return;
         }
         if (!await confirmDialog(root, `Fuse ${picks.materials.length} unit(s) for ${price} Zel?`, { signal })) return;
-        const before = base.unit_lvl;
+        const usedUnitIds = picks.materials.flatMap(id => unitOf(id)?.unit_id ?? []);
         try {
           await units.fuse({
             units: [{ user_unit_id: Number(picks.baseId), role: '1' }, ...picks.materials.map(id => ({ user_unit_id: Number(id), role: '2' }))],
@@ -146,10 +141,14 @@ export function fusionScene(
           await alertDialog(root, 'The fusion could not be completed.', { signal });
           return;
         }
+        const outcome: FusionOutcome = {
+          before: base, baseId: picks.baseId!, materials: usedUnitIds, mst, pattern: expPattern(),
+          toResult: () => void router.replace(() => fusionResultScene(store, progression, outcome)),
+          done: () => void router.pop(),
+        };
         picks.materials = [];
-        const after = unitOf(picks.baseId);
-        await alertDialog(root, after ? `Lv. ${before} → Lv. ${after.unit_lvl}` : 'Fusion complete.', { signal, title: 'Fusion Complete' });
         draw();
+        await router.push(() => fusionPlayScene(store, progression, outcome));
       }
 
       draw();

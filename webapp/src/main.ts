@@ -16,10 +16,11 @@ import { summonBannerScene } from './screens/summon/banner.ts';
 import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
 import { summonRevealScene } from './screens/summon/reveal.ts';
 import { summonResultScene } from './screens/summon/result.ts';
-import { openFusion, openPlaceholder, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
+import { openFusion, openPlaceholder, openSell, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
 import { giftBoxScene } from './screens/gifts/scene.ts';
 import type { CampaignData } from './screens/gifts/loginCampaign.ts';
 import { squadPickScene, squadScene } from './screens/squad/scene.ts';
+import { sellScene } from './screens/sell/scene.ts';
 import { unitMenuScene } from './screens/unitmenu/scene.ts';
 import { fusionPickScene, fusionScene } from './screens/fusion/scene.ts';
 import { createUnitsService } from './game/services/units.ts';
@@ -142,10 +143,10 @@ registerRoutes({
   home: () => homeScene(store, session.init.progression ?? [], () => session.takeTutorialGifts(), takeLoginCampaign),
   units: () => unitsScene(store, session.init.progression ?? []),
   unitMenu: () => unitMenuScene(store, session.init.progression ?? [], {
-    list: r => void openUnitList(r), squad: r => void openSquad(r), fusion: r => void openFusion(r),
+    list: r => void openUnitList(r), squad: r => void openSquad(r), fusion: r => void openFusion(r), sell: r => void openSell(r),
     soon: (r, title) => void openPlaceholder(r, title),
   }),
-  unitDetail: id => unitDetailScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], id),
+  unitDetail: id => unitDetailScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], id, unitOps),
   dungeon: () => dungeonScene(store, session.init.progression ?? []),
   mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
   battle: (missionId, title, background) => battleScene(missionId, title, background,
@@ -162,6 +163,7 @@ registerRoutes({
     (r, deck, slot) => r.push(() => squadPickScene(store, session.init.progression ?? [], () => session.init.progression ?? [], squads, deck, slot))),
   fusion: () => fusionScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], unitOps,
     (r, mode, selected, baseId, done) => r.push(() => fusionPickScene(store, session.init.progression ?? [], mode, selected, baseId, done))),
+  sell: () => sellScene(store, session.init.progression ?? [], unitOps),
   giftBox: () => giftBoxScene(store, session.init.progression ?? [], gifts),
 });
 void openTitle(router);

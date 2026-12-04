@@ -16,6 +16,8 @@ import type { LayoutItem } from '../../ui/layoutCsv.ts';
 import type { Scene } from '../../ui/scene.ts';
 import { el } from '../../ui/stage.ts';
 import { bindLayout } from '../../ui/widgets/bind.ts';
+import { artButton, PLATE } from '../../ui/widgets/button.ts';
+import type { createUnitsService } from '../../game/services/units.ts';
 import { unitIcon } from '../../ui/widgets/icon.ts';
 import { textLabel } from '../../ui/widgets/label.ts';
 import {
@@ -29,10 +31,11 @@ import {
 
 export function unitDetailScene(
   store: Store, progression: HeaderProgression, expPattern: () => readonly UnitExpPatternMst[], userUnitId: string,
+  unitOps: Pick<ReturnType<typeof createUnitsService>, 'setFavorites'>,
 ): Scene {
   const unit = store.get('units').get(userUnitId);
   return {
-    assets: unit ? [...detailAssets, imageAsset(fullArt(unit.unit_id))] : detailAssets,
+    assets: unit ? [...detailAssets, imageAsset('/apk/sub_square2_btn1.png'), imageAsset('/apk/sub_square2_btn2.png'), ...['register', 'cancel'].flatMap(k => [1, 2].map(n => imageAsset(`party_edit/favorite_${k}_btn_label${n}.png`))), imageAsset(fullArt(unit.unit_id))] : detailAssets,
     bgm: music.home,
     async mount(ctx) {
       const { root, router, signal } = ctx;
@@ -47,6 +50,21 @@ export function unitDetailScene(
       signal.throwIfAborted();
       img(root, detailBackground, { x: 0, y: 0, w: 320, h: 568 });
       subHeader(root, 'Unit Info', () => void router.pop());
+      // Favourite toggle (party_edit/favorite_register / favorite_cancel labels on a sub_square2 plate).
+      const favHolder = el('div', { x: 0, y: 0, w: 320, h: 568, pointerEvents: 'none', zIndex: '12' }, root);
+      const drawFavorite = () => {
+        favHolder.replaceChildren();
+        const on = store.get('favorites').get(userUnitId)?.favorite === 1;
+        const b = artButton(favHolder, { x: 264, y: 107, w: 52.5, h: 41.5 },
+          { base: '/apk/sub_square2_btn', label: `party_edit/favorite_${on ? 'cancel' : 'register'}_btn_label`, size: PLATE.square2, text: on ? 'Unfavorite' : 'Favorite' },
+          async () => {
+            const rest = [...store.get('favorites').values()].filter(f => String(f.user_unit_id) !== userUnitId);
+            await unitOps.setFavorites(on ? rest : [...rest, { user_unit_id: Number(userUnitId), favorite: 1, unit_img_type: 0 }]);
+          });
+        b.el.style.pointerEvents = 'auto';
+      };
+      drawFavorite();
+      ctx.onDispose(store.subscribe('favorites', drawFavorite));
       if (!unit) {
         textLabel(root, { x: 0, y: 200, w: 320, h: 20 }, 'Unit not found', { align: 'center' });
         await sceneHeader(ctx, store, progression);

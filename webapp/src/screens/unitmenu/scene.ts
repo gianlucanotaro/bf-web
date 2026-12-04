@@ -1,5 +1,5 @@
 // Unit menu (UnitTopScene::initialize @0x1ba73e8, layout_unit_top.csv): six tiles, reached from the
-// footer's Unit tab. Box = unit list, Edit = squads, Mix = fusion; Evo, Sell and Sphere are not built yet.
+// footer's Unit tab. Box = unit list, Edit = squads, Mix = fusion; Evo and Sphere are not built yet.
 import { music } from '../../audio/catalog.ts';
 import type { Store } from '../../game/store.ts';
 import { sceneHeader, subHeader } from '../../ui/chrome.ts';
@@ -27,6 +27,7 @@ export interface UnitMenuTargets {
   list(router: Router): void;
   squad(router: Router): void;
   fusion(router: Router): void;
+  sell(router: Router): void;
   soon(router: Router, title: string): void;
 }
 
@@ -48,7 +49,7 @@ export const unitMenuScene = (store: Store, progression: HeaderProgression, go: 
       edit_btn: () => go.squad(router),
       mix_btn: () => go.fusion(router),
       evo_btn: () => go.soon(router, 'Evolution'),
-      sell_btn: () => go.soon(router, 'Sell'),
+      sell_btn: () => go.sell(router),
       sphere_eqp: () => go.soon(router, 'Spheres'),
     };
     for (const [id, base] of TILES) {

@@ -28,6 +28,7 @@ interface Routes {
   summonResult: (gate: GachaInfoMst, result: SummonResult) => Scene;
   squad: () => Scene;
   fusion: () => Scene;
+  sell: () => Scene;
   giftBox: () => () => Scene;
 }
 
@@ -118,4 +119,8 @@ export function openSquad(router: Router): Promise<void> {
 
 export function openFusion(router: Router): Promise<void> {
   return router.push(routes.fusion);
+}
+
+export function openSell(router: Router): Promise<void> {
+  return router.push(routes.sell);
 }

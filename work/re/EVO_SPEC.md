@@ -1,0 +1,20 @@
+# Evolution + Sell (issue #21, part 2) — research notes, not built yet
+
+Scenes found in `libgame.so` (via `scripts/re/fn.py`):
+
+| Scene | Layout | Notes |
+|---|---|---|
+| `UnitEvoSelectScene2` @0x1bfa890 | `layout_unit_evo_select2.csv` | unit grid (`unit_thum`, `plate_possession`, `plate_unit.png`, sort button) |
+| `UnitEvoDetailScene` @0x1be67d8 | `layout_unit_evo_detail.csv` | before/after units on `unit_table`, stat frames `*_bf` / `*_af`, up to 5 material slots `elem_unit_thum_1..5` with `elem_have_cnt_*`, `evo_possible.png`, `evo_elem_cap.png`, `evo_elem_unit_cap.png`, `unit_common_plate.png`, Evo button = `sub_m_btn` + `unit_evo_btn_label` |
+| `UnitEvoPlayScene` @0x1bf48b0 | `layout_unit_evo_play.csv` | base + 5 elem platforms, status labels |
+| result | `layout_unit_evo_result.csv` | same shape as the fusion result |
+| `layout_unit_evo_confirm.csv` | before/after panels, `need_unit_thum`, `need_money_num` | not seen as a scene symbol; check whether it is used |
+| `UnitSellTopScene2` @0x1c2f2b4 | `layout_unit_sell_top2.csv` | unit grid, `sell_zel`, `sell_zel_value`, `sell_btn`, `ope_info_frame` |
+
+## Server contract (`UnitEvo.cpp`)
+- Request: `units` (base role 1, material units role 2), `target` `[{target_mst_id}]` = `UnitEvoMst.evo_unit_id`, `zel_cost_list` `[{cost}]` = `UnitEvoMst.amount`, `elem_units` (materials, `material_kind`). Material ITEMS go in as warehouse indices, not unit ids.
+- The recipe is the server's: `UnitEvoMst` (current form -> target) must match exactly: the right material unit species, items in storage, Zel/Karma enough.
+- Response: `evo_result` (`evolved_unit_id`, `user_unit_id`, `orig_mst_id`, ...), refreshed units, team info, warehouse. `ope_result` stays empty by design.
+
+## Still to do
+Spec the recipe slots from `F_UNIT_EVO_MST` (nine slots, kind 2 = item), build the select -> detail -> play -> result flow, then Sell and Favorites. Entry already exists as tiles in the Unit menu (`screens/unitmenu/`), currently opening the placeholder.
