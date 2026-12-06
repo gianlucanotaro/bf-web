@@ -20667,5 +20667,31 @@ export const SCHEMAS: Record<string, Schema> = {
    ]
   },
   "src": "net/user.kdl"
+ },
+ "LandMst": {
+  "hash": null,
+  "src": "F_LAND_MST",
+  "fields": {
+   "land_id": [
+    "9C64Qwe0",
+    "i32::str"
+   ],
+   "name": [
+    "y1pHwW54",
+    "str"
+   ],
+   "display_order": [
+    "XuJL4pc5",
+    "i32::str"
+   ],
+   "gate_id": [
+    "0Cq2AlXW",
+    "i32::str"
+   ],
+   "need_mission_id": [
+    "HSRhkf70",
+    "[i32::str]::sep(comma)"
+   ]
+  }
  }
 };

@@ -3,7 +3,7 @@
 // Input like the original: tap a unit panel = that unit attacks now (Battle.act); swipe it up =
 // Brave Burst when its gauge is full; tap an enemy to target it. When every living unit has acted
 // (or on AUTO) the enemy phase runs (Battle.endPlayerPhase) and is animated.
-import { el } from '../../ui/stage.ts';
+import { el, STAGE_H } from '../../ui/stage.ts';
 import { contentUrl } from '../../ui/paths.ts';
 import type { Scene } from '../../ui/scene.ts';
 import { alertDialog, confirmDialog } from '../../ui/widgets/dialog.ts';
@@ -12,6 +12,7 @@ import type { quests } from '../../game/services/quest.ts';
 import type { ReinforcementInfo } from '../../api/generated.ts';
 import { helperUnit } from '../../game/services/friends.ts';
 import { buildParty, buildWaves } from '../../battle/setup.ts';
+import { BattleFx } from '../../battle/view/effects.ts';
 import { Field, FIELD_H, TICK_MS, type Actor } from '../../battle/view/field.ts';
 import { UnitPanel, emptyPanel } from '../../battle/view/panel.ts';
 import { Hud } from '../../battle/view/hud.ts';
@@ -30,8 +31,16 @@ export const battleScene = (
     assets: battleAssets(bgImg),
     bgm: `mission:${missionId}`,
     onBack: () => onBack?.() ?? false,
-    async mount({ root, router, signal, onDispose }) {
-      root.style.background = '#000';
+    async mount({ root: stageRoot, router, signal, onDispose }) {
+      stageRoot.style.background = '#000';
+      // The battle is authored for 320x568. On a taller screen the extra height goes to the top: the field
+      // background extends upward (as the original does) and the whole battle sits at the bottom.
+      const extra = STAGE_H - 568;
+      if (extra > 0) {
+        const top = el('img', { x: 0, y: 0, w: 320, h: extra + 40, objectFit: 'cover', objectPosition: 'center top' }, stageRoot);
+        top.src = contentUrl(battleBackground(bgImg));
+      }
+      const root = extra > 0 ? el('div', { x: 0, y: extra, w: 320, h: 568 }, stageRoot) : stageRoot;
       const bg = el('img', { x: 0, y: 40, w: 320, h: FIELD_H - 40, objectFit: 'cover', objectPosition: 'center bottom' }, root);
       bg.src = contentUrl(battleBackground(bgImg));
       el('div', { x: 0, y: FIELD_H, w: 320, h: 568 - FIELD_H, background: '#05060a' }, root);
@@ -57,6 +66,8 @@ export const battleScene = (
       signal.throwIfAborted();
       const battle = new Battle(party, waves);
       const f = new Field(root, clock);
+      const fx = new BattleFx(root, signal);
+      if (import.meta.env.DEV) (window as unknown as { __battleFx?: BattleFx }).__battleFx = fx; // for screenshots / manual checks
       // Display state lags the engine so numbers and gauges change when the animation shows it.
       const shown = new Map<string, { hp: number; bc: number }>();
       const show = (x: Fighter) => { let s = shown.get(x.key); if (!s) shown.set(x.key, (s = { hp: x.hp, bc: x.bc })); return s; };
@@ -105,7 +116,7 @@ export const battleScene = (
         used.add(slot);
         const [x, y] = PARTY_POS[slot] ?? PARTY_POS[0]!;
         f.addActor(p, x, y + OFFSET_Y, 1, animations.get(String(p.unitId)));
-        panels.set(p.key, new UnitPanel(root, p, slot, L, clock, (k) => command(k, 'attack'), (k) => command(k, 'burst')));
+        panels.set(p.key, new UnitPanel(root, p, slot, L, clock, (k) => command(k, 'attack'), (k) => command(k, 'burst'), (k) => command(k, 'guard')));
       });
       for (let i = 0; i < 6; i++) if (!used.has(i)) emptyPanel(root, i, L);
       const placeWave = (enemies: Fighter[]) => {
@@ -158,7 +169,11 @@ export const battleScene = (
               if (e.burst) {
                 f.setDark(true);
                 panels.get(a.f.key)?.pulse();
-                if (a.f.side === 'player') hud.burstName(a.f.burst?.name ?? 'Brave Burst');
+                if (a.f.side === 'player') {
+                  hud.burstName(a.f.burst?.name ?? 'Brave Burst');
+                  await fx.burstCutin(a.f.unitId, a.f.burst?.name ?? 'Brave Burst');
+                  if (signal.aborted || leaving) return;
+                }
               }
               refresh();
               let moved = false;
@@ -187,6 +202,14 @@ export const battleScene = (
               if (!t) break;
               void f.hitEffect(t, e.crit || !!cur?.burst);
               if (e.spark) playSe?.('spark');
+              {
+                // Popups over the target: CRITICAL, SPARK and the element advantage / disadvantage arrow.
+                const [px, py] = f.centre(t);
+                if (e.crit) void fx.critical(px, py - 48);
+                if (e.spark) void fx.spark(px, py - 24, e.crit);
+                if (e.weak) void fx.advantage(px + 28, py - 36, true);
+                else if (e.resisted) void fx.advantage(px + 28, py - 36, false);
+              }
               t.flash = 160;
               f.popNumber(t, e.dmg, 'dmg', e.hitIndex % 3);
               const s = show(t.f);
@@ -257,7 +280,12 @@ export const battleScene = (
               await finish(e.win);
               return;
             }
-            default: break; // spark / guard / buff: no extra visuals yet
+            case 'guard': {
+              const g = actorOf(e.target);
+              if (g) { const [gx, gy] = f.centre(g); void fx.guard(gx, gy - 30); }
+              break;
+            }
+            default: break; // spark (shown with its hit) / buff: no extra visuals yet
           }
         }
         await finishAction();
@@ -271,11 +299,11 @@ export const battleScene = (
         return p;
       };
 
-      const command = (key: string, action: 'attack' | 'burst') => {
+      const command = (key: string, action: 'attack' | 'burst' | 'guard') => {
         if (signal.aborted || leaving || lock || finished || battle.over) return;
         const p = party.find((x) => x.key === key);
         if (!p || !battle.canAct(p)) return;
-        const ev = battle.act(key, action === 'burst' && battle.canBurst(p) ? 'burst' : 'attack', f.targetKey);
+        const ev = battle.act(key, action === 'guard' ? 'guard' : action === 'burst' && battle.canBurst(p) ? 'burst' : 'attack', f.targetKey);
         if (!ev.length) return;
         if (ev.some((x) => x.t === 'wave' || x.t === 'end')) lock = true;
         refresh();

@@ -6,7 +6,7 @@ import {
 } from '../src/api/generated.ts';
 import { createStore, type Slices } from '../src/game/store.ts';
 import { BfServerError } from '../src/net/client.ts';
-import { observeHeader } from '../src/ui/chromeModel.ts';
+import { headerView, observeHeader } from '../src/ui/chromeModel.ts';
 import { observeUnitCount } from '../src/screens/units/viewModel.ts';
 
 const userId = '9007199254740993';
@@ -265,4 +265,13 @@ test('mounted header and unit count receive store updates until disposal', () =>
   store.reset();
   assert.equal(balances.length, 2);
   assert.equal(counts.length, lastCount);
+});
+
+test('header energy stays full and unlabeled at every stored energy', () => {
+  for (const team of [{}, { energy: 0, max_action_point: 0 }, { energy: 3, max_action_point: 15 },
+    { energy: 15, max_action_point: 15 }, { energy: 30, max_action_point: 15 }]) {
+    const view = headerView({}, team, []);
+    assert.equal(view.energyWidth, 70);
+    assert.equal(view.energy, '');
+  }
 });

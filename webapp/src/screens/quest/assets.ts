@@ -10,6 +10,8 @@ export const dungeonLight = 'mission_select/dungeon_name_frame_light.png';
 export const missionBackground = 'common/base.jpg';
 export const missionFrame = 'mission_select/mission_frame_off.png';
 export const missionLight = 'mission_select/mission_frame_light.png';
+export const arrowLeft = 'mission_select/arrow_left.png';
+export const arrowRight = 'mission_select/arrow_right.png';
 export const clearMark = 'mission_select/clear.png';
 export const homePlate = '/apk/sub_s_btn';
 export const homeLabel = 'common/button/home_btn_label';
@@ -24,7 +26,7 @@ const questChrome = [
 export const dungeonAssets = [
   ...questChrome,
   layoutAsset(dungeonLayout),
-  ...[areaFrame, dungeonFrame, dungeonLight].map(imageAsset),
+  ...[areaFrame, dungeonFrame, dungeonLight, arrowLeft, arrowRight].map(imageAsset),
 ];
 
 export const missionAssets = [

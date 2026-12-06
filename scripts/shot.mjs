@@ -42,9 +42,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await sleep(1500);
 // Map logical stage coords to page coords using the stage's bounding box.
 const toPage = async (x, y) => {
-  const r = await s('Runtime.evaluate', { expression: `JSON.stringify(document.getElementById('stage').getBoundingClientRect())`, returnByValue: true });
+  const r = await s('Runtime.evaluate', { expression: `JSON.stringify({...document.getElementById('stage').getBoundingClientRect().toJSON(), H: parseFloat(document.getElementById('stage').style.height)})`, returnByValue: true });
   const b = JSON.parse(r.result.result.value);
-  return [b.left + (x / 320) * b.width, b.top + (y / 568) * b.height];
+  return [b.left + (x / 320) * b.width, b.top + (y / (b.H || 568)) * b.height];
 };
 for (const step of steps) {
   const [kind, arg = ''] = step.split(/:(.*)/s);

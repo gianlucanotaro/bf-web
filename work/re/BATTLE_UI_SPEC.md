@@ -89,5 +89,14 @@ ready unit with 120 ms stagger (so hits can spark), bursting when full.
   panel and shows the burst name in a dark strip at y=66. This is a fallback.
 - **Victory / defeat:** no matching art was found in the content. A styled text banner
   ("VICTORY!" / "DEFEAT") is shown for 1.8 s before MissionEnd and the result screen.
-- Spark, weak, critical and buff markers are not drawn yet. Items, overdrive and SBB/UBB labels
-  are not drawn.
+- Popups (done, `webapp/src/battle/view/effects.ts`, original .sam clips): `Critical(.Add)` "CRITICAL!!" on a critical hit,
+  `Spark(.Add)` / `SparkCritical(.Add)` "SPARK!!" on a spark hit (`DamageList::setSparkEffect`; the Blue / Rainbow
+  variants depend on spark bonus tiers and are not used), `BattleAttBetterIcon` / `BattleAttWorseIcon` for element
+  advantage / disadvantage, `Guard(.Add)` for a guarding unit.
+- BB cut-in (done, simplified; original `BattleSkillCutinScene`): `BraveBurstCutin(.Add)` band + the unit's
+  `unit_ills_full` art sliding through it + the burst name. The Super / Ultimate variants (`SuperBraveBurstCutin`,
+  `UltimateBraveBurstCutin`) are not used because the engine has no SBB / UBB yet.
+- Guard UI: flick a unit panel DOWN to guard (flick up = Brave Burst, tap = attack). The original's panel slide
+  menu (`BraveBurstSlideMotion` / `GuardSlideMotion`) is not reproduced.
+- On a taller screen the battle sits at the bottom and the field background extends to the top.
+- Not drawn yet: buff markers, items, overdrive, the SBB / UBB labels, battle_pierce_font numbers, Immune popup wiring.

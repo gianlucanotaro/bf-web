@@ -45,7 +45,7 @@ export class UnitPanel {
   private hpBox: { x: number; y: number };
 
   constructor(parent: HTMLElement, readonly f: Fighter, index: number, L: Layout, private readonly clock: BattleClock,
-    onTap: (key: string) => void, onSwipe: (key: string) => void) {
+    onTap: (key: string) => void, onSwipe: (key: string) => void, onGuard?: (key: string) => void) {
     const fr = L.get(PANEL_FOR[index]!);
     const o = L.get('frame1');
     const rel = (id: string) => { const b = L.get(id); return { x: b.x - o.x, y: b.y - o.y, w: b.w, h: b.h, font: b.font }; };
@@ -86,7 +86,7 @@ export class UnitPanel {
     loadCggAnim('BattleBraveBarstBg').then((a) => (this.bgAnim = a)).catch(() => {});
     loadCggAnim('BattleBraveBarstBar').then((a) => (this.barAnim = a)).catch(() => {});
 
-    // Tap = act now; swipe up (original: flick the panel upwards) = Brave Burst.
+    // Tap = act now; swipe up (original: flick the panel upwards) = Brave Burst; swipe down = Guard.
     let y0: number | undefined;
     const options = { signal: clock.signal };
     r.addEventListener('pointerdown', (ev) => { y0 = ev.clientY; r.setPointerCapture?.(ev.pointerId); }, options);
@@ -95,7 +95,8 @@ export class UnitPanel {
       const scale = r.getBoundingClientRect().height / 58 || 1;
       const up = (y0 - ev.clientY) / scale;
       y0 = undefined;
-      if (up > 18) onSwipe(f.key); else onTap(f.key);
+      // Flick up = Brave Burst, flick down = Guard (the original's panel slide menu), tap = attack.
+      if (up > 18) onSwipe(f.key); else if (up < -18 && onGuard) onGuard(f.key); else onTap(f.key);
     }, options);
     r.addEventListener('pointercancel', () => { y0 = undefined; }, options);
   }

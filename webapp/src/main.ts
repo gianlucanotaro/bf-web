@@ -16,13 +16,14 @@ import { summonBannerScene } from './screens/summon/banner.ts';
 import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
 import { summonRevealScene } from './screens/summon/reveal.ts';
 import { summonResultScene } from './screens/summon/result.ts';
-import { openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
+import { openLand, openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
 import { giftBoxScene } from './screens/gifts/scene.ts';
 import type { CampaignData } from './screens/gifts/loginCampaign.ts';
 import { squadPickScene, squadScene } from './screens/squad/scene.ts';
 import { evolutionDetailScene } from './screens/evolution/scene.ts';
 import { evolutionSelectScene } from './screens/evolution/select.ts';
 import { dailySpinScene } from './screens/dailyspin/scene.ts';
+import { worldMapScene } from './screens/worldmap/scene.ts';
 import { sellScene } from './screens/sell/scene.ts';
 import { addFriendScene, friendDetailScene, friendRequestScene, idSearchScene } from './screens/friends/add.ts';
 import { friendMenuScene } from './screens/friends/menu.ts';
@@ -31,6 +32,8 @@ import { helperSelectScene } from './screens/helper/scene.ts';
 import { unitMenuScene } from './screens/unitmenu/scene.ts';
 import { fusionPickScene, fusionScene } from './screens/fusion/scene.ts';
 import { createFriendsService } from './game/services/friends.ts';
+import { levelUp } from './game/levelUp.ts';
+import { levelUpPopup } from './screens/levelup/popup.ts';
 import { setSePlayer } from './audio/cues.ts';
 import { createUnitsService } from './game/services/units.ts';
 import { createSquadService } from './game/services/squad.ts';
@@ -156,6 +159,20 @@ stage.addEventListener('click', event => {
   }
 }, { capture: true });
 setSePlayer(cue => void audio.playSe(cue));
+// A level gained anywhere (quest rewards, bonuses) shows the level-up popup over the current scene.
+{
+  let previous = store.get('team');
+  let showing = false;
+  store.subscribe('team', team => {
+    const before = previous;
+    previous = team;
+    if (before.level === undefined || team.level === undefined || showing) return;
+    const info = levelUp(before, team, session.init.progression ?? []);
+    if (!info.leveled) return;
+    showing = true;
+    void levelUpPopup(stage, info).finally(() => { showing = false; });
+  });
+}
 export const router = initRouter(stage, audio.setBgm);
 registerRoutes({
   title: () => titleScene(session),
@@ -167,7 +184,8 @@ registerRoutes({
     soon: (r, title) => void openPlaceholder(r, title),
   }),
   unitDetail: id => unitDetailScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], id, unitOps),
-  dungeon: () => dungeonScene(store, session.init.progression ?? []),
+  worldMap: () => worldMapScene(store, session.init.progression ?? [], () => session.init.dungeonKeys ?? [], (r, landId) => void openLand(r, landId)),
+  land: landId => dungeonScene(store, session.init.progression ?? [], () => session.init.dungeonKeys ?? [], landId),
   mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
   battle: (missionId, title, background, helper) => battleScene(missionId, title, background,
     activeParty(store).units.map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' })), quests, audio.playSe, helper),

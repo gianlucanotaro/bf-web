@@ -1,0 +1,110 @@
+[
+ {
+  "land_id": 1,
+  "name": "Mistral",
+  "x": 453,
+  "y": 700
+ },
+ {
+  "land_id": 2,
+  "name": "Cordelica",
+  "x": 233,
+  "y": 788
+ },
+ {
+  "land_id": 3,
+  "name": "Palmyna",
+  "x": 1020,
+  "y": 489
+ },
+ {
+  "land_id": 4,
+  "name": "Lizeria",
+  "x": 1060,
+  "y": 660
+ },
+ {
+  "land_id": 5,
+  "name": "Agni Region",
+  "x": 900,
+  "y": 200
+ },
+ {
+  "land_id": 6,
+  "name": "Vriksha",
+  "x": 400,
+  "y": 200
+ },
+ {
+  "land_id": 7,
+  "name": "Atharva",
+  "x": 140,
+  "y": 430
+ },
+ {
+  "land_id": 8,
+  "name": "Bariura",
+  "x": 640,
+  "y": 400
+ },
+ {
+  "land_id": 11,
+  "name": "Celgrad",
+  "x": 350,
+  "y": 500
+ },
+ {
+  "land_id": 12,
+  "name": "Lem",
+  "x": 830,
+  "y": 720
+ },
+ {
+  "land_id": 13,
+  "name": "Beiorg",
+  "x": 975,
+  "y": 325
+ },
+ {
+  "land_id": 14,
+  "name": "Wulgee",
+  "x": 965,
+  "y": 595
+ },
+ {
+  "land_id": 15,
+  "name": "ラクシュルト",
+  "x": 1020,
+  "y": 445
+ },
+ {
+  "land_id": 16,
+  "name": "ザームブルグ",
+  "x": 220,
+  "y": 310
+ },
+ {
+  "land_id": 17,
+  "name": "ファル・ナーガ",
+  "x": 289,
+  "y": 349
+ },
+ {
+  "land_id": 18,
+  "name": "エストリア",
+  "x": 755,
+  "y": 255
+ },
+ {
+  "land_id": 19,
+  "name": "メノン",
+  "x": 770,
+  "y": 550
+ },
+ {
+  "land_id": 20,
+  "name": "ミルドラン",
+  "x": 560,
+  "y": 820
+ }
+]

@@ -17,7 +17,8 @@ interface Routes {
   units: () => Scene;
   unitMenu: () => Scene;
   unitDetail: (userUnitId: string) => Scene;
-  dungeon: () => () => Scene;
+  worldMap: () => Scene;
+  land: (landId: number) => () => Scene;
   mission: (dungeon: DungeonSelection) => () => Scene;
   battle: (missionId: number, title: string, background: string, helper?: HelperChoice) => Scene;
   helperSelect: (missionId: number, title: string, background: string) => Scene;
@@ -77,8 +78,13 @@ export function openUnitDetail(router: Router, userUnitId: string): Promise<void
   return router.push(() => routes.unitDetail(userUnitId));
 }
 
+/** Quest: the world map (LandScene); a land opens its areas and dungeons. */
 export function openQuest(router: Router): Promise<void> {
-  return router.push(routes.dungeon());
+  return router.push(routes.worldMap);
+}
+
+export function openLand(router: Router, landId: number): Promise<void> {
+  return router.push(routes.land(landId));
 }
 
 export function openMissions(router: Router, dungeon: DungeonSelection): Promise<void> {
