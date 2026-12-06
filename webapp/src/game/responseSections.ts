@@ -85,7 +85,9 @@ export function emptySlices(): Slices {
     clearMissions: readonlyMap(new Map()), friends: readonlyMap(new Map()),
     favorites: readonlyMap(new Map()), presents: readonlyMap(new Map()),
     dailyLogin: Object.freeze({}), loginCampaign: Object.freeze({}),
-    helpers: Object.freeze([]), gifts: readonlyMap(new Map()), equip: readonlyMap(new Map()),
+    helpers: Object.freeze([]), gifts: readonlyMap(new Map()), equip: readonlyMap(new Map()), recipes: readonlyMap(new Map()),
+    townFacilities: readonlyMap(new Map()), townLocations: readonlyMap(new Map()),
+    itemFavorites: readonlyMap(new Map()), townDetails: readonlyMap(new Map()), sounds: readonlyMap(new Map()), eventTokens: readonlyMap(new Map()),
   };
 }
 
@@ -109,6 +111,13 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         loginCampaign: merge(state.loginCampaign, body.campaignInfo?.[0]),
         gifts: updateRows(state.gifts, body.giftInfo, row => row.gift_identify_id, 'snapshot'),
         equip: updateRows(state.equip, body.equipInfo, row => row.disp_order, 'snapshot'),
+        recipes: updateRows(state.recipes, body.permitReceipes, row => row.recipe_id, 'snapshot'),
+        townFacilities: updateRows(state.townFacilities, body.townFacilityInfo, row => row.facility_id, 'snapshot'),
+        townLocations: updateRows(state.townLocations, body.townLocationInfo, row => row.location_id, 'snapshot'),
+        itemFavorites: updateRows(state.itemFavorites, body.itemFavorite, row => row.instance_id, 'snapshot'),
+        townDetails: updateRows(state.townDetails, body.townLocationDetail, row => row.location_id, 'snapshot'),
+        sounds: updateRows(state.sounds, body.soundInfo, row => row.sound_id, 'snapshot'),
+        eventTokens: updateRows(state.eventTokens, body.eventTokenInfo, row => row.token_id, 'snapshot'),
       };
     }
     case 'MissionEndRequest': {
@@ -121,8 +130,26 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         items: updateRows(state.items, body.warehouse_info, row => row.instance_id, 'snapshot'),
         clearMissions: updateRows(state.clearMissions, body.clear_mission_info, row => row.mission_id, 'merge'),
         equip: updateRows(state.equip, body.equip_info, row => row.disp_order, 'snapshot'),
+        recipes: updateRows(state.recipes, body.permit_receipes, row => row.recipe_id, 'snapshot'),
+        itemFavorites: updateRows(state.itemFavorites, body.item_favorite, row => row.instance_id, 'snapshot'),
       };
     }
+    case 'TownFacilityUpdateRequest':
+      return {
+        ...state,
+        team: merge(state.team, reply.body.team_info?.[0]),
+        recipes: updateRows(state.recipes, reply.body.permitReceipes, row => row.recipe_id, 'snapshot'),
+        townDetails: updateRows(state.townDetails, reply.body.townLocationDetail, row => row.location_id, 'snapshot'),
+      };
+    case 'EventTokenInfoRequest':
+      return { ...state, eventTokens: updateRows(state.eventTokens, reply.body.event_token_info, row => row.token_id, 'snapshot') };
+    case 'EventTokenExchangeInfoRequest':
+    case 'EventTokenExchangePurchaseRequest':
+      return {
+        ...state,
+        team: merge(state.team, reply.body.team_info?.[0]),
+        eventTokens: updateRows(state.eventTokens, reply.body.event_token_info, row => row.token_id, 'snapshot'),
+      };
     case 'GachaActionRequest':
       return {
         ...state,

@@ -351,6 +351,37 @@ export interface DungeonKeyMst {
   "distribute_count"?: number;
 }
 export type EmptyAck = Record<string, never>;
+export interface EventExchangeOffer {
+  "id": string;
+  "name": string;
+  "description": string;
+  "order": number;
+  "price": number;
+  "remaining": number;
+  "reward": string;
+  "preview": string;
+}
+export interface EventExchangePurchaseNode {
+  "id": string;
+  "count": number;
+  "token_id": string;
+}
+export interface EventExchangePurchaseReq {
+  "login_info": readonly [LoginInfoReq];
+  "nodes": readonly (EventExchangePurchaseNode)[];
+}
+export interface EventExchangeReq {
+  "login_info": readonly [LoginInfoReq];
+  "tokens": readonly (EventExchangeToken)[];
+}
+export interface EventExchangeResult {
+  "id": string;
+  "success": number;
+  "message": string;
+}
+export interface EventExchangeToken {
+  "token_id": string;
+}
 export interface EventTokenInfo {
   "token_id": number;
   "name": string;
@@ -360,12 +391,31 @@ export interface EventTokenInfo {
   "dungeon_ids": string;
   "unit_ids": string;
 }
+export interface EventTokenInfoReq {
+  "loginInfo": readonly [LoginInfoReq];
+}
+export interface EventTokenInfoResp {
+  "event_token_info": readonly (EventTokenInfo)[];
+}
 export interface EvoResultEntry {
   "evolved_unit_id": number;
   "user_unit_id": number;
   "orig_mst_id": number;
   "user_unit_id_before": number;
   "evolution_type": number;
+}
+export interface ExchangeResp {
+  "offers"?: readonly (EventExchangeOffer)[];
+  "results"?: readonly (EventExchangeResult)[];
+  "event_token_info"?: readonly (EventTokenInfo)[];
+  "guild_stock"?: readonly (GuildExchangeStock)[];
+  "guild_members"?: readonly (GuildMemberInfo)[];
+  "unit_info"?: readonly (UserUnitInfo)[];
+  "unit_dictionary"?: readonly (UserUnitDictionary)[];
+  "warehouse_info"?: readonly (UserWarehouseInfo)[];
+  "item_favorite"?: readonly (ItemFavorite)[];
+  "item_dictionary_info"?: readonly (UserItemDictionaryInfo)[];
+  "team_info"?: readonly [UserTeamInfo];
 }
 export interface ExcludedDungeonMissionMst {
   "id": number;
@@ -663,6 +713,12 @@ export interface GiftItemMst {
   "end_date": string;
   "description": string;
 }
+export interface GuildExchangeStock {
+  "id": number;
+  "count": number;
+  "time_left": number;
+  "flag": number;
+}
 export interface GuildInfo {
   "id": number;
   "name": string;
@@ -792,9 +848,44 @@ export interface InteractiveBannerInfoMst {
   "start_date": string;
   "end_date": string;
 }
+export interface ItemEditReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "equipItems": readonly (UserEquipItemInfo)[];
+  "bonusItems": readonly (UserEquipBoostItemInfo)[];
+}
 export interface ItemFavorite {
   "instance_id": number;
   "favorite": number;
+}
+export interface ItemFavoriteReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "entries": readonly (ItemFavorite)[];
+}
+export interface ItemFavoriteResp {
+  "entries": readonly (ItemFavorite)[];
+}
+export interface ItemMixEntry {
+  "recipe_csv": string;
+}
+export interface ItemMixReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "mix": readonly [ItemMixEntry];
+}
+export type ItemMixResp = Record<string, never>;
+export interface ItemSellEntry {
+  "instance_id": number;
+  "item_num": number;
+}
+export interface ItemSellReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "entries": readonly (ItemSellEntry)[];
+}
+export interface ItemSphereEqpNode {
+  "packed": string;
+}
+export interface ItemSphereEqpReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "nodes": readonly (ItemSphereEqpNode)[];
 }
 export interface LoginCampaignMst {
   "id": number;
@@ -1271,6 +1362,10 @@ export interface SummonerJournalUserInfo {
   "journal_flag": number;
   "unk": number;
 }
+export interface TownCollectLog {
+  "collect_log": string;
+  "bought_sound_ids": readonly (number)[];
+}
 export interface TownFacilityLvMst {
   "id": number;
   "lv": number;
@@ -1285,6 +1380,25 @@ export interface TownFacilityMst {
   "width": number;
   "height": number;
   "need_mission_id": number;
+}
+export interface TownFacilityUpdateEntry {
+  "facility_id": number;
+  "lv": number;
+  "karma": number;
+}
+export interface TownFacilityUpdateReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "karmaPayment": readonly [TownKarmaPayment];
+  "facilities": readonly (TownFacilityUpdateEntry)[];
+  "locations": readonly (TownLocationUpdateEntry)[];
+}
+export interface TownFacilityUpdateResp {
+  "permitReceipes": readonly (PermitReceipe)[];
+  "townLocationDetail": readonly (UserTownLocationDetail)[];
+  "team_info"?: readonly [UserTeamInfo];
+}
+export interface TownKarmaPayment {
+  "karma": string;
 }
 export interface TownLocationLvMst {
   "id": number;
@@ -1311,6 +1425,16 @@ export interface TownLocationMst {
   "need_mission_id": number;
   "effect_type": number;
 }
+export interface TownLocationUpdateEntry {
+  "location_id": number;
+  "lv": number;
+  "karma": number;
+}
+export interface TownUpdateReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "collect": readonly [TownCollectLog];
+}
+export type TownUpdateResp = Record<string, never>;
 export interface TrophyGradeMst {
   "id": number;
   "trophy_id": number;
@@ -2036,8 +2160,17 @@ interface SchemaTypes {
   DefineMst: DefineMst;
   DungeonKeyMst: DungeonKeyMst;
   EmptyAck: EmptyAck;
+  EventExchangeOffer: EventExchangeOffer;
+  EventExchangePurchaseNode: EventExchangePurchaseNode;
+  EventExchangePurchaseReq: EventExchangePurchaseReq;
+  EventExchangeReq: EventExchangeReq;
+  EventExchangeResult: EventExchangeResult;
+  EventExchangeToken: EventExchangeToken;
   EventTokenInfo: EventTokenInfo;
+  EventTokenInfoReq: EventTokenInfoReq;
+  EventTokenInfoResp: EventTokenInfoResp;
   EvoResultEntry: EvoResultEntry;
+  ExchangeResp: ExchangeResp;
   ExcludedDungeonMissionMst: ExcludedDungeonMissionMst;
   ExtraPassiveSkillMst: ExtraPassiveSkillMst;
   FeatureGatingInfo: FeatureGatingInfo;
@@ -2077,6 +2210,7 @@ interface SchemaTypes {
   GetGiftInfoReq: GetGiftInfoReq;
   GetGiftInfoResp: GetGiftInfoResp;
   GiftItemMst: GiftItemMst;
+  GuildExchangeStock: GuildExchangeStock;
   GuildInfo: GuildInfo;
   GuildMemberInfo: GuildMemberInfo;
   HelpMst: HelpMst;
@@ -2085,7 +2219,17 @@ interface SchemaTypes {
   InitializeReq: InitializeReq;
   InitializeResp: InitializeResp;
   InteractiveBannerInfoMst: InteractiveBannerInfoMst;
+  ItemEditReq: ItemEditReq;
   ItemFavorite: ItemFavorite;
+  ItemFavoriteReq: ItemFavoriteReq;
+  ItemFavoriteResp: ItemFavoriteResp;
+  ItemMixEntry: ItemMixEntry;
+  ItemMixReq: ItemMixReq;
+  ItemMixResp: ItemMixResp;
+  ItemSellEntry: ItemSellEntry;
+  ItemSellReq: ItemSellReq;
+  ItemSphereEqpNode: ItemSphereEqpNode;
+  ItemSphereEqpReq: ItemSphereEqpReq;
   LoginCampaignMst: LoginCampaignMst;
   LoginCampaignReward: LoginCampaignReward;
   LoginInfoReq: LoginInfoReq;
@@ -2126,10 +2270,18 @@ interface SchemaTypes {
   SummonTicketV2Mst: SummonTicketV2Mst;
   SummonTicketV2UserInfo: SummonTicketV2UserInfo;
   SummonerJournalUserInfo: SummonerJournalUserInfo;
+  TownCollectLog: TownCollectLog;
   TownFacilityLvMst: TownFacilityLvMst;
   TownFacilityMst: TownFacilityMst;
+  TownFacilityUpdateEntry: TownFacilityUpdateEntry;
+  TownFacilityUpdateReq: TownFacilityUpdateReq;
+  TownFacilityUpdateResp: TownFacilityUpdateResp;
+  TownKarmaPayment: TownKarmaPayment;
   TownLocationLvMst: TownLocationLvMst;
   TownLocationMst: TownLocationMst;
+  TownLocationUpdateEntry: TownLocationUpdateEntry;
+  TownUpdateReq: TownUpdateReq;
+  TownUpdateResp: TownUpdateResp;
   TrophyGradeMst: TrophyGradeMst;
   TrophyGroupMst: TrophyGroupMst;
   TrophyMst: TrophyMst;
@@ -2548,6 +2700,37 @@ const schemas: Schemas = {
   ] },
   EmptyAck: { fields: [
   ] },
+  EventExchangeOffer: { fields: [
+    ["id", "Kd3DL39d", ["scalar", "str"], false],
+    ["name", "s35idar9", ["scalar", "str"], false],
+    ["description", "qp37xTDh", ["scalar", "str"], false],
+    ["order", "XuJL4pc5", ["scalar", "i32::str"], false],
+    ["price", "3EWLm0sA", ["scalar", "i32::str"], false],
+    ["remaining", "S8rdp9zk", ["scalar", "i32::str"], false],
+    ["reward", "qBAb07rh", ["scalar", "str"], false],
+    ["preview", "ra4iFR6T", ["scalar", "str"], false],
+  ] },
+  EventExchangePurchaseNode: { fields: [
+    ["id", "Kd3DL39d", ["scalar", "str"], false],
+    ["count", "H6k1LIxC", ["scalar", "i32::str"], false],
+    ["token_id", "Slkc395l", ["scalar", "str"], false],
+  ] },
+  EventExchangePurchaseReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "c2Sls4DD", ["array", ["row", "EventExchangePurchaseNode"], null, null], false],
+  ] },
+  EventExchangeReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["tokens", "l234vdKs", ["array", ["row", "EventExchangeToken"], null, null], false],
+  ] },
+  EventExchangeResult: { fields: [
+    ["id", "Kd3DL39d", ["scalar", "str"], false],
+    ["success", "Sc3slc04", ["scalar", "i32::str"], false],
+    ["message", "Sd3dsx41", ["scalar", "str"], false],
+  ] },
+  EventExchangeToken: { fields: [
+    ["token_id", "Slkc395l", ["scalar", "str"], false],
+  ] },
   EventTokenInfo: { fields: [
     ["token_id", "Slkc395l", ["scalar", "i32::str"], false],
     ["name", "s35idar9", ["scalar", "str"], false],
@@ -2557,12 +2740,31 @@ const schemas: Schemas = {
     ["dungeon_ids", "0Dk4fc81", ["scalar", "str"], false],
     ["unit_ids", "pn16CNah", ["scalar", "str"], false],
   ] },
+  EventTokenInfoReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
+  EventTokenInfoResp: { fields: [
+    ["event_token_info", "l234vdKs", ["array", ["row", "EventTokenInfo"], null, null], false],
+  ] },
   EvoResultEntry: { fields: [
     ["evolved_unit_id", "pn16CNah", ["scalar", "i32::str"], false],
     ["user_unit_id", "edy7fq3L", ["scalar", "i32::str"], false],
     ["orig_mst_id", "t9FEW2KC", ["scalar", "i32::str"], false],
     ["user_unit_id_before", "u1ECvfg8", ["scalar", "i32::str"], false],
     ["evolution_type", "dV3qji4I", ["scalar", "i32::str"], false],
+  ] },
+  ExchangeResp: { fields: [
+    ["offers", "c2Sls4DD", ["array", ["row", "EventExchangeOffer"], null, null], true],
+    ["results", "Sdvs2lds", ["array", ["row", "EventExchangeResult"], null, null], true],
+    ["event_token_info", "l234vdKs", ["array", ["row", "EventTokenInfo"], null, null], true],
+    ["guild_stock", "nMe3ai17", ["array", ["row", "GuildExchangeStock"], null, null], true],
+    ["guild_members", "csIuech30", ["array", ["row", "GuildMemberInfo"], null, null], true],
+    ["unit_info", "qC2tJs4E", ["array", ["row", "UserUnitInfo"], null, null], true],
+    ["unit_dictionary", "GV81ctzR", ["array", ["row", "UserUnitDictionary"], null, null], true],
+    ["warehouse_info", "9wjrh74P", ["array", ["row", "UserWarehouseInfo"], null, null], true],
+    ["item_favorite", "VSRPkdId", ["array", ["row", "ItemFavorite"], null, null], true],
+    ["item_dictionary_info", "bd5Rj6pN", ["array", ["row", "UserItemDictionaryInfo"], null, null], true],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], true],
   ] },
   ExcludedDungeonMissionMst: { fields: [
     ["id", "j28VNcUW", ["scalar", "i32::str"], false],
@@ -2860,6 +3062,12 @@ const schemas: Schemas = {
     ["end_date", "SzV0Nps7", ["scalar", "datetime"], false],
     ["description", "qp37xTDh", ["scalar", "str"], false],
   ] },
+  GuildExchangeStock: { fields: [
+    ["id", "Yxo3bEic", ["scalar", "i32::str"], false],
+    ["count", "H6k1LIxC", ["scalar", "i32::str"], false],
+    ["time_left", "VDKB0Y5h", ["scalar", "i32::str"], false],
+    ["flag", "ypV81b7k", ["scalar", "i32::str"], false],
+  ] },
   GuildInfo: { fields: [
     ["id", "sD73jd20", ["scalar", "i32::str"], false],
     ["name", "s35idar9", ["scalar", "str"], false],
@@ -2989,9 +3197,45 @@ const schemas: Schemas = {
     ["start_date", "qA7M9EjP", ["scalar", "datetime"], false],
     ["end_date", "SzV0Nps7", ["scalar", "datetime"], false],
   ] },
+  ItemEditReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["equipItems", "71U5wzhI", ["array", ["row", "UserEquipItemInfo"], null, null], false],
+    ["bonusItems", "nAligJSQ", ["array", ["row", "UserEquipBoostItemInfo"], null, null], false],
+  ] },
   ItemFavorite: { fields: [
     ["instance_id", "n6E8iMf3", ["scalar", "u32::str"], false],
     ["favorite", "5JbjC3Pp", ["scalar", "i32::str"], false],
+  ] },
+  ItemFavoriteReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["entries", "VSRPkdId", ["array", ["row", "ItemFavorite"], null, null], false],
+  ] },
+  ItemFavoriteResp: { fields: [
+    ["entries", "VSRPkdId", ["array", ["row", "ItemFavorite"], null, null], false],
+  ] },
+  ItemMixEntry: { fields: [
+    ["recipe_csv", "4HqhTf3a", ["scalar", "str"], false],
+  ] },
+  ItemMixReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["mix", "JTf2jY5o", ["array", ["row", "ItemMixEntry"], 1, null], false],
+  ] },
+  ItemMixResp: { fields: [
+  ] },
+  ItemSellEntry: { fields: [
+    ["instance_id", "n6E8iMf3", ["scalar", "u32::str"], false],
+    ["item_num", "wgV86x1q", ["scalar", "u32::str"], false],
+  ] },
+  ItemSellReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["entries", "M73i1c5U", ["array", ["row", "ItemSellEntry"], null, null], false],
+  ] },
+  ItemSphereEqpNode: { fields: [
+    ["packed", "a2utCvs8", ["scalar", "str"], false],
+  ] },
+  ItemSphereEqpReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "wx1ZLFj9", ["array", ["row", "ItemSphereEqpNode"], null, null], false],
   ] },
   LoginCampaignMst: { fields: [
     ["id", "H1Dkq93v", ["scalar", "i32::str"], false],
@@ -3465,6 +3709,10 @@ const schemas: Schemas = {
     ["journal_flag", "da365dB8", ["scalar", "i32::int"], false],
     ["unk", "3a8b9D8i", ["scalar", "i32::int"], false],
   ] },
+  TownCollectLog: { fields: [
+    ["collect_log", "0mRaAo39", ["scalar", "str"], false],
+    ["bought_sound_ids", "LzKDI2i7", ["array", ["scalar", "i32::str"], null, ","], false],
+  ] },
   TownFacilityLvMst: { fields: [
     ["id", "y9ET7Aub", ["scalar", "i32::str"], false],
     ["lv", "D9wXQI2V", ["scalar", "i32::str"], false],
@@ -3479,6 +3727,25 @@ const schemas: Schemas = {
     ["width", "dRhvW13q", ["scalar", "i32::str"], false],
     ["height", "FCzW4g6P", ["scalar", "i32::str"], false],
     ["need_mission_id", "HSRhkf70", ["scalar", "i32::str"], false],
+  ] },
+  TownFacilityUpdateEntry: { fields: [
+    ["facility_id", "y9ET7Aub", ["scalar", "i32::str"], false],
+    ["lv", "D9wXQI2V", ["scalar", "i32::str"], false],
+    ["karma", "HTVh8a65", ["scalar", "i32::str"], false],
+  ] },
+  TownFacilityUpdateReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["karmaPayment", "EuY6L7AX", ["array", ["row", "TownKarmaPayment"], 1, null], false],
+    ["facilities", "YRgx49WG", ["array", ["row", "TownFacilityUpdateEntry"], null, null], false],
+    ["locations", "yj46Q2xw", ["array", ["row", "TownLocationUpdateEntry"], null, null], false],
+  ] },
+  TownFacilityUpdateResp: { fields: [
+    ["permitReceipes", "51yQrDBR", ["array", ["row", "PermitReceipe"], null, null], false],
+    ["townLocationDetail", "s8TCo2MS", ["array", ["row", "UserTownLocationDetail"], null, null], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], true],
+  ] },
+  TownKarmaPayment: { fields: [
+    ["karma", "HTVh8a65", ["scalar", "i64::str"], false],
   ] },
   TownLocationLvMst: { fields: [
     ["id", "un80kW9Y", ["scalar", "i32::str"], false],
@@ -3504,6 +3771,17 @@ const schemas: Schemas = {
     ["height", "FCzW4g6P", ["scalar", "i32::str"], false],
     ["need_mission_id", "HSRhkf70", ["scalar", "i32::str"], false],
     ["effect_type", "jeR2rN3V", ["scalar", "i32::str"], false],
+  ] },
+  TownLocationUpdateEntry: { fields: [
+    ["location_id", "un80kW9Y", ["scalar", "i32::str"], false],
+    ["lv", "D9wXQI2V", ["scalar", "i32::str"], false],
+    ["karma", "HTVh8a65", ["scalar", "i32::str"], false],
+  ] },
+  TownUpdateReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["collect", "EuY6L7AX", ["array", ["row", "TownCollectLog"], 1, null], false],
+  ] },
+  TownUpdateResp: { fields: [
   ] },
   TrophyGradeMst: { fields: [
     ["id", "ARn3u96q", ["scalar", "i32::str"], false],
@@ -4269,9 +4547,9 @@ export interface RequestMap {
   DungeonEventUpdateRequest: { request: never; response: never };
   DungeonKeyReceiptRequest: { request: never; response: never };
   DungeonKeyUseRequest: { request: never; response: never };
-  EventTokenExchangeInfoRequest: { request: never; response: never };
-  EventTokenExchangePurchaseRequest: { request: never; response: never };
-  EventTokenInfoRequest: { request: never; response: never };
+  EventTokenExchangeInfoRequest: { request: EventExchangeReq; response: ExchangeResp };
+  EventTokenExchangePurchaseRequest: { request: EventExchangePurchaseReq; response: ExchangeResp };
+  EventTokenInfoRequest: { request: EventTokenInfoReq; response: EventTokenInfoResp };
   FGPlusGuildRankingRequest: { request: never; response: never };
   FGPlusGuildRewardClaimRequest: { request: never; response: never };
   FeSkillGetRequest: { request: never; response: never };
@@ -4360,11 +4638,11 @@ export interface RequestMap {
   InitializeRequest: { request: InitializeReq; response: InitializeResp };
   InitializeRequest2: { request: never; response: never };
   InvitationReceiptRequest: { request: never; response: never };
-  ItemEditRequest: { request: never; response: never };
-  ItemFavoriteRequest: { request: never; response: never };
-  ItemMixRequest: { request: never; response: never };
-  ItemSellRequest: { request: never; response: never };
-  ItemSphereEqpRequest: { request: never; response: never };
+  ItemEditRequest: { request: ItemEditReq; response: ItemMixResp };
+  ItemFavoriteRequest: { request: ItemFavoriteReq; response: ItemFavoriteResp };
+  ItemMixRequest: { request: ItemMixReq; response: ItemMixResp };
+  ItemSellRequest: { request: ItemSellReq; response: ItemMixResp };
+  ItemSphereEqpRequest: { request: ItemSphereEqpReq; response: ItemMixResp };
   ItemUseTimeLimitRequest: { request: never; response: never };
   MinigameCardEndRequest: { request: never; response: never };
   MinigameFriendListRequest: { request: never; response: never };
@@ -4441,8 +4719,8 @@ export interface RequestMap {
   SummonerMixRequest: { request: never; response: never };
   SummonerSkillGetRequest: { request: never; response: never };
   TieupCampaignInfoRequest: { request: never; response: never };
-  TownFacilityUpdateRequest: { request: never; response: never };
-  TownUpdateRequest: { request: never; response: never };
+  TownFacilityUpdateRequest: { request: TownFacilityUpdateReq; response: TownFacilityUpdateResp };
+  TownUpdateRequest: { request: TownUpdateReq; response: TownUpdateResp };
   TransferCodeCheckRequest: { request: never; response: never };
   TransferCodeIssueRequest: { request: never; response: never };
   TransferRequest: { request: never; response: never };
@@ -4559,9 +4837,9 @@ export const requestMetadata = {
   DungeonEventUpdateRequest: {"route": "/actionSymbol/4iqcLm1s.php", "group": "BjAt1D6b", "method": "dungeonEventUpdate", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   DungeonKeyReceiptRequest: {"route": "/actionSymbol/rXSZ5Wu4.php", "group": "WCJE0xe2", "method": "dungeonKeyReceipt", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   DungeonKeyUseRequest: {"route": "/actionSymbol/RmA2a5JM.php", "group": "aGT5S6qZ", "method": "dungeonKeyUse", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  EventTokenExchangeInfoRequest: {"route": "", "group": "49zxdfl3", "method": "eventTokenExchangeInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  EventTokenExchangePurchaseRequest: {"route": "", "group": "SLf48fs0", "method": "eventTokenExchangePurchase", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  EventTokenInfoRequest: {"route": "", "group": "f49als4D", "method": "eventTokenInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
+  EventTokenExchangeInfoRequest: {"route": "", "group": "49zxdfl3", "method": "eventTokenExchangeInfo"},
+  EventTokenExchangePurchaseRequest: {"route": "", "group": "SLf48fs0", "method": "eventTokenExchangePurchase"},
+  EventTokenInfoRequest: {"route": "", "group": "f49als4D", "method": "eventTokenInfo"},
   FGPlusGuildRankingRequest: {"route": "(inherit)", "group": "7umuchUg", "method": "fGPlusGuildRanking", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   FGPlusGuildRewardClaimRequest: {"route": "(inherit)", "group": "Sp7umiaY", "method": "fGPlusGuildRewardClaim", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   FeSkillGetRequest: {"route": "/actionSymbol/p23iaZ45.php", "group": "nSQxNOeL", "method": "feSkillGet", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -4650,11 +4928,11 @@ export const requestMetadata = {
   InitializeRequest: {"route": "/actionSymbol/qHNx5D4d.php", "group": "MfZyu1q9", "method": "initialize"},
   InitializeRequest2: {"route": "(inherit)", "group": "MfZyu1q9", "method": "initialize2", "unavailableReason": "Inherited request shares the InitializeRequest group. Its separate class contract is unverified."},
   InvitationReceiptRequest: {"route": "/actionSymbol/p2n5mbUd.php", "group": "7Zxr9PzB", "method": "invitationReceipt", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ItemEditRequest: {"route": "/actionSymbol/6u3iQbgD.php", "group": "ruoB7bD8", "method": "itemEdit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ItemFavoriteRequest: {"route": "/actionSymbol/I8il6EiI.php", "group": "I8il6EiI", "method": "itemFavorite", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ItemMixRequest: {"route": "/actionSymbol/cmk86pt4.php", "group": "4P5GELTF", "method": "itemMix", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ItemSellRequest: {"route": "/actionSymbol/to7KnP2C.php", "group": "qDQerU74", "method": "itemSell", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ItemSphereEqpRequest: {"route": "/actionSymbol/BD4SpXZ8.php", "group": "0IXGiC9t", "method": "itemSphereEqp", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  ItemEditRequest: {"route": "/actionSymbol/6u3iQbgD.php", "group": "ruoB7bD8", "method": "itemEdit"},
+  ItemFavoriteRequest: {"route": "/actionSymbol/I8il6EiI.php", "group": "I8il6EiI", "method": "itemFavorite"},
+  ItemMixRequest: {"route": "/actionSymbol/cmk86pt4.php", "group": "4P5GELTF", "method": "itemMix"},
+  ItemSellRequest: {"route": "/actionSymbol/to7KnP2C.php", "group": "qDQerU74", "method": "itemSell"},
+  ItemSphereEqpRequest: {"route": "/actionSymbol/BD4SpXZ8.php", "group": "0IXGiC9t", "method": "itemSphereEqp"},
   ItemUseTimeLimitRequest: {"route": "/actionSymbol/299Pvmh8.php", "group": "4eCLR4rq", "method": "itemUseTimeLimit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   MinigameCardEndRequest: {"route": "/actionSymbol/cE783NhK.php", "group": "jJKzi0v2", "method": "minigameCardEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   MinigameFriendListRequest: {"route": "/actionSymbol/eJ6sQuA2.php", "group": "Hjk84giw", "method": "minigameFriendList", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -4731,8 +5009,8 @@ export const requestMetadata = {
   SummonerMixRequest: {"route": "/actionSymbol/95qK947w.php", "group": "nv4d3O7F", "method": "summonerMix", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   SummonerSkillGetRequest: {"route": "/actionSymbol/449Pf7Dx.php", "group": "qWkYyw5i", "method": "summonerSkillGet", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   TieupCampaignInfoRequest: {"route": "/actionSymbol/G3j8NIt5.php", "group": "nWBLmp53", "method": "tieupCampaignInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  TownFacilityUpdateRequest: {"route": "/actionSymbol/kba85fVc.php", "group": "8v43tz7g", "method": "townFacilityUpdate", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  TownUpdateRequest: {"route": "/actionSymbol/uVrph04Y.php", "group": "CuQ5oB8U", "method": "townUpdate", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  TownFacilityUpdateRequest: {"route": "/actionSymbol/kba85fVc.php", "group": "8v43tz7g", "method": "townFacilityUpdate"},
+  TownUpdateRequest: {"route": "/actionSymbol/uVrph04Y.php", "group": "CuQ5oB8U", "method": "townUpdate"},
   TransferCodeCheckRequest: {"route": "/actionSymbol/uY6pa3qV.php", "group": "Fn1UzTo3", "method": "transferCodeCheck", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   TransferCodeIssueRequest: {"route": "/actionSymbol/b4cQg7KY.php", "group": "LK9e0WyX", "method": "transferCodeIssue", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   TransferRequest: {"route": "/actionSymbol/c34hvwqz.php", "group": "I9DyF2aU", "method": "transfer", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -4843,9 +5121,9 @@ export interface Api {
   dungeonEventUpdate(input: never): Promise<never>;
   dungeonKeyReceipt(input: never): Promise<never>;
   dungeonKeyUse(input: never): Promise<never>;
-  eventTokenExchangeInfo(input: never): Promise<never>;
-  eventTokenExchangePurchase(input: never): Promise<never>;
-  eventTokenInfo(input: never): Promise<never>;
+  eventTokenExchangeInfo(input: EventExchangeReq): Promise<ExchangeResp>;
+  eventTokenExchangePurchase(input: EventExchangePurchaseReq): Promise<ExchangeResp>;
+  eventTokenInfo(input: EventTokenInfoReq): Promise<EventTokenInfoResp>;
   fGPlusGuildRanking(input: never): Promise<never>;
   fGPlusGuildRewardClaim(input: never): Promise<never>;
   feSkillGet(input: never): Promise<never>;
@@ -4934,11 +5212,11 @@ export interface Api {
   initialize(input: InitializeReq): Promise<InitializeResp>;
   initialize2(input: never): Promise<never>;
   invitationReceipt(input: never): Promise<never>;
-  itemEdit(input: never): Promise<never>;
-  itemFavorite(input: never): Promise<never>;
-  itemMix(input: never): Promise<never>;
-  itemSell(input: never): Promise<never>;
-  itemSphereEqp(input: never): Promise<never>;
+  itemEdit(input: ItemEditReq): Promise<ItemMixResp>;
+  itemFavorite(input: ItemFavoriteReq): Promise<ItemFavoriteResp>;
+  itemMix(input: ItemMixReq): Promise<ItemMixResp>;
+  itemSell(input: ItemSellReq): Promise<ItemMixResp>;
+  itemSphereEqp(input: ItemSphereEqpReq): Promise<ItemMixResp>;
   itemUseTimeLimit(input: never): Promise<never>;
   minigameCardEnd(input: never): Promise<never>;
   minigameFriendList(input: never): Promise<never>;
@@ -5015,8 +5293,8 @@ export interface Api {
   summonerMix(input: never): Promise<never>;
   summonerSkillGet(input: never): Promise<never>;
   tieupCampaignInfo(input: never): Promise<never>;
-  townFacilityUpdate(input: never): Promise<never>;
-  townUpdate(input: never): Promise<never>;
+  townFacilityUpdate(input: TownFacilityUpdateReq): Promise<TownFacilityUpdateResp>;
+  townUpdate(input: TownUpdateReq): Promise<TownUpdateResp>;
   transferCodeCheck(input: never): Promise<never>;
   transferCodeIssue(input: never): Promise<never>;
   transfer(input: never): Promise<never>;
@@ -5272,14 +5550,26 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async dungeonKeyUse(_input) {
       throw new Error(requestMetadata.DungeonKeyUseRequest.unavailableReason);
     },
-    async eventTokenExchangeInfo(_input) {
-      throw new Error(requestMetadata.EventTokenExchangeInfoRequest.unavailableReason);
+    async eventTokenExchangeInfo(input) {
+      const encoded = codecs.EventExchangeReq.encode(input);
+      const wire = await transport.call("EventTokenExchangeInfoRequest", encoded);
+      const body = codecs.ExchangeResp.decode(wire);
+      onReply({ requestClass: "EventTokenExchangeInfoRequest", body });
+      return body;
     },
-    async eventTokenExchangePurchase(_input) {
-      throw new Error(requestMetadata.EventTokenExchangePurchaseRequest.unavailableReason);
+    async eventTokenExchangePurchase(input) {
+      const encoded = codecs.EventExchangePurchaseReq.encode(input);
+      const wire = await transport.call("EventTokenExchangePurchaseRequest", encoded);
+      const body = codecs.ExchangeResp.decode(wire);
+      onReply({ requestClass: "EventTokenExchangePurchaseRequest", body });
+      return body;
     },
-    async eventTokenInfo(_input) {
-      throw new Error(requestMetadata.EventTokenInfoRequest.unavailableReason);
+    async eventTokenInfo(input) {
+      const encoded = codecs.EventTokenInfoReq.encode(input);
+      const wire = await transport.call("EventTokenInfoRequest", encoded);
+      const body = codecs.EventTokenInfoResp.decode(wire);
+      onReply({ requestClass: "EventTokenInfoRequest", body });
+      return body;
     },
     async fGPlusGuildRanking(_input) {
       throw new Error(requestMetadata.FGPlusGuildRankingRequest.unavailableReason);
@@ -5597,20 +5887,40 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async invitationReceipt(_input) {
       throw new Error(requestMetadata.InvitationReceiptRequest.unavailableReason);
     },
-    async itemEdit(_input) {
-      throw new Error(requestMetadata.ItemEditRequest.unavailableReason);
+    async itemEdit(input) {
+      const encoded = codecs.ItemEditReq.encode(input);
+      const wire = await transport.call("ItemEditRequest", encoded);
+      const body = codecs.ItemMixResp.decode(wire);
+      onReply({ requestClass: "ItemEditRequest", body });
+      return body;
     },
-    async itemFavorite(_input) {
-      throw new Error(requestMetadata.ItemFavoriteRequest.unavailableReason);
+    async itemFavorite(input) {
+      const encoded = codecs.ItemFavoriteReq.encode(input);
+      const wire = await transport.call("ItemFavoriteRequest", encoded);
+      const body = codecs.ItemFavoriteResp.decode(wire);
+      onReply({ requestClass: "ItemFavoriteRequest", body });
+      return body;
     },
-    async itemMix(_input) {
-      throw new Error(requestMetadata.ItemMixRequest.unavailableReason);
+    async itemMix(input) {
+      const encoded = codecs.ItemMixReq.encode(input);
+      const wire = await transport.call("ItemMixRequest", encoded);
+      const body = codecs.ItemMixResp.decode(wire);
+      onReply({ requestClass: "ItemMixRequest", body });
+      return body;
     },
-    async itemSell(_input) {
-      throw new Error(requestMetadata.ItemSellRequest.unavailableReason);
+    async itemSell(input) {
+      const encoded = codecs.ItemSellReq.encode(input);
+      const wire = await transport.call("ItemSellRequest", encoded);
+      const body = codecs.ItemMixResp.decode(wire);
+      onReply({ requestClass: "ItemSellRequest", body });
+      return body;
     },
-    async itemSphereEqp(_input) {
-      throw new Error(requestMetadata.ItemSphereEqpRequest.unavailableReason);
+    async itemSphereEqp(input) {
+      const encoded = codecs.ItemSphereEqpReq.encode(input);
+      const wire = await transport.call("ItemSphereEqpRequest", encoded);
+      const body = codecs.ItemMixResp.decode(wire);
+      onReply({ requestClass: "ItemSphereEqpRequest", body });
+      return body;
     },
     async itemUseTimeLimit(_input) {
       throw new Error(requestMetadata.ItemUseTimeLimitRequest.unavailableReason);
@@ -5856,11 +6166,19 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async tieupCampaignInfo(_input) {
       throw new Error(requestMetadata.TieupCampaignInfoRequest.unavailableReason);
     },
-    async townFacilityUpdate(_input) {
-      throw new Error(requestMetadata.TownFacilityUpdateRequest.unavailableReason);
+    async townFacilityUpdate(input) {
+      const encoded = codecs.TownFacilityUpdateReq.encode(input);
+      const wire = await transport.call("TownFacilityUpdateRequest", encoded);
+      const body = codecs.TownFacilityUpdateResp.decode(wire);
+      onReply({ requestClass: "TownFacilityUpdateRequest", body });
+      return body;
     },
-    async townUpdate(_input) {
-      throw new Error(requestMetadata.TownUpdateRequest.unavailableReason);
+    async townUpdate(input) {
+      const encoded = codecs.TownUpdateReq.encode(input);
+      const wire = await transport.call("TownUpdateRequest", encoded);
+      const body = codecs.TownUpdateResp.decode(wire);
+      onReply({ requestClass: "TownUpdateRequest", body });
+      return body;
     },
     async transferCodeCheck(_input) {
       throw new Error(requestMetadata.TransferCodeCheckRequest.unavailableReason);

@@ -28,6 +28,7 @@ export interface UnitMenuTargets {
   squad(router: Router): void;
   fusion(router: Router): void;
   sell(router: Router): void;
+  spheres(router: Router): void;
   evolve(router: Router): void;
   soon(router: Router, title: string): void;
 }
@@ -51,7 +52,7 @@ export const unitMenuScene = (store: Store, progression: HeaderProgression, go: 
       mix_btn: () => go.fusion(router),
       evo_btn: () => go.evolve(router),
       sell_btn: () => go.sell(router),
-      sphere_eqp: () => go.soon(router, 'Spheres'),
+      sphere_eqp: () => go.spheres(router),
     };
     for (const [id, base] of TILES) {
       const b = ui.box(id);

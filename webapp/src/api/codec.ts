@@ -141,6 +141,10 @@ export function makeCodecs(schemas: Schemas): Record<string, Codec<unknown>> {
         if (!optional) invalid(fieldPath, 'a required field');
         continue;
       }
+      // The server writes an unset one-row wrapper as [null] (e.g. ExchangeResp.team_info on a read-only exchange reply):
+      // an optional field carrying only nulls is the same as an omitted one.
+      const raw = value[source];
+      if (direction === 'decode' && optional && Array.isArray(raw) && raw.length > 0 && raw.every(x => x === null)) continue;
       const output = convert(shape, value[source], fieldPath, direction);
       pairs.push([direction === 'encode' ? key : field, output]);
     }

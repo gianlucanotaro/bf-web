@@ -32,6 +32,17 @@ interface Routes {
   squad: () => Scene;
   fusion: () => Scene;
   sell: () => Scene;
+  spheres: () => Scene;
+  items: () => Scene;
+  itemEdit: () => Scene;
+  itemBox: () => Scene;
+  itemMix: () => Scene;
+  sphereMix: () => Scene;
+  town: () => Scene;
+  townExt: (select?: { kind: 'facility' | 'location'; id: number }) => Scene;
+  musicHouse: () => Scene;
+  bazaar: () => Scene;
+  itemSell: () => Scene;
   dailySpin: () => Scene;
   friendMenu: () => Scene;
   friendList: () => Scene;
@@ -147,6 +158,50 @@ export function openFusion(router: Router): Promise<void> {
 
 export function openSell(router: Router): Promise<void> {
   return router.push(routes.sell);
+}
+
+export function openItems(router: Router, replace = false): Promise<void> {
+  return replace ? router.replace(routes.items) : router.push(routes.items);
+}
+
+export function openItemBox(router: Router): Promise<void> {
+  return router.push(routes.itemBox);
+}
+
+export function openSphereMix(router: Router): Promise<void> {
+  return router.push(routes.sphereMix);
+}
+
+export function openTownExt(router: Router, select?: { kind: 'facility' | 'location'; id: number }): Promise<void> {
+  return router.push(() => routes.townExt(select));
+}
+
+export function openBazaar(router: Router): Promise<void> {
+  return router.push(routes.bazaar);
+}
+
+export function openMusicHouse(router: Router): Promise<void> {
+  return router.push(routes.musicHouse);
+}
+
+export function openTown(router: Router, replace = false): Promise<void> {
+  return replace ? router.replace(routes.town) : router.push(routes.town);
+}
+
+export function openItemMix(router: Router): Promise<void> {
+  return router.push(routes.itemMix);
+}
+
+export function openItemSell(router: Router): Promise<void> {
+  return router.push(routes.itemSell);
+}
+
+export function openItemEdit(router: Router): Promise<void> {
+  return router.push(routes.itemEdit);
+}
+
+export function openSpheres(router: Router): Promise<void> {
+  return router.push(routes.spheres);
 }
 
 export function openEvolution(router: Router): Promise<void> {

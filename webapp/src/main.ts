@@ -2,6 +2,7 @@ import { audioCatalog } from './audio/catalog.ts';
 import { browserAudio, createAudioPlayer } from './audio/player.ts';
 import { mountStage } from './ui/stage.ts';
 import { initRouter } from './ui/router.ts';
+import type { Router } from './ui/scene.ts';
 import { titleScene } from './screens/title/scene.ts';
 import { createScene } from './screens/create/scene.ts';
 import { homeScene } from './screens/home/scene.ts';
@@ -16,7 +17,7 @@ import { summonBannerScene } from './screens/summon/banner.ts';
 import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
 import { summonRevealScene } from './screens/summon/reveal.ts';
 import { summonResultScene } from './screens/summon/result.ts';
-import { openLand, openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
+import { openLand, openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSpheres, openItems, openItemEdit, openItemBox, openItemSell, openItemMix, openSphereMix, openTown, openTownExt, openMusicHouse, openBazaar, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
 import { giftBoxScene } from './screens/gifts/scene.ts';
 import type { CampaignData } from './screens/gifts/loginCampaign.ts';
 import { squadPickScene, squadScene } from './screens/squad/scene.ts';
@@ -25,6 +26,18 @@ import { evolutionSelectScene } from './screens/evolution/select.ts';
 import { dailySpinScene } from './screens/dailyspin/scene.ts';
 import { worldMapScene } from './screens/worldmap/scene.ts';
 import { sellScene } from './screens/sell/scene.ts';
+import { itemMenuScene } from './screens/itemmenu/scene.ts';
+import { townScene } from './screens/town/scene.ts';
+import { bazaarScene } from './screens/bazaar/scene.ts';
+import { createBazaarService } from './game/services/bazaar.ts';
+import { townExtScene } from './screens/town/ext.ts';
+import { musicHouseScene } from './screens/town/musicHouse.ts';
+import { createTownService } from './game/services/town.ts';
+import { itemMixScene } from './screens/itemmix/scene.ts';
+import { itemListScene } from './screens/itemlist/scene.ts';
+import { itemEditScene } from './screens/itemedit/scene.ts';
+import { spheresScene } from './screens/spheres/scene.ts';
+import { createItemsService } from './game/services/items.ts';
 import { addFriendScene, friendDetailScene, friendRequestScene, idSearchScene } from './screens/friends/add.ts';
 import { friendMenuScene } from './screens/friends/menu.ts';
 import { friendListScene, friendRequestsScene } from './screens/friends/list.ts';
@@ -59,12 +72,13 @@ async function loadMetadata(): Promise<ProtocolMetadata> {
 const client = new BfClient(loadMetadata);
 const accountStore = createStore();
 export const store = { ...accountStore, reset: resetAccount };
+if (import.meta.env.DEV) Object.assign(window, { __store: store }); // screenshots / manual checks
 let account = 0;
 let queue = Promise.resolve();
 const mutations = new Set<RequestClass>([
   'CreateUserRequest', 'DeckEditRequest', 'GachaActionRequest', 'MissionStartRequest', 'MissionEndRequest',
   'TutorialUpdateRequest', 'PresentReceiptRequest', 'FixGiftInfoRequest', 'DailyLoginRequest',
-  'UserLoginCampaignInfoRequest', 'UnitMixRequest', 'UnitEvoRequest', 'UnitSellRequest', 'UnitFavoriteRequest',
+  'UserLoginCampaignInfoRequest', 'UnitMixRequest', 'UnitEvoRequest', 'UnitSellRequest', 'UnitFavoriteRequest', 'ItemSphereEqpRequest', 'ItemEditRequest', 'ItemSellRequest', 'ItemMixRequest', 'TownFacilityUpdateRequest', 'EventTokenExchangePurchaseRequest',
   'FriendApplyRequest', 'FriendAgreeRequest', 'FriendRefuseRequest', 'FriendDeleteRequest',
 ]);
 
@@ -117,6 +131,23 @@ const squads = createSquadService(() => api, () => ({
 const unitOps = createUnitsService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }));
+const itemOps = createItemsService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
+const townData = {
+  facilities: () => session.init.townFacility ?? [], levels: () => session.init.townFacilityLv ?? [],
+  locations: () => session.init.townLocation ?? [], locationLevels: () => (session.init.townLocationLv ?? []).map(l => ({ ...l, id: l.id })),
+};
+const townTargets = {
+  items: (r: Router) => void openItems(r), itemMix: (r: Router) => void openItemMix(r), sphereMix: (r: Router) => void openSphereMix(r),
+  musicHouse: (r: Router) => void openMusicHouse(r), bazaar: (r: Router) => void openBazaar(r), upgrades: (r: Router, select?: { kind: 'facility' | 'location'; id: number }) => void openTownExt(r, select),
+};
+const bazaarOps = createBazaarService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
+const townOps = createTownService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}), store);
 const friendOps = createFriendsService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }));
@@ -180,7 +211,7 @@ registerRoutes({
   home: () => homeScene(store, session.init.progression ?? [], () => session.takeTutorialGifts(), takeLoginCampaign, takeDailySpin),
   units: () => unitsScene(store, session.init.progression ?? []),
   unitMenu: () => unitMenuScene(store, session.init.progression ?? [], {
-    list: r => void openUnitList(r), squad: r => void openSquad(r), fusion: r => void openFusion(r), sell: r => void openSell(r), evolve: r => void openEvolution(r),
+    list: r => void openUnitList(r), squad: r => void openSquad(r), fusion: r => void openFusion(r), sell: r => void openSell(r), spheres: r => void openSpheres(r), evolve: r => void openEvolution(r),
     soon: (r, title) => void openPlaceholder(r, title),
   }),
   unitDetail: id => unitDetailScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], id, unitOps),
@@ -217,6 +248,20 @@ registerRoutes({
   friendRequests: () => friendRequestsScene(store, session.init.progression ?? [], friendOps),
   dailySpin: () => dailySpinScene(store, session.init.progression ?? [], gifts),
   sell: () => sellScene(store, session.init.progression ?? [], unitOps),
+  spheres: () => spheresScene(store, session.init.progression ?? [], itemOps),
+  items: () => itemMenuScene(store, session.init.progression ?? [], {
+    item_box: r => void openItemBox(r), item_edit: r => void openItemEdit(r),
+    item_sell: r => void openItemSell(r), item_mix: r => void openItemMix(r),
+  }),
+  sphereMix: () => itemMixScene('sphere', store, session.init.progression ?? [], itemOps),
+  town: () => townScene(store, session.init.progression ?? [], townData, townOps, townTargets),
+  townExt: select => townExtScene(store, session.init.progression ?? [], townData, townOps, select),
+  bazaar: () => bazaarScene(store, session.init.progression ?? [], bazaarOps),
+  musicHouse: () => musicHouseScene(store, session.init.progression ?? [], () => session.init.sound ?? [], townOps),
+  itemMix: () => itemMixScene('item', store, session.init.progression ?? [], itemOps),
+  itemBox: () => itemListScene('box', store, session.init.progression ?? [], itemOps),
+  itemSell: () => itemListScene('sell', store, session.init.progression ?? [], itemOps),
+  itemEdit: () => itemEditScene(store, session.init.progression ?? [], itemOps),
   giftBox: () => giftBoxScene(store, session.init.progression ?? [], gifts),
 });
 void openTitle(router);

@@ -1,6 +1,6 @@
 import type {
   ApiReply, DailyLoginRewardsUserInfo, FriendInfo, LoginInfoResp, ReinforcementInfo, UserClearMissionInfo,
-  UserEquipItemInfo, UserFavorite, UserGiftInfo, UserLoginCampaignInfo, UserPresentInfo, UserPartyDeckInfo, UserTeamInfo, UserUnitInfo, UserWarehouseInfo,
+  EventTokenInfo, ItemFavorite, PermitReceipe, UserSoundInfo, UserTownLocationDetail, UserTownFacilityInfo, UserTownLocationInfo, UserEquipItemInfo, UserFavorite, UserGiftInfo, UserLoginCampaignInfo, UserPresentInfo, UserPartyDeckInfo, UserTeamInfo, UserUnitInfo, UserWarehouseInfo,
 } from '../api/generated.ts';
 import { applyResponseSections, emptySlices } from './responseSections.ts';
 
@@ -20,6 +20,19 @@ export interface Slices {
   gifts: ReadonlyMap<number, Readonly<UserGiftInfo>>;
   /** The battle item bar (loadout), keyed by disp_order. */
   equip: ReadonlyMap<number, Readonly<UserEquipItemInfo>>;
+  /** Synthesis recipes the town facilities have unlocked (PermitReceipe), keyed by recipe id. */
+  recipes: ReadonlyMap<number, Readonly<PermitReceipe>>;
+  /** My Town: facility levels and location levels (the update request resends both). */
+  townFacilities: ReadonlyMap<number, Readonly<UserTownFacilityInfo>>;
+  townLocations: ReadonlyMap<number, Readonly<UserTownLocationInfo>>;
+  /** Locked warehouse rows (ItemFavorite), keyed by instance id; locked rows cannot be sold. */
+  itemFavorites: ReadonlyMap<number, Readonly<ItemFavorite>>;
+  /** Town resource tiles: remaining taps and the pre-rolled loot, keyed by location id. */
+  townDetails: ReadonlyMap<number, Readonly<UserTownLocationDetail>>;
+  /** Music House tracks you own, keyed by sound id. */
+  sounds: ReadonlyMap<number, Readonly<UserSoundInfo>>;
+  /** Event-token balances (Event Bazaar currencies); timeleft 0 = not featured now, -1 = permanent. */
+  eventTokens: ReadonlyMap<number, Readonly<EventTokenInfo>>;
 }
 
 export interface Store {

@@ -361,15 +361,21 @@
     },
     "EventTokenExchangeInfoRequest": {
       "method": "eventTokenExchangeInfo",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "EventExchangeReq",
+      "response": "ExchangeResp",
+      "evidence": "Wire shape from packet-generator/assets/net/event.kdl; the route is unused (calls post to /bf/gme/action.php by group id)."
     },
     "EventTokenExchangePurchaseRequest": {
       "method": "eventTokenExchangePurchase",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "EventExchangePurchaseReq",
+      "response": "ExchangeResp",
+      "evidence": "Wire shape from packet-generator/assets/net/event.kdl; the route is unused (calls post to /bf/gme/action.php by group id)."
     },
     "EventTokenInfoRequest": {
       "method": "eventTokenInfo",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "EventTokenInfoReq",
+      "response": "EventTokenInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net/event.kdl; the route is unused (calls post to /bf/gme/action.php by group id)."
     },
     "FGPlusGuildRankingRequest": {
       "method": "fGPlusGuildRanking",
@@ -747,23 +753,33 @@
     },
     "ItemEditRequest": {
       "method": "itemEdit",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ItemEditReq",
+      "response": "ItemMixResp",
+      "evidence": "Wire shape from packet-generator/assets/net/items.kdl; the server acks with an empty object, so the empty ItemMixResp stands in for the response."
     },
     "ItemFavoriteRequest": {
       "method": "itemFavorite",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ItemFavoriteReq",
+      "response": "ItemFavoriteResp",
+      "evidence": "Wire shape from packet-generator/assets/net/items.kdl; the server acks with an empty object, so the empty ItemMixResp stands in for the response."
     },
     "ItemMixRequest": {
       "method": "itemMix",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ItemMixReq",
+      "response": "ItemMixResp",
+      "evidence": "Wire shape from packet-generator/assets/net/items.kdl; the server acks with an empty object, so the empty ItemMixResp stands in for the response."
     },
     "ItemSellRequest": {
       "method": "itemSell",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ItemSellReq",
+      "response": "ItemMixResp",
+      "evidence": "Wire shape from packet-generator/assets/net/items.kdl; the server acks with an empty object, so the empty ItemMixResp stands in for the response."
     },
     "ItemSphereEqpRequest": {
       "method": "itemSphereEqp",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ItemSphereEqpReq",
+      "response": "ItemMixResp",
+      "evidence": "Wire shape from packet-generator/assets/net/items.kdl; the server acks with an empty object, so the empty ItemMixResp stands in for the response."
     },
     "ItemUseTimeLimitRequest": {
       "method": "itemUseTimeLimit",
@@ -1077,11 +1093,15 @@
     },
     "TownFacilityUpdateRequest": {
       "method": "townFacilityUpdate",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "TownFacilityUpdateReq",
+      "response": "TownFacilityUpdateResp",
+      "evidence": "Wire shape from packet-generator/assets/net/town.kdl."
     },
     "TownUpdateRequest": {
       "method": "townUpdate",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "TownUpdateReq",
+      "response": "TownUpdateResp",
+      "evidence": "Wire shape from packet-generator/assets/net/town.kdl."
     },
     "TransferCodeCheckRequest": {
       "method": "transferCodeCheck",

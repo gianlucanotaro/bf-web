@@ -33,6 +33,14 @@ export function levelEntry(levelInfo: string, lv: number) {
  * Party in deck order. The first unit is the leader; its leader skill (§6) is applied here,
  * so callers that construct `new Battle(party, waves)` get it without extra arguments.
  */
+export interface SphereRow { id: number; sphere_type: number; item_type: number; skill_type: string; passive_skill_info: string }
+
+/** An equipped sphere as a condition-free extra skill (skill type 2 skips the SBB-level gate). */
+export function sphereSkill(item: SphereRow | undefined): ExtraPassiveSkillRow[] {
+  if (!item || (Number(item.item_type) !== 3 && Number(item.item_type) !== 6) || !item.skill_type) return [];
+  return [{ id: -item.id, skill_type: 2, term_param: String(item.skill_type).split('@').map(() => '').join('@'), process_id: String(item.skill_type), process_param: String(item.passive_skill_info ?? '') }];
+}
+
 export async function buildParty(units: RosterUnit[], friend?: RosterUnit): Promise<Fighter[]> {
   const [umst, smst, slv, lsmst] = await Promise.all([
     loadTable<UnitMst>('F_UNIT_MST', 'UnitMst'),
@@ -60,14 +68,16 @@ export async function buildParty(units: RosterUnit[], friend?: RosterUnit): Prom
     } satisfies Fighter;
   });
   const skillIds = roster.map(u => [u.extra_passive_skill_id || U.get(u.unit_id)?.extra_passive_skill_id, u.extra_passive_skill_id2]);
-  if (skillIds.some(ids => ids.some(id => (id ?? 0) > 0))) {
+  const wearsSphere = roster.some(u => u.equipitem_id || u.equipitem_id2);
+  if (wearsSphere || skillIds.some(ids => ids.some(id => (id ?? 0) > 0))) {
     const [rows, items] = await Promise.all([
-      loadTable<ExtraPassiveSkillRow>('F_EXTRA_PASSIVE_SKILL_MST', 'ExtraPassiveSkillMst'),
-      roster.some(u => u.equipitem_id || u.equipitem_id2)
-        ? loadTable<{ id: number; sphere_type: number }>('F_ITEM_MST', 'ItemMst') : [],
+      skillIds.some(ids => ids.some(id => (id ?? 0) > 0))
+        ? loadTable<ExtraPassiveSkillRow>('F_EXTRA_PASSIVE_SKILL_MST', 'ExtraPassiveSkillMst') : [],
+      wearsSphere ? loadTable<SphereRow>('F_ITEM_MST', 'ItemMst') : [],
     ]);
     const extras = new Map(rows.map(row => [row.id, row]));
     const kinds = new Map(items.map(item => [item.id, item.sphere_type]));
+    const itemById = new Map(items.map(item => [item.id, item]));
     const grants = resolveExtraPassives(roster.map((u, i) => {
       const master = U.get(u.unit_id);
       const hasSbb = Number(u.sbb_id) > 0 || (master?.extra_skill_id ?? 0) > 0;
@@ -75,7 +85,8 @@ export async function buildParty(units: RosterUnit[], friend?: RosterUnit): Prom
       return {
         category: master?.category, unitType: u.unit_type_id, sbbLevel: hasSbb ? u.sbb_lvl : 0,
         sphereIds, sphereTypes: sphereIds.flatMap(id => kinds.get(id) ?? []),
-        skills: skillIds[i]!.flatMap(id => extras.get(id ?? 0) ?? []),
+        // A sphere's effect is an extra-skill style process list ("id,target@..." + "params@...") with no condition.
+        skills: [...skillIds[i]!.flatMap(id => extras.get(id ?? 0) ?? []), ...sphereIds.flatMap(id => sphereSkill(itemById.get(id)))],
       };
     }));
     for (const [i, grant] of grants.entries()) if (grant.length) party[i]!.extraPassives = grant;
