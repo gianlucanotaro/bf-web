@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Battle, applyLeaderSkill, parseLeaderSkill, type Fighter } from '../src/battle/engine.ts';
+// test:unit enumerates its entry points; keep both passive suites under this one.
+import './extra.test.ts';
 
 const f = (over: Partial<Fighter>): Fighter => ({
   key: 'x', side: 'player', unitId: 1, name: 'x', element: 1, maxHp: 1000, hp: 1000, atk: 500, def: 300, rec: 100,
@@ -68,4 +70,24 @@ test('a passive effect changes real damage: spark damage and element weakness bo
 
 test('unsupported passive ids are left out, not guessed', () => {
   assert.equal(parseLeaderSkill('43', '10'), undefined);
+});
+
+test('mitigation (8), HC efficacy (10), chance mitigation (14) and the resist bundle (53) decode to effects', () => {
+  const p = f({ key: 'p0' });
+  apply('8@10@14@53', '20@30@40,100@10,20,15,25,0,0', [p]);
+  assert.equal(p.effects?.mitigation?.value, 20);
+  assert.equal(p.effects?.hcEfficacy?.value, 30);
+  assert.deepEqual([p.effects?.chanceMitigation?.value, p.effects?.chanceMitigation?.chance], [40, 100]);
+  assert.deepEqual([p.effects?.critBaseResist?.value, p.effects?.critBuffResist?.value, p.effects?.elemBaseResist?.value, p.effects?.elemBuffResist?.value], [10, 20, 15, 25]);
+});
+
+test('a 100% chance mitigation lowers damage taken', () => {
+  const mk = (extra?: string) => {
+    const d = f({ key: 'd', side: 'enemy' }), a = f({ key: 'a' });
+    const b = new Battle([f({ key: 'p0' })], [[d]], 7);
+    if (extra) apply('14', extra, [d]);
+    return b.calcAttack(a, d, 1, false);
+  };
+  const plain = mk(), mitigated = mk('50,100');
+  assert.ok(mitigated < plain * 0.7, `${mitigated} vs ${plain}`);
 });

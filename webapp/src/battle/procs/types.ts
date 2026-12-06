@@ -3,7 +3,7 @@ import type { ActionMods, BattleEvent, Fighter } from '../engine.ts';
 export type Stat = 'atk' | 'def' | 'rec' | 'crit';
 export const stats = ['atk', 'def', 'rec', 'crit'] as const;
 export type Effect = 'mitigation' | 'pierce' | 'critDamage' | 'sparkDamage' | 'selfSpark' | 'sparkVulnerability'
-  | 'bcDrop' | 'hcDrop' | 'itemDrop' | 'bcEfficacy' | 'bcTurn' | 'bbAtk' | 'sbbAtk' | 'ubbAtk' | 'guardMitigation' | 'guardFill'
+  | 'bcDrop' | 'hcDrop' | 'hcEfficacy' | 'chanceMitigation' | 'itemDrop' | 'bcEfficacy' | 'bcTurn' | 'bbAtk' | 'sbbAtk' | 'ubbAtk' | 'guardMitigation' | 'guardFill'
   | 'bcHit' | 'healHit' | 'drain' | 'healSpark' | 'bcSpark' | 'sparkCrit' | 'ailedDamage'
   | `resist${number}` | `inflict${number}` | `element${number}` | `weakBonus${number}` | `mitigate${number}`
   | 'critBaseResist' | 'critBuffResist' | 'elemBaseResist' | 'elemBuffResist' | 'sparkBaseResist' | 'sparkBuffResist'

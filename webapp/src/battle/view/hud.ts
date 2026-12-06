@@ -118,7 +118,7 @@ export class Hud {
   setAuto(on: boolean) { this.auto.src = battleArt(on ? 'battle_autooff_btn1.png' : 'battle_auto_btn3.png'); }
 
   /**
-   * The item bar (layout_battle item_icon / item_arrow_*): five slots of 49px starting at x=38, arrows
+   * The item bar (layout_battle item_icon / item_arrow_*): five slots of 55px every 64px from x=8 (the footer's slot frames), arrows
    * page through longer loadouts. `onUse` gets the item id.
    */
   setItems(items: readonly { id: number; thumb: string; count: number }[], onUse: (id: number) => void) {
@@ -129,17 +129,17 @@ export class Hud {
     const draw = () => {
       bar.replaceChildren();
       items.slice(page * 5, page * 5 + 5).forEach((it, i) => {
-        const slot = el('div', { x: 38 + i * 49, y: 20, w: 49, h: 74 }, bar);
+        const slot = el('div', { x: 8 + i * 64, y: 6.5, w: 55, h: 84 }, bar);
         slot.className = 'btn';
         slot.setAttribute('aria-label', `item ${it.id}`);
-        img(slot, `item/${it.thumb}`, { x: 0, y: 0, w: 49, h: 49 });
-        const n = el('div', { x: 0, y: 49, w: 49, h: 14, lineHeight: '14px', textAlign: 'center', fontSize: '11px', pointerEvents: 'none' }, slot);
+        img(slot, `item/${it.thumb}`, { x: 3, y: 10, w: 49, h: 49 });
+        const n = el('div', { x: 0, y: 62, w: 55, h: 14, lineHeight: '14px', textAlign: 'center', fontSize: '11px', pointerEvents: 'none' }, slot);
         n.className = 'label';
         n.textContent = `x${it.count}`;
         slot.addEventListener('click', () => onUse(it.id));
       });
-      if (pages > 1) for (const [dir, x] of [[-1, 3], [1, 288.5]] as const) {
-        const a = el('div', { x, y: 36, w: 28, h: 27, lineHeight: '27px', textAlign: 'center', fontSize: '18px' }, bar);
+      if (pages > 1) for (const [dir, x] of [[-1, 4], [1, 288]] as const) {
+        const a = el('div', { x, y: -9, w: 28, h: 20, lineHeight: '20px', textAlign: 'center', fontSize: '18px' }, bar);
         a.className = 'btn label';
         a.textContent = dir < 0 ? '◀' : '▶';
         a.addEventListener('click', () => { page = (page + dir + pages) % pages; draw(); });

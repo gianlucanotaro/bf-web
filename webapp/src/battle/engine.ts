@@ -7,7 +7,7 @@
 // then the enemy phase (endPlayerPhase()). playTurn()/autoOrders() wrap both.
 
 import { MonsterAi, searchTarget } from './ai.ts';
-import { LEADER_PASSIVES } from './passives.ts';
+import { decodePassive } from './passives.ts';
 import { PROC_REGISTRY } from './procs/index.ts';
 import { fill, heal, setEffect, stats, value, type Effect, type TimedEffect } from './procs/types.ts';
 import { inflict } from './procs/status.ts';
@@ -87,12 +87,16 @@ export interface Fighter {
   buffs: { atk: number; def: number; rec: number; turns: number; crit?: number };
   /** Remaining turns per stat buff; each stat expires on its own (§2 proc 5). */
   buffTurns?: { atk: number; def: number; rec: number; crit: number };
-  /** Leader-skill percentages applied by the Battle constructor. */
+  /** Stat percentages from the party's leader skills and this fighter's eligible extra passives. */
   ls?: { atk: number; def: number; rec: number; crit: number };
+  extraPassives?: LeaderPassive[];
   hot?: { lo: number; hi: number; recPct: number; turns: number };
   baseMaxHp?: number;
   maxHpBoost?: { flat: number; pct: number };
   effects?: Partial<Record<Effect, TimedEffect>>;
+  /** Restore permanent grants when a timed proc using the same effect expires. */
+  passiveEffects?: Partial<Record<Effect, TimedEffect>>;
+  passiveHot?: Fighter['hot'];
   ailments?: Record<number, number>;
   guarding?: boolean;
   // Enemy-only (MonsterMst, §4/§7). `ai` / `skills` / `actRate` come from the monster's ai_id and monster_skill_id (setup.ts).
@@ -157,12 +161,12 @@ const NO_MODS: ActionMods = { atkPct: 0, atkAdd: 0, critPct: 0, bcPct: 0, hcPct:
 
 export const SKIPPED_PROCS = new Set<number>();
 
-/** Apply a leader skill (§6) to the party: additive % on ATK/DEF/REC/crit, max HP boost. Idempotent per fighter. */
-export function applyLeaderSkill(party: Fighter[], ls: LeaderSkill) {
-  const passives = ls.passives ?? [ls];
+/** Apply shared leader bonuses and resolved extra skills together, so HP is scaled and rounded once. */
+export function applyPartyPassives(party: Fighter[], shared: LeaderPassive[]) {
   const elementCount = new Set(party.map((m) => m.element).filter(Boolean)).size;
   for (const f of party) {
     if (f.ls) continue;
+    const passives = f.extraPassives ? shared.concat(f.extraPassives) : shared;
     const apply = passives.filter((p) => (!p.elements.length || p.elements.includes(f.element)) && (p.minElements ?? 0) <= elementCount);
     if (!apply.length) continue;
     // Conditional stat passives (41) contribute through `stats` once their element-count condition holds.
@@ -179,11 +183,19 @@ export function applyLeaderSkill(party: Fighter[], ls: LeaderSkill) {
       for (const e of p.effects ?? []) {
         const have = f.effects?.[e.key];
         setEffect(f, e.key, (have?.value ?? 0) + e.value, Infinity, e.high !== undefined || e.chance !== undefined ? { high: e.high, chance: e.chance } : undefined);
+        (f.passiveEffects ??= {})[e.key] = f.effects![e.key];
       }
-      if (p.hot) f.hot = p.hot;
+      if (p.hot) {
+        f.hot = { ...p.hot };
+        if (p.hot.turns === Infinity) f.passiveHot = f.hot;
+      }
       if (p.bcCostPct && f.burst) f.burst.cost = Math.max(0, f.burst.cost * (1 - p.bcCostPct / 100));
     }
   }
+}
+
+export function applyLeaderSkill(party: Fighter[], ls: LeaderSkill) {
+  applyPartyPassives(party, ls.passives ?? [ls]);
 }
 
 /**
@@ -210,23 +222,10 @@ export function parseLeaderSkill(processId: string, processParam: string): Leade
   const groups = String(processParam).split('@');
   const passives: LeaderPassive[] = [];
   ids.forEach((id, i) => {
-    const decode = LEADER_PASSIVES.get(Number(id));
-    if (id !== '1' && id !== '2' && !decode) return;
     try {
       const p = parseParams(groups[i], `leader skill passive ${id}`);
-      if (decode && id !== '1' && id !== '2') {
-        const extra = decode(p.map(v => v ?? 0));
-        if (extra) passives.push({ elements: [], atk: 0, def: 0, rec: 0, crit: 0, hp: 0, ...extra });
-      } else if (id === '1') {
-        const [atk = 0, def = 0, rec = 0, crit = 0, hp = 0] = p;
-        passives.push({ elements: [], atk, def, rec, crit, hp });
-      } else {
-        const [e1 = 0, e2 = 0, atk = 0, def = 0, rec = 0, crit = 0, hp = 0] = p;
-        for (const e of [e1, e2]) {
-          if (!Number.isInteger(e) || e < 0 || e > 6) throw new BattleSetupError(`leader skill passive 2: bad element ${e}`);
-        }
-        passives.push({ elements: [e1, e2].filter((e) => e > 0), atk, def, rec, crit, hp });
-      }
+      const passive = decodePassive(Number(id), p.map(v => v ?? 0));
+      if (passive) passives.push(passive);
     } catch (err) {
       if (!(err instanceof BattleSetupError)) throw err;
     }
@@ -306,7 +305,7 @@ export class Battle {
     this.party = party;
     this.waves = waves;
     this.rand = rng(seed);
-    if (leader) applyLeaderSkill(this.party, leader);
+    applyPartyPassives(this.party, leader?.passives ?? (leader ? [leader] : []));
     for (const f of [...party, ...waves.flat()]) {
       if (f.burst && disableUnsupportedBurst(f.burst, f.key)) f.burst = undefined;
       validateFighter(f);
@@ -396,6 +395,8 @@ export class Battle {
     const flat = atk / this.randi(RULES.flatDivMin, RULES.flatDivMax);
     let dmg = Math.max(0, (atk - def / 3) * elem * mult + flat);
     dmg *= 1 + (mods.dmgPct - value(d, 'mitigation') - value(d, `mitigate${a.element}`)) / 100;
+    const chanceMit = d.effects?.chanceMitigation;
+    if (chanceMit && chanceMit.value && this.chance(chanceMit.chance ?? 0)) dmg *= Math.max(0, 1 - chanceMit.value / 100);
     if (d.guarding) dmg *= Math.max(0, RULES.guardMult - value(d, 'guardMitigation') / 100);
     return Math.max(1, Math.floor(dmg));
   }
@@ -590,7 +591,7 @@ export class Battle {
       const hurt = this.alive(this.party).filter((p) => p.hp < p.maxHp);
       const to = this.pick(hurt.length ? hurt : this.alive(this.party));
       if (to) {
-        const amount = Math.max(1, Math.floor(this.totalRec(to) / this.randf(RULES.hcDivMin, RULES.hcDivMax)));
+        const amount = Math.max(1, Math.floor(this.totalRec(to) / this.randf(RULES.hcDivMin, RULES.hcDivMax) * Math.max(0, 1 + value(to, 'hcEfficacy') / 100)));
         to.hp = Math.min(to.maxHp, to.hp + amount);
         hc = 1;
         this.result.hcCollected++;
@@ -700,7 +701,7 @@ export class Battle {
         const amount = this.randi(p.hot.lo, p.hot.hi) + Math.floor((this.totalRec(p) * (1 + p.hot.recPct / 100)) / 10);
         p.hp = Math.min(p.maxHp, p.hp + amount);
         ev.push({ t: 'heal', target: p.key, amount });
-        if (--p.hot.turns <= 0) p.hot = undefined;
+        if (--p.hot.turns <= 0) p.hot = p.passiveHot;
       }
     }
     for (const f of [...this.party, ...this.enemies]) {
@@ -716,7 +717,11 @@ export class Battle {
         else f.ailments![+id] = turns - 1;
       }
       for (const key of Object.keys(f.effects ?? {}) as Effect[]) {
-        if (--f.effects![key]!.turns <= 0) delete f.effects![key];
+        if (--f.effects![key]!.turns <= 0) {
+          const permanent = f.passiveEffects?.[key];
+          if (permanent) f.effects![key] = permanent;
+          else delete f.effects![key];
+        }
       }
     }
     ev.push({ t: 'turn', turn: this.turn });

@@ -1,15 +1,18 @@
 // Build engine fighters from the player's units (GetUserInfo), the tables and MissionStart's waves.
 // Rules referenced as §n are in work/re/BATTLE_SPEC.md.
 import { loadTable } from '../data/tables.ts';
+import type { UserUnitInfo } from '../api/generated.ts';
 import type { UserUnit } from '../game/session.ts';
 import { MonsterAi, type AiTable } from './ai.ts';
-import { applyLeaderSkill, BattleSetupError, disableUnsupportedBurst, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter, type LeaderSkill } from './engine.ts';
+import { applyPartyPassives, BattleSetupError, disableUnsupportedBurst, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter, type LeaderSkill } from './engine.ts';
+import { resolveExtraPassives, type ExtraPassiveSkillRow } from './extra.ts';
 import type { MissionWaves } from './protocol.ts';
 
-interface UnitMst { id: number; unit_name: string; element: number; damage_frame: string; drop_check_count: number; skill_id: number; leader_skill_id?: number }
+interface UnitMst { id: number; unit_name: string; element: number; damage_frame: string; drop_check_count: number; skill_id: number; leader_skill_id?: number; extra_skill_id?: number; extra_passive_skill_id?: number; category?: number }
 interface SkillMst { id: number; skill_name: string; process_id: string; target_area: string; target_type?: string; damage_frame: string; element: number; drop_check_cnt?: number }
 interface SkillLevelMst { skill_id: number; level_info: string }
 interface LeaderSkillMst { leader_skill_id: number; process_id: string; process_param: string }
+type RosterUnit = UserUnit & Partial<Pick<UserUnitInfo, 'extra_passive_skill_id' | 'extra_passive_skill_id2' | 'equipitem_id' | 'equipitem_id2'>>;
 
 /**
  * level_info "lv:cost:p1,p2,..@q1,..|lv:...": cost in gauge points, 100 per BC (§3). The cost is kept exact
@@ -30,7 +33,7 @@ export function levelEntry(levelInfo: string, lv: number) {
  * Party in deck order. The first unit is the leader; its leader skill (§6) is applied here,
  * so callers that construct `new Battle(party, waves)` get it without extra arguments.
  */
-export async function buildParty(units: UserUnit[], friend?: UserUnit): Promise<Fighter[]> {
+export async function buildParty(units: RosterUnit[], friend?: RosterUnit): Promise<Fighter[]> {
   const [umst, smst, slv, lsmst] = await Promise.all([
     loadTable<UnitMst>('F_UNIT_MST', 'UnitMst'),
     loadTable<SkillMst>('F_SKILL_MST', 'SkillMst'),
@@ -42,7 +45,7 @@ export async function buildParty(units: UserUnit[], friend?: UserUnit): Promise<
   const L = new Map(slv.map((l) => [l.skill_id, l]));
   const own = units.slice(0, 5);
   const roster = friend ? [...own, friend] : own;
-  const party = roster.map((u, i) => {
+  const party: Fighter[] = roster.map((u, i) => {
     const isFriend = friend !== undefined && i === own.length;
     const m = U.get(u.unit_id);
     const hp = u.base_hp + u.add_hp + u.ext_hp;
@@ -56,6 +59,27 @@ export async function buildParty(units: UserUnit[], friend?: UserUnit): Promise<
       buffs: { atk: 0, def: 0, rec: 0, crit: 0, turns: 0 },
     } satisfies Fighter;
   });
+  const skillIds = roster.map(u => [u.extra_passive_skill_id || U.get(u.unit_id)?.extra_passive_skill_id, u.extra_passive_skill_id2]);
+  if (skillIds.some(ids => ids.some(id => (id ?? 0) > 0))) {
+    const [rows, items] = await Promise.all([
+      loadTable<ExtraPassiveSkillRow>('F_EXTRA_PASSIVE_SKILL_MST', 'ExtraPassiveSkillMst'),
+      roster.some(u => u.equipitem_id || u.equipitem_id2)
+        ? loadTable<{ id: number; sphere_type: number }>('F_ITEM_MST', 'ItemMst') : [],
+    ]);
+    const extras = new Map(rows.map(row => [row.id, row]));
+    const kinds = new Map(items.map(item => [item.id, item.sphere_type]));
+    const grants = resolveExtraPassives(roster.map((u, i) => {
+      const master = U.get(u.unit_id);
+      const hasSbb = Number(u.sbb_id) > 0 || (master?.extra_skill_id ?? 0) > 0;
+      const sphereIds = [u.equipitem_id ?? 0, u.equipitem_id2 ?? 0].filter(id => id > 0);
+      return {
+        category: master?.category, unitType: u.unit_type_id, sbbLevel: hasSbb ? u.sbb_lvl : 0,
+        sphereIds, sphereTypes: sphereIds.flatMap(id => kinds.get(id) ?? []),
+        skills: skillIds[i]!.flatMap(id => extras.get(id ?? 0) ?? []),
+      };
+    }));
+    for (const [i, grant] of grants.entries()) if (grant.length) party[i]!.extraPassives = grant;
+  }
   // The squad leader's skill and the friend leader's skill both apply; percentages add (§6).
   const skillOf = (u: UserUnit | undefined): LeaderSkill | undefined => {
     if (!u) return undefined;
@@ -64,7 +88,8 @@ export async function buildParty(units: UserUnit[], friend?: UserUnit): Promise<
     return row ? parseLeaderSkill(row.process_id, row.process_param) : undefined;
   };
   const skills = [skillOf(units[0]), skillOf(friend)].filter((x): x is LeaderSkill => x !== undefined);
-  if (skills.length) applyLeaderSkill(party, { ...skills[0]!, passives: skills.flatMap((k) => k.passives ?? [k]) });
+  // Without a roster leader skill, Battle can still receive one explicitly and combine it with the extras.
+  if (skills.length) applyPartyPassives(party, skills.flatMap(k => k.passives ?? [k]));
   return party;
 }
 
