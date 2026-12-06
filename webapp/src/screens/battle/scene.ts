@@ -11,7 +11,8 @@ import { Battle, type BattleEvent, type Fighter } from '../../battle/engine.ts';
 import type { quests } from '../../game/services/quest.ts';
 import type { ReinforcementInfo } from '../../api/generated.ts';
 import { helperUnit } from '../../game/services/friends.ts';
-import { buildParty, buildWaves } from '../../battle/setup.ts';
+import type { AiTable } from '../../battle/ai.ts';
+import { attachEnemyBehaviour, buildParty, buildWaves } from '../../battle/setup.ts';
 import { BattleFx } from '../../battle/view/effects.ts';
 import { AILMENT_NAMES, popBadge, StatusLayer } from '../../battle/view/statusIcons.ts';
 import { Field, FIELD_H, TICK_MS, type Actor } from '../../battle/view/field.ts';
@@ -62,6 +63,11 @@ export const battleScene = (
       });
       signal.throwIfAborted();
       const waves = buildWaves(attempt.waves);
+      // Monster AI rows (public/ai.json) and monster skills; without the table the monsters just attack.
+      await fetch('/ai.json').then(r => r.json() as Promise<AiTable>)
+        .then(table => attachEnemyBehaviour(waves, table, (attempt.waves.skills ?? []) as never))
+        .catch(error => console.warn('enemy AI unavailable, monsters will only attack', error));
+      signal.throwIfAborted();
       const { lease, animations } = await preloadBattleAssets(party, waves, signal);
       onDispose(() => lease.release());
       signal.throwIfAborted();

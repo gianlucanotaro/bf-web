@@ -6,6 +6,7 @@
 // Flow (§7): player phase — each living unit acts once, immediately (act());
 // then the enemy phase (endPlayerPhase()). playTurn()/autoOrders() wrap both.
 
+import { MonsterAi, searchTarget } from './ai.ts';
 import { PROC_REGISTRY } from './procs/index.ts';
 import { fill, heal, setEffect, stats, value, type Effect, type TimedEffect } from './procs/types.ts';
 import { inflict } from './procs/status.ts';
@@ -82,7 +83,8 @@ export interface Fighter {
   effects?: Partial<Record<Effect, TimedEffect>>;
   ailments?: Record<number, number>;
   guarding?: boolean;
-  // Enemy-only (MonsterMst, §4/§7).
+  // Enemy-only (MonsterMst, §4/§7). `ai` / `skills` / `actRate` come from the monster's ai_id and monster_skill_id (setup.ts).
+  ai?: MonsterAi; skills?: BurstDef[]; actRate?: number;
   zel?: number; karma?: number; zelDrops?: number; karmaDrops?: number;
   minAct?: number; maxAct?: number;
   pos?: { x: number; y: number };
@@ -384,8 +386,10 @@ export class Battle {
       const gain = a.effects?.guardFill;
       if (gain) fill(a, gain.value, gain.percentFill ?? 0, ev);
     } else if (action === 'burst' && this.canBurst(a)) {
+      this.lastAction.set(key, 'bb_use');
       this.burst(a, ev, startFrame, targetKey);
     } else {
+      this.lastAction.set(key, 'attack');
       const target = this.enemies.find((e) => e.key === targetKey && e.hp > 0);
       this.attack(a, target, ev, NO_MODS, a.hits, a.element, false, startFrame, a.dropChecks);
     }
@@ -405,6 +409,7 @@ export class Battle {
       if (e.ailments?.[6]) continue;
       const lo = Math.max(0, Math.floor(e.minAct ?? 1));
       const hi = Math.max(lo, Math.floor(e.maxAct ?? lo));
+      if (e.ai) { this.enemyAiTurn(e, lo, hi, ev); continue; }
       const n = this.randi(lo, hi);
       for (let i = 0; i < n && this.alive(this.party).length; i++) {
         this.attack(e, undefined, ev, NO_MODS, e.hits, e.element, false, 0, 0);
@@ -413,6 +418,38 @@ export class Battle {
     if (!this.alive(this.party).length) { this.finish(false, ev); return ev; }
     this.newTurn(ev);
     return ev;
+  }
+
+  /** What each player unit did last (bb_use / attack): the AI's party conditions read it. */
+  private readonly lastAction = new Map<string, string>();
+
+  /**
+   * One monster's turn under its AI (ai.ts): the action budget is act_min plus a roll per extra action up to
+   * act_max at act_rate percent (MonsterUnit::initTurnChild); each decision is an attack, a monster skill (the
+   * ordinary skill's procs, sides swapped), a guard, a wait or the end of the turn.
+   */
+  private enemyAiTurn(e: Fighter, lo: number, hi: number, ev: BattleEvent[]) {
+    let budget = lo;
+    for (let i = lo; i < hi; i++) if (this.rand() * 100 < (e.actRate ?? 100)) budget++;
+    const env = {
+      hpPct: e.maxHp ? (e.hp / e.maxHp) * 100 : 0,
+      opposing: new Set(this.lastAction.values()) as ReadonlySet<string>,
+      skillFree: (slot: number) => slot === 0 ? !!e.skills?.length : !!e.skills?.[slot - 1],
+      random: () => this.rand(),
+    };
+    for (const d of e.ai!.turn(this.turn, budget, env)) {
+      const foes = this.alive(this.party);
+      if (!foes.length || e.hp <= 0) break;
+      const pool = d.pool === 1 ? this.alive(this.enemies) : foes;
+      const view = pool.map(f => ({ hp: f.hp, maxHp: f.maxHp, atk: f.atk, def: f.def, element: f.element, bc: f.bc, cost: f.burst?.cost ?? 0, ailed: Object.keys(f.ailments ?? {}).length > 0 }));
+      const target = pool[searchTarget(d.term, view, e.element, () => this.rand())];
+      if (d.type === 'guard') { e.guarding = true; ev.push({ t: 'guard', target: e.key }); continue; }
+      if (d.type === 'skill' && e.skills?.length) {
+        const skill = d.skill ? e.skills[d.skill - 1] : this.pick(e.skills);
+        if (skill) { this.burst(e, ev, 0, target?.key, skill, target); continue; }
+      }
+      if (d.type === 'attack' || d.type === 'skill') this.attack(e, d.pool === 1 ? undefined : target, ev, NO_MODS, e.hits, e.element, false, 0, 0);
+    }
   }
 
   /** Convenience: run the given orders, then the enemy phase. */
@@ -549,26 +586,32 @@ export class Battle {
   }
 
   /** Brave Burst (§2): spend the gauge, run the procs in order. */
-  private burst(a: Fighter, ev: BattleEvent[], startFrame: number, targetKey?: string) {
-    const b = a.burst!;
-    a.bc -= b.cost;
-    this.result.burstsUsed++;
-    ev.push({ t: 'bc', target: a.key, bc: a.bc });
+  private burst(a: Fighter, ev: BattleEvent[], startFrame: number, targetKey?: string, skill?: BurstDef, chosen?: Fighter) {
+    // A player's burst spends gauge; a monster skill (enemy AI) is free and runs the same procs with the sides swapped.
+    const b = skill ?? a.burst!;
+    const mine = a.side === 'player';
+    const alliesOf = mine ? this.party : this.enemies;
+    const foesOf = mine ? this.enemies : this.party;
+    if (!skill) {
+      a.bc -= b.cost;
+      this.result.burstsUsed++;
+      ev.push({ t: 'bc', target: a.key, bc: a.bc });
+    }
     let attacked = false;
     const announce = () => {
       if (!attacked) ev.push({ t: 'attack', actor: a.key, target: a.key, burst: true });
       attacked = true;
     };
-    const selected = this.enemies.find(f => f.key === targetKey && f.hp > 0);
+    const selected = chosen ?? foesOf.find(f => f.key === targetKey && f.hp > 0);
     for (const p of b.procs) {
       PROC_REGISTRY.get(p.id)!.apply({
         actor: a, params: p.params, events: ev, announce,
-        allies: () => this.alive(this.party),
+        allies: () => this.alive(alliesOf),
         totalRec: f => this.totalRec(f), buffTurns: f => this.buffTurns(f),
         random: (lo, hi) => this.range(lo, hi), chance: pct => this.chance(pct),
         targets: (side, dead = false) => {
           const ally = p.targetType === undefined ? side === 'ally' : p.targetType !== 2;
-          const group = p.targetType === 3 ? [a] : ally ? this.party : this.enemies;
+          const group = p.targetType === 3 ? [a] : ally ? alliesOf : foesOf;
           const valid = group.filter(f => dead ? f.hp <= 0 : f.hp > 0);
           if (p.targetAll ?? (ally || b.targetAll)) return valid;
           const target = selected && valid.includes(selected) ? selected : ally && valid.includes(a) ? a : this.pick(valid);

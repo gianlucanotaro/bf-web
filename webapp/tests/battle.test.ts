@@ -349,3 +349,30 @@ test('#11 invalid frame and position strings fall back instead of NaN', () => {
   const [w] = buildWaves(mission([monster(1)], [{ id: 1, pos: 'bad:300' }, { id: 1, pos: '120:' }, { id: 1, pos: '' }]));
   assert.deepEqual(w!.map((e) => e.pos), [{ x: 200, y: 300 }, { x: 120, y: 300 }, { x: 200, y: 300 }]);
 });
+
+test('monster AI: a skill row casts the monster skill with the sides swapped, then plain attacks', async () => {
+  const { MonsterAi } = await import('../src/battle/ai.ts');
+  // Skill 1 = proc 2 (heal all allies); AI: heal once while hurt, otherwise attack.
+  const heal = { id: 7, name: 'Mend', cost: 0, procs: [{ id: 2, params: [100, 100, 0, 0] }], hits: [{ frame: 0, pct: 100 }], targetAll: false, element: 1 };
+  const ai = new MonsterAi([
+    { p: 1, c: 100, t: 1, s: 'random', sc: [['skill', 1], ['hp_pr_under', 90], ['limited_act', 1]], pc: [], a: ['skill', [], 1] },
+    { p: 2, c: 100, t: 2, s: 'random', sc: [], pc: [], a: ['attack', [], 1] },
+  ]);
+  const foe = f({ key: 'w0e0', side: 'enemy', maxHp: 1000, hp: 400, ai, skills: [heal], minAct: 1, maxAct: 1 });
+  const hero = f({ key: 'p0', maxHp: 100000, hp: 100000, def: 1000, atk: 1 });
+  const b = new Battle([hero], [[foe]], 5);
+  const first = b.endPlayerPhase();
+  assert.ok(first.some((e) => e.t === 'heal' && e.target === 'w0e0'), 'the monster healed itself with its skill');
+  assert.ok(foe.hp > 400);
+  const second = b.endPlayerPhase();
+  assert.ok(second.some((e) => e.t === 'hit' && e.actor === 'w0e0'), 'then it attacks (the skill row is limited to one use)');
+});
+
+test('monster AI: act budget comes from min/max act and act_rate', async () => {
+  const { MonsterAi } = await import('../src/battle/ai.ts');
+  const ai = new MonsterAi([]);
+  const foe = f({ key: 'w0e0', side: 'enemy', ai, minAct: 2, maxAct: 2 });
+  const hero = f({ key: 'p0', maxHp: 1e6, hp: 1e6, def: 1e6 });
+  const hits = new Battle([hero], [[foe]], 3).endPlayerPhase().filter((e) => e.t === 'attack' && e.actor === 'w0e0');
+  assert.equal(hits.length, 2);
+});

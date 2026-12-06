@@ -40,7 +40,7 @@ export function createQuestService(getApi: () => Api, getIdentity: () => LoginIn
       let submission: Promise<MissionRewardInfo> | undefined;
       let abandonment: Promise<void> | undefined;
       return {
-        waves: { groups: start.battle_groups, monsterGroups: start.battle_monster_groups, monsters: start.monsters },
+        waves: { groups: start.battle_groups, monsterGroups: start.battle_monster_groups, monsters: start.monsters, skills: start.battle_skills as never },
         async finish(result) {
           if (abandonment) throw new Error('This quest was abandoned');
           submission ??= api.missionEnd({

@@ -2,6 +2,7 @@
 // Rules referenced as §n are in work/re/BATTLE_SPEC.md.
 import { loadTable } from '../data/tables.ts';
 import type { UserUnit } from '../game/session.ts';
+import { MonsterAi, type AiTable } from './ai.ts';
 import { applyLeaderSkill, BattleSetupError, disableUnsupportedBurst, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter, type LeaderSkill } from './engine.ts';
 import type { MissionWaves } from './protocol.ts';
 
@@ -47,35 +48,7 @@ export async function buildParty(units: UserUnit[], friend?: UserUnit): Promise<
     const hp = u.base_hp + u.add_hp + u.ext_hp;
     const skillId = Number(u.bb_id || m?.skill_id || 0);
     const s = S.get(skillId);
-    let burst: BurstDef | undefined;
-    if (s) {
-      try {
-        const lvl = levelEntry(L.get(skillId)?.level_info ?? '', u.bb_lvl || 1);
-        const ids = String(s.process_id).split('@').map(Number);
-        const dc = s.drop_check_cnt === undefined || s.drop_check_cnt === null ? undefined : num(s.drop_check_cnt);
-        const areas = String(s.target_area).split('@');
-        const types = String(s.target_type ?? '').split('@');
-        const frames = String(s.damage_frame ?? '').split('@');
-        burst = {
-          id: s.id, name: s.skill_name, cost: lvl.cost,
-          procs: ids.map((id, k) => ({
-            id, params: lvl.params[k] ?? [],
-            targetAll: areas[k] === '2', targetType: types[k] ? Number(types[k]) : undefined,
-            hits: parseHits(frames[k]),
-          })),
-          hits: parseHits(frames[0]), targetAll: areas[0] === '2', element: s.element || (m?.element ?? 0),
-          // An explicit 0 means the BB drops no BC (§3); only an absent value falls back to the unit's count.
-          dropChecks: dc,
-        };
-        if (disableUnsupportedBurst(burst, `unit ${u.unit_id}`)) burst = undefined;
-        else validateBurst(burst, `unit ${u.unit_id} skill ${skillId}`);
-      } catch (err) {
-        if (!(err instanceof BattleSetupError)) throw err;
-        // Malformed skill data: the unit fights without a burst rather than with NaN damage or a stuck gauge.
-        console.warn(`battle setup: ${err.message}; burst disabled`);
-        burst = undefined;
-      }
-    }
+    const burst = s ? makeBurst(s, L.get(skillId)?.level_info ?? '', u.bb_lvl || 1, m?.element ?? 0, `unit ${u.unit_id}`) : undefined;
     return {
       key: isFriend ? 'p5' : `p${i}`, slot: isFriend ? 5 : undefined, side: 'player', unitId: u.unit_id, name: m?.unit_name ?? `Unit ${u.unit_id}`, element: m?.element ?? 0,
       maxHp: hp, hp, atk: u.base_atk + u.add_atk + u.ext_atk, def: u.base_def + u.add_def + u.ext_def, rec: u.base_rec + u.add_rec + u.ext_rec,
@@ -94,6 +67,70 @@ export async function buildParty(units: UserUnit[], friend?: UserUnit): Promise<
   if (skills.length) applyLeaderSkill(party, { ...skills[0]!, passives: skills.flatMap((k) => k.passives ?? [k]) });
   return party;
 }
+
+
+/** One skill row + its level row as a BurstDef (player burst or monster skill); undefined when the data is unusable. */
+export function makeBurst(s: SkillMst, levelInfo: string, level: number, fallbackElement: number, label: string): BurstDef | undefined {
+  try {
+    const lvl = levelEntry(levelInfo, level);
+    const ids = String(s.process_id).split('@').map(Number);
+    const dc = s.drop_check_cnt === undefined || s.drop_check_cnt === null ? undefined : num(s.drop_check_cnt);
+    const areas = String(s.target_area).split('@');
+    const types = String((s as { target_type?: string }).target_type ?? '').split('@');
+    const frames = String(s.damage_frame ?? '').split('@');
+    const burst: BurstDef = {
+      id: s.id, name: s.skill_name, cost: lvl.cost,
+      procs: ids.map((id, k) => ({
+        id, params: lvl.params[k] ?? [],
+        targetAll: areas[k] === '2', targetType: types[k] ? Number(types[k]) : undefined,
+        hits: parseHits(frames[k]),
+      })),
+      hits: parseHits(frames[0]), targetAll: areas[0] === '2', element: s.element || fallbackElement,
+      // An explicit 0 means the BB drops no BC (§3); only an absent value falls back to the unit's count.
+      dropChecks: dc,
+    };
+    if (disableUnsupportedBurst(burst, label)) return undefined;
+    validateBurst(burst, `${label} skill ${s.id}`);
+    return burst;
+  } catch (err) {
+    if (!(err instanceof BattleSetupError)) throw err;
+    // Malformed skill data: the unit fights without a burst rather than with NaN damage or a stuck gauge.
+    console.warn(`battle setup: ${err.message}; burst disabled`);
+    return undefined;
+  }
+}
+
+/**
+ * Give the monsters their AI and skills: `aiTable` is public/ai.json (scripts/gen_ai_table.py); a monster's
+ * monster_skill_id is "skillId[:showName]@..." joining to the ordinary skill table (monster-only skill rows
+ * arrive in MissionStart's battle_skills and are passed as `extraSkills`).
+ */
+export async function attachEnemyBehaviour(waves: Fighter[][], aiTable: AiTable, extraSkills: readonly SkillMst[] = []) {
+  const [smst, slv] = await Promise.all([
+    loadTable<SkillMst>('F_SKILL_MST', 'SkillMst'),
+    loadTable<SkillLevelMst>('F_SKILL_LEVEL_MST', 'SkillLevelMst'),
+  ]);
+  const S = new Map([...smst, ...extraSkills].map((x) => [x.id, x]));
+  const L = new Map(slv.map((l) => [l.skill_id, l]));
+  for (const f of waves.flat()) {
+    const meta = enemyMeta.get(f);
+    if (!meta) continue;
+    const rows = aiTable[String(meta.aiId)];
+    if (rows) f.ai = new MonsterAi(rows);
+    f.actRate = meta.actRate;
+    const skills: BurstDef[] = [];
+    for (const entry of meta.skills.split('@').filter(Boolean)) {
+      const id = Number(entry.split(':')[0]);
+      const s = S.get(id);
+      const burst = s ? makeBurst(s, L.get(id)?.level_info ?? '', 1, f.element, `monster ${f.name}`) : undefined;
+      // A slot that cannot be built stays as an inert placeholder so slot numbers keep matching the AI rows.
+      skills.push(burst ?? { id, name: '', cost: 0, procs: [], hits: [], targetAll: false, element: f.element });
+    }
+    if (skills.length) f.skills = skills;
+  }
+}
+
+const enemyMeta = new WeakMap<Fighter, { aiId: number; actRate: number; skills: string }>();
 
 export function buildWaves(start: MissionWaves): Fighter[][] {
   const M = new Map(start.monsters.map((m) => [m.monster_id, m]));
@@ -117,7 +154,7 @@ export function buildWaves(start: MissionWaves): Fighter[][] {
         const minAct = actCount(m.min_act_count, 'min_act_count', ids) ?? 1;
         const maxAct = actCount(m.max_act_count, 'max_act_count', ids) ?? minAct;
         if (maxAct < minAct) throw new BattleSetupError(`${ids}: act count range ${minAct}..${maxAct}`);
-        return {
+        const fighter: Fighter = {
           key: `w${w}e${i}`, side: 'enemy', unitId: m.unit_id, name: m.base_name, element: m.element,
           maxHp: m.hp, hp: m.hp, atk: m.atk, def: m.def, rec: 0, hits: parseHits(m.damage_frame),
           dropChecks: m.drop_check_count, bc: 0, buffs: { atk: 0, def: 0, rec: 0, crit: 0, turns: 0 },
@@ -126,6 +163,8 @@ export function buildWaves(start: MissionWaves): Fighter[][] {
           minAct, maxAct,
           pos: { x, y },
         } satisfies Fighter;
+        enemyMeta.set(fighter, { aiId: Number(m.ai_id ?? 0), actRate: Number(m.act_rate ?? 100), skills: String(m.monster_skill_id ?? '') });
+        return fighter;
       }));
   if (!waves.some((w) => w.length)) throw new BattleSetupError('MissionStart: the mission has no monsters');
   return waves;
