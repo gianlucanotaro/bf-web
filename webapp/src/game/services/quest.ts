@@ -49,7 +49,7 @@ export function createQuestService(getApi: () => Api, getIdentity: () => LoginIn
               serial_id: mission.serial_id, drop_info: mission.drop_info, mission_status: result.win ? 2 : 1,
             }],
             battle_result: [{
-              use_item_log: '', zel: result.zel, karma: result.karma, clear_turns: String(result.turns),
+              use_item_log: Object.entries(result.itemsUsed).map(([id, n]) => `${id}:${n}`).join(','), zel: result.zel, karma: result.karma, clear_turns: String(result.turns),
               item_rewards: '', unit_rewards: '', battle_crystal_num: result.bcCollected,
               heart_crystal_num: result.hcCollected, max_turn_damage: result.maxTurnDamage,
               max_turn_spark_cnt: 0, spark_cnt: 0, skill_use_cnt: result.burstsUsed,

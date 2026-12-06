@@ -1,6 +1,6 @@
 import type {
   ApiReply, DailyLoginRewardsUserInfo, FriendInfo, LoginInfoResp, ReinforcementInfo, UserClearMissionInfo,
-  UserFavorite, UserGiftInfo, UserLoginCampaignInfo, UserPresentInfo, UserPartyDeckInfo, UserTeamInfo, UserUnitInfo, UserWarehouseInfo,
+  UserEquipItemInfo, UserFavorite, UserGiftInfo, UserLoginCampaignInfo, UserPresentInfo, UserPartyDeckInfo, UserTeamInfo, UserUnitInfo, UserWarehouseInfo,
 } from '../api/generated.ts';
 import { applyResponseSections, emptySlices } from './responseSections.ts';
 
@@ -18,6 +18,8 @@ export interface Slices {
   dailyLogin: Readonly<Partial<DailyLoginRewardsUserInfo>>;
   loginCampaign: Readonly<Partial<UserLoginCampaignInfo>>;
   gifts: ReadonlyMap<number, Readonly<UserGiftInfo>>;
+  /** The battle item bar (loadout), keyed by disp_order. */
+  equip: ReadonlyMap<number, Readonly<UserEquipItemInfo>>;
 }
 
 export interface Store {

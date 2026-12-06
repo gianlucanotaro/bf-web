@@ -7,6 +7,7 @@
 // then the enemy phase (endPlayerPhase()). playTurn()/autoOrders() wrap both.
 
 import { MonsterAi, searchTarget } from './ai.ts';
+import { LEADER_PASSIVES } from './passives.ts';
 import { PROC_REGISTRY } from './procs/index.ts';
 import { fill, heal, setEffect, stats, value, type Effect, type TimedEffect } from './procs/types.ts';
 import { inflict } from './procs/status.ts';
@@ -51,7 +52,18 @@ export interface BurstDef {
 }
 
 /** One leader-skill passive (§6): stat % boosts, optionally limited to elements. */
-export interface LeaderPassive { elements: number[]; atk: number; def: number; rec: number; crit: number; hp: number }
+export interface LeaderPassive {
+  elements: number[]; atk: number; def: number; rec: number; crit: number; hp: number;
+  /** Permanent battle effects (passives.ts), using the proc registry's effect keys. */
+  effects?: { key: Effect; value: number; high?: number; chance?: number }[];
+  /** Heal over time while the battle lasts (passive 33). */
+  hot?: Fighter['hot'];
+  /** BB gauge cost reduction in percent (passive 48). */
+  bcCostPct?: number;
+  /** Stats that apply only when at least this many distinct elements are in the squad (passive 41). */
+  minElements?: number;
+  stats?: { atk: number; def: number; rec: number; crit: number; hp: number };
+}
 /**
  * Leader skill (§6). The top-level fields are the legacy sum of all passives; when `passives` is present
  * it is authoritative: each passive keeps its own element filter and they are summed per fighter.
@@ -113,6 +125,8 @@ export type BattleEvent =
 export interface BattleResult {
   win: boolean; turns: number; zel: number; karma: number; bcCollected: number; hcCollected: number;
   maxTurnDamage: number; oneAttackDamage: number; burstsUsed: number; sparks: number;
+  /** Battle items spent, itemId -> count (MissionEnd use_item_log). */
+  itemsUsed: Record<number, number>;
 }
 
 /** Small deterministic PRNG (mulberry32). */
@@ -146,18 +160,28 @@ export const SKIPPED_PROCS = new Set<number>();
 /** Apply a leader skill (§6) to the party: additive % on ATK/DEF/REC/crit, max HP boost. Idempotent per fighter. */
 export function applyLeaderSkill(party: Fighter[], ls: LeaderSkill) {
   const passives = ls.passives ?? [ls];
+  const elementCount = new Set(party.map((m) => m.element).filter(Boolean)).size;
   for (const f of party) {
     if (f.ls) continue;
-    const apply = passives.filter((p) => !p.elements.length || p.elements.includes(f.element));
+    const apply = passives.filter((p) => (!p.elements.length || p.elements.includes(f.element)) && (p.minElements ?? 0) <= elementCount);
     if (!apply.length) continue;
-    const sum = (k: 'atk' | 'def' | 'rec' | 'crit' | 'hp') => apply.reduce((t, p) => t + p[k], 0);
-    f.ls = { atk: sum('atk'), def: sum('def'), rec: sum('rec'), crit: sum('crit') };
-    const hpPct = sum('hp');
+    // Conditional stat passives (41) contribute through `stats` once their element-count condition holds.
+    const stat = (k: 'atk' | 'def' | 'rec' | 'crit' | 'hp') => apply.reduce((t, p) => t + p[k] + (p.stats?.[k] ?? 0), 0);
+    f.ls = { atk: stat('atk'), def: stat('def'), rec: stat('rec'), crit: stat('crit') };
+    const hpPct = stat('hp');
     if (hpPct) {
       f.baseMaxHp ??= f.maxHp;
       const hp = Math.floor(f.maxHp * (1 + hpPct / 100));
       f.hp = Math.min(hp, f.hp + (hp - f.maxHp));
       f.maxHp = hp;
+    }
+    for (const p of apply) {
+      for (const e of p.effects ?? []) {
+        const have = f.effects?.[e.key];
+        setEffect(f, e.key, (have?.value ?? 0) + e.value, Infinity, e.high !== undefined || e.chance !== undefined ? { high: e.high, chance: e.chance } : undefined);
+      }
+      if (p.hot) f.hot = p.hot;
+      if (p.bcCostPct && f.burst) f.burst.cost = Math.max(0, f.burst.cost * (1 - p.bcCostPct / 100));
     }
   }
 }
@@ -177,7 +201,7 @@ export function parseParams(group: string | undefined, what: string): (number | 
 }
 
 /**
- * LeaderSkillMst process_id/process_param -> LeaderSkill (§6). Only passives 1 and 2; others return undefined.
+ * LeaderSkillMst process_id/process_param -> LeaderSkill (§6). Passives 1 and 2 plus the ids in passives.ts; others are left out.
  * A passive with a malformed number (or element outside 0..6) is rejected (left out), never defaulted;
  * absent trailing params default to 0.
  */
@@ -186,10 +210,14 @@ export function parseLeaderSkill(processId: string, processParam: string): Leade
   const groups = String(processParam).split('@');
   const passives: LeaderPassive[] = [];
   ids.forEach((id, i) => {
-    if (id !== '1' && id !== '2') return;
+    const decode = LEADER_PASSIVES.get(Number(id));
+    if (id !== '1' && id !== '2' && !decode) return;
     try {
       const p = parseParams(groups[i], `leader skill passive ${id}`);
-      if (id === '1') {
+      if (decode && id !== '1' && id !== '2') {
+        const extra = decode(p.map(v => v ?? 0));
+        if (extra) passives.push({ elements: [], atk: 0, def: 0, rec: 0, crit: 0, hp: 0, ...extra });
+      } else if (id === '1') {
         const [atk = 0, def = 0, rec = 0, crit = 0, hp = 0] = p;
         passives.push({ elements: [], atk, def, rec, crit, hp });
       } else {
@@ -265,7 +293,7 @@ export class Battle {
   turn = 1;
   phase: 'player' | 'enemy' | 'over' = 'player';
   readonly acted = new Set<string>();
-  readonly result: BattleResult = { win: false, turns: 0, zel: 0, karma: 0, bcCollected: 0, hcCollected: 0, maxTurnDamage: 0, oneAttackDamage: 0, burstsUsed: 0, sparks: 0 };
+  readonly result: BattleResult = { win: false, turns: 0, zel: 0, karma: 0, bcCollected: 0, hcCollected: 0, maxTurnDamage: 0, oneAttackDamage: 0, burstsUsed: 0, sparks: 0, itemsUsed: {} };
   private rand: () => number;
   private turnDamage = 0;
   /** Hits landed this player phase: target -> frames (for sparks, §5). */
@@ -586,7 +614,7 @@ export class Battle {
   }
 
   /** Brave Burst (§2): spend the gauge, run the procs in order. */
-  private burst(a: Fighter, ev: BattleEvent[], startFrame: number, targetKey?: string, skill?: BurstDef, chosen?: Fighter) {
+  private burst(a: Fighter, ev: BattleEvent[], startFrame: number, targetKey?: string, skill?: BurstDef, chosen?: Fighter, item = false) {
     // A player's burst spends gauge; a monster skill (enemy AI) is free and runs the same procs with the sides swapped.
     const b = skill ?? a.burst!;
     const mine = a.side === 'player';
@@ -597,7 +625,7 @@ export class Battle {
       this.result.burstsUsed++;
       ev.push({ t: 'bc', target: a.key, bc: a.bc });
     }
-    let attacked = false;
+    let attacked = item;
     const announce = () => {
       if (!attacked) ev.push({ t: 'attack', actor: a.key, target: a.key, burst: true });
       attacked = true;
@@ -606,7 +634,8 @@ export class Battle {
     for (const p of b.procs) {
       PROC_REGISTRY.get(p.id)!.apply({
         actor: a, params: p.params, events: ev, announce,
-        allies: () => this.alive(alliesOf),
+        // A single-target item (target_area 1) affects only the chosen ally, even for procs that always hit all allies.
+        allies: () => (item && !p.targetAll ? this.alive([a]) : this.alive(alliesOf)),
         totalRec: f => this.totalRec(f), buffTurns: f => this.buffTurns(f),
         random: (lo, hi) => this.range(lo, hi), chance: pct => this.chance(pct),
         targets: (side, dead = false) => {
@@ -626,6 +655,21 @@ export class Battle {
       });
     }
     if (!attacked) ev.push({ t: 'attack', actor: a.key, target: a.key, burst: true });
+  }
+
+  /**
+   * Use a battle item (ItemMst skill_type = proc id, params in 2Smu5Mtq): runs its proc on the chosen ally
+   * (or all allies) without spending gauge or the unit's action. Returns [] when it cannot be used.
+   */
+  useItem(itemId: number, def: BurstDef, targetKey?: string): BattleEvent[] {
+    if (this.over) return [];
+    const target = this.party.find(f => f.key === targetKey) ?? this.alive(this.party)[0];
+    if (!target) return [];
+    const ev: BattleEvent[] = [];
+    this.burst(target, ev, 0, target.key, def, undefined, true);
+    this.result.itemsUsed[itemId] = (this.result.itemsUsed[itemId] ?? 0) + 1;
+    this.finishIfDecided(ev);
+    return ev;
   }
 
   /** Per-stat buff timers; fighters created with only `buffs.turns` inherit it for their active stats. */

@@ -7,6 +7,7 @@
 import { contentUrl } from '../../gfx/assets.ts';
 import { loadSam } from '../../gfx/sam/textures.ts';
 import { el } from '../../ui/stage.ts';
+import { img } from '../../ui/img.ts';
 import { sprite } from '../../ui/img.ts';
 import type { Fighter } from '../engine.ts';
 import type { Layout } from '../../ui/layout.ts';
@@ -115,6 +116,39 @@ export class Hud {
   setWave(n: number, of: number) { this.waveNum.set(`${n}/${of}`); }
 
   setAuto(on: boolean) { this.auto.src = battleArt(on ? 'battle_autooff_btn1.png' : 'battle_auto_btn3.png'); }
+
+  /**
+   * The item bar (layout_battle item_icon / item_arrow_*): five slots of 49px starting at x=38, arrows
+   * page through longer loadouts. `onUse` gets the item id.
+   */
+  setItems(items: readonly { id: number; thumb: string; count: number }[], onUse: (id: number) => void) {
+    this.itemBar?.remove();
+    const bar = (this.itemBar = el('div', { x: 0, y: 568 - 98.5, w: 320, h: 98.5 }, this.root));
+    let page = 0;
+    const pages = Math.max(1, Math.ceil(items.length / 5));
+    const draw = () => {
+      bar.replaceChildren();
+      items.slice(page * 5, page * 5 + 5).forEach((it, i) => {
+        const slot = el('div', { x: 38 + i * 49, y: 20, w: 49, h: 74 }, bar);
+        slot.className = 'btn';
+        slot.setAttribute('aria-label', `item ${it.id}`);
+        img(slot, `item/${it.thumb}`, { x: 0, y: 0, w: 49, h: 49 });
+        const n = el('div', { x: 0, y: 49, w: 49, h: 14, lineHeight: '14px', textAlign: 'center', fontSize: '11px', pointerEvents: 'none' }, slot);
+        n.className = 'label';
+        n.textContent = `x${it.count}`;
+        slot.addEventListener('click', () => onUse(it.id));
+      });
+      if (pages > 1) for (const [dir, x] of [[-1, 3], [1, 288.5]] as const) {
+        const a = el('div', { x, y: 36, w: 28, h: 27, lineHeight: '27px', textAlign: 'center', fontSize: '18px' }, bar);
+        a.className = 'btn label';
+        a.textContent = dir < 0 ? '◀' : '▶';
+        a.addEventListener('click', () => { page = (page + dir + pages) % pages; draw(); });
+      }
+    };
+    draw();
+  }
+
+  private itemBar?: HTMLElement;
 
   showEnemy(f: Fighter | undefined) {
     if (!f || f.hp <= 0) { this.enemy.style.display = 'none'; return; }

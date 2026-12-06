@@ -19,6 +19,8 @@ import { Field, FIELD_H, TICK_MS, type Actor } from '../../battle/view/field.ts'
 import { UnitPanel, emptyPanel } from '../../battle/view/panel.ts';
 import { Hud } from '../../battle/view/hud.ts';
 import { loadBattleLayout, PARTY_POS, OFFSET_Y } from '../../battle/view/layout.ts';
+import { loadTable } from '../../data/tables.ts';
+import { itemDef, type ItemRow } from '../../battle/items.ts';
 import { openResult } from '../routes.ts';
 import { battleAssets, battleBackground, preloadBattleAssets } from './assets.ts';
 import { BattleClock } from '../../battle/view/clock.ts';
@@ -27,6 +29,7 @@ export const battleScene = (
   missionId: number, title: string, bgImg: string,
   units: Parameters<typeof buildParty>[0], questService: typeof quests,
   playSe?: (cue: string) => void, helper?: ReinforcementInfo,
+  loadout: () => readonly { item_id: number; item_num: number }[] = () => [],
 ): Scene => {
   let onBack: Scene['onBack'];
   return {
@@ -108,6 +111,25 @@ export const battleScene = (
         if (auto) autoStep();
       }, () => void router.back());
       hud.rewards(0, 0, 0);
+      // Item bar: the loadout's battle items; a use runs the item's proc (Battle.useItem) and spends one.
+      const itemRows = new Map((await loadTable<ItemRow>('F_ITEM_MST', 'ItemMst').catch(() => [] as ItemRow[])).map(r => [r.id, r]));
+      const stock = new Map(loadout().filter(l => l.item_num > 0 && itemDef(itemRows.get(l.item_id) ?? ({} as ItemRow))).map(l => [l.item_id, l.item_num]));
+      const drawItems = () => hud.setItems([...stock].filter(([, n]) => n > 0).map(([id, count]) => ({ id, count, thumb: itemRows.get(id)!.thumbnail })), useItem);
+      function useItem(id: number) {
+        const def = itemDef(itemRows.get(id)!);
+        if (!def || signal.aborted || leaving || lock || finished || battle.over || (stock.get(id) ?? 0) <= 0) return;
+        const revive = def.procs.some(p => p.id === 12 || p.id === 66);
+        const pool = party.filter(x => (revive ? x.hp <= 0 : x.hp > 0));
+        const target = pool.sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (!target) return;
+        const ev = battle.useItem(id, def, target.key);
+        if (!ev.length) return;
+        stock.set(id, (stock.get(id) ?? 1) - 1);
+        drawItems();
+        refresh();
+        void run(ev);
+      }
+      if (stock.size) drawItems();
       const panels = new Map<string, UnitPanel>();
       const refresh = () => {
         if (signal.aborted || leaving) return;

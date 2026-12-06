@@ -85,7 +85,7 @@ export function emptySlices(): Slices {
     clearMissions: readonlyMap(new Map()), friends: readonlyMap(new Map()),
     favorites: readonlyMap(new Map()), presents: readonlyMap(new Map()),
     dailyLogin: Object.freeze({}), loginCampaign: Object.freeze({}),
-    helpers: Object.freeze([]), gifts: readonlyMap(new Map()),
+    helpers: Object.freeze([]), gifts: readonlyMap(new Map()), equip: readonlyMap(new Map()),
   };
 }
 
@@ -108,6 +108,7 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         favorites: updateRows(state.favorites, body.favorite, row => String(row.user_unit_id), 'snapshot'),
         loginCampaign: merge(state.loginCampaign, body.campaignInfo?.[0]),
         gifts: updateRows(state.gifts, body.giftInfo, row => row.gift_identify_id, 'snapshot'),
+        equip: updateRows(state.equip, body.equipInfo, row => row.disp_order, 'snapshot'),
       };
     }
     case 'MissionEndRequest': {
@@ -119,6 +120,7 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         units: updateRows(state.units, body.unit_info, row => String(row.user_unit_id), 'insert'),
         items: updateRows(state.items, body.warehouse_info, row => row.instance_id, 'snapshot'),
         clearMissions: updateRows(state.clearMissions, body.clear_mission_info, row => row.mission_id, 'merge'),
+        equip: updateRows(state.equip, body.equip_info, row => row.disp_order, 'snapshot'),
       };
     }
     case 'GachaActionRequest':
