@@ -59,6 +59,8 @@ export class BattleSetupError extends Error {
 
 export interface Fighter {
   key: string; side: 'player' | 'enemy'; unitId: number; name: string; element: number;
+  /** Fixed screen slot (0..5) when it differs from the party order: the friend's helper unit is slot 5. */
+  slot?: number;
   maxHp: number; hp: number; atk: number; def: number; rec: number;
   hits: Hit[]; dropChecks: number;
   /** BB gauge in BC (100 gauge points = 1 BC, §3). */

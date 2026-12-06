@@ -3,7 +3,7 @@
 import type { UnitExpPatternMst, UserUnitInfo } from '../../api/generated.ts';
 import { expProgress } from '../unitdetail/viewModel.ts';
 
-export const MAX_MATERIALS = 10;
+export const MAX_MATERIALS = 5;
 const RARITY_BONUS = [0, 100, 200, 500, 1000, 1500, 3000, 5000, 10000];
 
 export interface FusionMst {

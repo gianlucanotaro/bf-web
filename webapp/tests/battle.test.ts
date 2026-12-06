@@ -97,6 +97,18 @@ test('leader skill passives 1 and 2 (LeaderSkillMst)', () => {
   assert.equal(hp.maxHp, 1250);
 });
 
+test('squad leader and friend leader skills both apply and add up', () => {
+  const mine = parseLeaderSkill('2', '1,0,25,0,0,0,0')!;
+  const friends = parseLeaderSkill('2', '1,0,30,0,0,0,10')!;
+  const fire = f({ key: 'a', element: 1, atk: 100, maxHp: 1000, hp: 1000 });
+  const water = f({ key: 'b', element: 2, atk: 100 });
+  applyLeaderSkill([fire, water], { ...mine, passives: [mine, friends] });
+  const b = new Battle([fire, water], [], 1);
+  assert.equal(b.totalAtk(fire), 155);
+  assert.equal(b.totalAtk(water), 100);
+  assert.equal(fire.maxHp, 1100);
+});
+
 test('one unit at a time: act() acts once, enemy phase only after endPlayerPhase()', () => {
   const p0 = f({ key: 'p0' });
   const p1 = f({ key: 'p1' });

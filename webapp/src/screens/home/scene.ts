@@ -15,7 +15,7 @@ import { activeParty } from '../../game/party.ts';
 import type { Store } from '../../game/store.ts';
 import { loadTable } from '../../data/tables.ts';
 import { footerWith } from '../home.ts';
-import { openGiftBox, openPlaceholder, openQuest, openUnits } from '../routes.ts';
+import { openDailySpin, openGiftBox, openPlaceholder, openQuest, openUnits } from '../routes.ts';
 import { loginCampaignPopup, type CampaignData } from '../gifts/loginCampaign.ts';
 import { buttonStates, homeAssets, homeBackground, homeButtons, homeLayout, homeWindows, pageMark, partyFrame, slotBackground } from './assets.ts';
 
@@ -44,6 +44,7 @@ function updateSlotArt(art: HTMLImageElement, unitId: number, pos: string | unde
 export const homeScene = (
   store: Store, progression: HeaderProgression, takeTutorialGifts: () => readonly UserPresentInfo[] = () => [],
   takeLoginCampaign: () => CampaignData | undefined = () => undefined,
+  takeDailySpin: () => boolean = () => false,
 ): Scene => ({
   assets: homeAssets,
   bgm: music.home,
@@ -129,6 +130,8 @@ export const homeScene = (
       : Promise.resolve();
     // LoginCampaignScene on the first login of the day (work/re/GIFTS_SPEC.md), after the tutorial note.
     const campaign = takeLoginCampaign();
-    if (campaign) void tutorial.then(() => loginCampaignPopup(root, campaign, signal));
+    const afterCampaign = campaign ? tutorial.then(() => loginCampaignPopup(root, campaign, signal)) : tutorial;
+    // HomeScene2::updateEvent opens the wheel over Home once per session while today's spin is unused.
+    void afterCampaign.then(() => { if (!signal.aborted && takeDailySpin()) void openDailySpin(router); });
   },
 });

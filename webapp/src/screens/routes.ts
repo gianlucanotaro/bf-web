@@ -1,5 +1,6 @@
-import type { GachaInfoMst, MissionRewardInfo } from '../api/generated.ts';
+import type { FriendInfo, GachaInfoMst, MissionRewardInfo } from '../api/generated.ts';
 import type { SummonResult } from '../game/services/summon.ts';
+import type { HelperChoice } from './helper/scene.ts';
 import { stackRouter } from '../ui/router.ts';
 import type { Router, Scene } from '../ui/scene.ts';
 
@@ -18,7 +19,8 @@ interface Routes {
   unitDetail: (userUnitId: string) => Scene;
   dungeon: () => () => Scene;
   mission: (dungeon: DungeonSelection) => () => Scene;
-  battle: (missionId: number, title: string, background: string) => Scene;
+  battle: (missionId: number, title: string, background: string, helper?: HelperChoice) => Scene;
+  helperSelect: (missionId: number, title: string, background: string) => Scene;
   result: (title: string, win: boolean, reward: MissionRewardInfo) => Scene;
   placeholder: (title: string) => () => Scene;
   summon: () => () => Scene;
@@ -29,6 +31,14 @@ interface Routes {
   squad: () => Scene;
   fusion: () => Scene;
   sell: () => Scene;
+  dailySpin: () => Scene;
+  friendMenu: () => Scene;
+  friendList: () => Scene;
+  friendRequests: () => Scene;
+  addFriend: () => Scene;
+  idSearch: () => Scene;
+  friendCard: (friend: FriendInfo) => Scene;
+  friendDetail: (friend: FriendInfo) => Scene;
   evolution: () => Scene;
   evolutionDetail: (userUnitId: string) => Scene;
   giftBox: () => () => Scene;
@@ -75,8 +85,14 @@ export function openMissions(router: Router, dungeon: DungeonSelection): Promise
   return router.push(routes.mission(dungeon));
 }
 
-export function openBattle(router: Router, missionId: number, title: string, background: string): Promise<void> {
-  return router.push(() => routes.battle(missionId, title, background));
+export function openBattle(router: Router, missionId: number, title: string, background: string, helper?: HelperChoice, replace = false): Promise<void> {
+  const scene = () => routes.battle(missionId, title, background, helper);
+  return replace ? router.replace(scene) : router.push(scene);
+}
+
+/** Mission tap: the helper list first (ReinforcementSelectScene2); choosing replaces it with the battle. */
+export function openHelperSelect(router: Router, missionId: number, title: string, background: string): Promise<void> {
+  return router.push(() => routes.helperSelect(missionId, title, background));
 }
 
 export function openPlaceholder(router: Router, title: string, replace = false): Promise<void> {
@@ -133,4 +149,38 @@ export function openEvolution(router: Router): Promise<void> {
 
 export function openEvolutionDetail(router: Router, userUnitId: string): Promise<void> {
   return router.push(() => routes.evolutionDetail(userUnitId));
+}
+
+/** Footer Friends: the friends menu (FriendTop2Scene) over a fresh Home. */
+export function openFriends(router: Router): Promise<void> {
+  return router.reset(routes.friendMenu, routes.home);
+}
+
+export function openFriendList(router: Router): Promise<void> {
+  return router.push(routes.friendList);
+}
+
+export function openFriendRequests(router: Router): Promise<void> {
+  return router.push(routes.friendRequests);
+}
+
+export function openAddFriend(router: Router): Promise<void> {
+  return router.push(routes.addFriend);
+}
+
+export function openIdSearch(router: Router): Promise<void> {
+  return router.push(routes.idSearch);
+}
+
+export function openFriendCard(router: Router, friend: FriendInfo): Promise<void> {
+  return router.push(() => routes.friendCard(friend));
+}
+
+/** Home opens the wheel over itself when today's spin is unused (isDailyLoginAvailable). */
+export function openDailySpin(router: Router): Promise<void> {
+  return router.push(routes.dailySpin);
+}
+
+export function openFriendDetail(router: Router, friend: FriendInfo): Promise<void> {
+  return router.push(() => routes.friendDetail(friend));
 }

@@ -10,7 +10,7 @@ export const sellLabel = 'common/button/sell_btn_label';
 export const sellAssets = [
   ...chromeAssets, ...subHeaderAssets, layoutAsset(sellLayout), textAsset('/apk/num16_s_font.fnt'),
   ...[
-    sellBackground, infoPlate, '/apk/sub_m_btn1.png', '/apk/sub_m_btn2.png', `${sellLabel}1.png`, `${sellLabel}2.png`,
+    sellBackground, infoPlate, '/apk/sub_m_btn1.png', '/apk/sub_m_btn2.png', '/apk/sub_square2_btn1.png', '/apk/sub_square2_btn2.png', 'common/button/sub_square2_btn_sort_label1.png', 'common/button/sub_square2_btn_sort_label2.png', `${sellLabel}1.png`, `${sellLabel}2.png`,
     '/apk/num16_s_font.png', 'common/attribute_mark.png',
     ...Array.from({ length: 8 }, (_, i) => `common/item_frame_${i}.png`),
   ].map(imageAsset),

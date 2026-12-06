@@ -176,3 +176,16 @@ test('only the first campaign check of the day refreshes the present inbox', asy
   assert.deepEqual(calls, ['UserLoginCampaignInfoRequest', 'GetUserInfoRequest', 'PresentListRequest',
     'UserLoginCampaignInfoRequest']);
 });
+
+test('helperUnit turns a lent helper into the battle\'s extra unit', async () => {
+  const { helperUnit } = await import('../src/game/services/friends.ts');
+  const unit = helperUnit({
+    user_id: 'h', user_unit_id: 9, unit_id: 10011, target_lv: 12, base_hp: 1000, add_hp: 20, ext_hp: 5, base_atk: 500, add_atk: 0, ext_atk: 0,
+    base_def: 400, add_def: 0, ext_def: 0, base_heal: 300, add_heal: 10, ext_heal: 0, skill_id: 10011, skill_lv: 3, unit_type_id: 2,
+  } as never);
+  assert.equal(unit.unit_id, 10011);
+  assert.equal(unit.base_hp + unit.add_hp + unit.ext_hp, 1025);
+  assert.equal(unit.base_rec + unit.add_rec, 310);
+  assert.equal(unit.bb_id, '10011');
+  assert.equal(unit.bb_lvl, 3);
+});

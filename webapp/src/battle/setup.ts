@@ -2,7 +2,7 @@
 // Rules referenced as §n are in work/re/BATTLE_SPEC.md.
 import { loadTable } from '../data/tables.ts';
 import type { UserUnit } from '../game/session.ts';
-import { applyLeaderSkill, BattleSetupError, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter } from './engine.ts';
+import { applyLeaderSkill, BattleSetupError, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter, type LeaderSkill } from './engine.ts';
 import type { MissionWaves } from './protocol.ts';
 
 interface UnitMst { id: number; unit_name: string; element: number; damage_frame: string; drop_check_count: number; skill_id: number; leader_skill_id?: number }
@@ -29,7 +29,7 @@ export function levelEntry(levelInfo: string, lv: number) {
  * Party in deck order. The first unit is the leader; its leader skill (§6) is applied here,
  * so callers that construct `new Battle(party, waves)` get it without extra arguments.
  */
-export async function buildParty(units: UserUnit[]): Promise<Fighter[]> {
+export async function buildParty(units: UserUnit[], friend?: UserUnit): Promise<Fighter[]> {
   const [umst, smst, slv, lsmst] = await Promise.all([
     loadTable<UnitMst>('F_UNIT_MST', 'UnitMst'),
     loadTable<SkillMst>('F_SKILL_MST', 'SkillMst'),
@@ -39,7 +39,10 @@ export async function buildParty(units: UserUnit[]): Promise<Fighter[]> {
   const U = new Map(umst.map((u) => [u.id, u]));
   const S = new Map(smst.map((s) => [s.id, s]));
   const L = new Map(slv.map((l) => [l.skill_id, l]));
-  const party = units.slice(0, 6).map((u, i) => {
+  const own = units.slice(0, 5);
+  const roster = friend ? [...own, friend] : own;
+  const party = roster.map((u, i) => {
+    const isFriend = friend !== undefined && i === own.length;
     const m = U.get(u.unit_id);
     const hp = u.base_hp + u.add_hp + u.ext_hp;
     const skillId = Number(u.bb_id || m?.skill_id || 0);
@@ -66,17 +69,21 @@ export async function buildParty(units: UserUnit[]): Promise<Fighter[]> {
       }
     }
     return {
-      key: `p${i}`, side: 'player', unitId: u.unit_id, name: m?.unit_name ?? `Unit ${u.unit_id}`, element: m?.element ?? 0,
+      key: isFriend ? 'p5' : `p${i}`, slot: isFriend ? 5 : undefined, side: 'player', unitId: u.unit_id, name: m?.unit_name ?? `Unit ${u.unit_id}`, element: m?.element ?? 0,
       maxHp: hp, hp, atk: u.base_atk + u.add_atk + u.ext_atk, def: u.base_def + u.add_def + u.ext_def, rec: u.base_rec + u.add_rec + u.ext_rec,
       hits: parseHits(m?.damage_frame), dropChecks: m?.drop_check_count ?? 1, bc: 0, burst,
       buffs: { atk: 0, def: 0, rec: 0, crit: 0, turns: 0 },
     } satisfies Fighter;
   });
-  const leaderUnit = units[0] ? U.get(units[0].unit_id) : undefined;
-  const lsId = Number(units[0]?.leader_skill_id || leaderUnit?.leader_skill_id || 0);
-  const lsRow = lsmst.find((l) => l.leader_skill_id === lsId);
-  const ls = lsRow ? parseLeaderSkill(lsRow.process_id, lsRow.process_param) : undefined;
-  if (ls) applyLeaderSkill(party, ls);
+  // The squad leader's skill and the friend leader's skill both apply; percentages add (§6).
+  const skillOf = (u: UserUnit | undefined): LeaderSkill | undefined => {
+    if (!u) return undefined;
+    const id = Number(u.leader_skill_id || U.get(u.unit_id)?.leader_skill_id || 0);
+    const row = lsmst.find((l) => l.leader_skill_id === id);
+    return row ? parseLeaderSkill(row.process_id, row.process_param) : undefined;
+  };
+  const skills = [skillOf(units[0]), skillOf(friend)].filter((x): x is LeaderSkill => x !== undefined);
+  if (skills.length) applyLeaderSkill(party, { ...skills[0]!, passives: skills.flatMap((k) => k.passives ?? [k]) });
   return party;
 }
 

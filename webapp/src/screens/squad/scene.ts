@@ -15,7 +15,7 @@ import { contentUrl } from '../../ui/paths.ts';
 import { Layout } from '../../ui/layout.ts';
 import type { LayoutItem } from '../../ui/layoutCsv.ts';
 import type { Router, Scene } from '../../ui/scene.ts';
-import { el } from '../../ui/stage.ts';
+import { el, STAGE_H } from '../../ui/stage.ts';
 import { bindLayout } from '../../ui/widgets/bind.ts';
 import { PLATE } from '../../ui/widgets/button.ts';
 import { alertDialog } from '../../ui/widgets/dialog.ts';
@@ -27,6 +27,7 @@ import {
   arrowLeft, arrowRight, costPlate, leaderLabel, leaderMark, listLayout, nameLabel, pageMark, pickAssets, removeFrame,
   costChar, positionLabel, skillPanel, squadAssets, squadBackground, squareBase, statChar, topLayout, unitTable,
 } from './assets.ts';
+import { footerWith } from '../home.ts';
 import {
   assign, canRemove, checkDeck, costCap, deckCost, deckRows, readDeck, remove, setLeader, stepDeck, swapSlots, type Deck,
 } from './viewModel.ts';
@@ -77,7 +78,7 @@ export function squadScene(
     async mount(ctx) {
       const { root, router, signal, onDispose } = ctx;
       const [layout, rows, leaders] = await Promise.all([
-        Layout.load(topLayout, 'body'),
+        Layout.load(topLayout, 'fit'),
         loadTable<SquadUnitMst>('F_UNIT_MST', 'UnitMst'),
         loadTable<LeaderSkillRow>('F_LEADER_SKILL_MST', 'LeaderSkillMst'),
       ]);
@@ -224,7 +225,7 @@ export function squadScene(
       onDispose(store.subscribe('decks', draw));
       onDispose(store.subscribe('units', draw));
       onDispose(store.subscribe('team', draw));
-      await sceneHeader(ctx, store, progression);
+      await Promise.all([sceneHeader(ctx, store, progression), footerWith(root, router)]);
     },
   };
 }
@@ -261,7 +262,7 @@ export function squadPickScene(
     async mount(ctx) {
       const { root, router, signal } = ctx;
       const [layout, rows] = await Promise.all([
-        Layout.load(listLayout, 'body'),
+        Layout.load(listLayout, 'fit'),
         loadTable<SquadUnitMst>('F_UNIT_MST', 'UnitMst'),
       ]);
       signal.throwIfAborted();
@@ -282,7 +283,7 @@ export function squadPickScene(
         ...[...store.get('units').values()].map(u => ({ kind: 'unit' as const, id: String(u.user_unit_id) })),
       ];
       const cell = ui.box('unit_thum');
-      const clip = { x: 0, y: cell.y - 4, w: 320, h: 470 - cell.y };
+      const clip = { x: 0, y: cell.y - 4, w: 320, h: STAGE_H - 122 - cell.y };
       scrollList(root, clip, cells, (c, _, box) => {
         const b = { ...box, h: cell.h };
         if (c.kind === 'remove') {
@@ -313,7 +314,7 @@ export function squadPickScene(
       }, { cols: 5, pitchX: 60, pitchY: cell.h + 12, x0: cell.x, y0: 4, cellW: cell.w, cellH: cell.h + 8 });
       const count = ui.box('unit_num');
       textLabel(root, count, `${store.get('units').size}`, { size: 11, align: 'right' });
-      await sceneHeader(ctx, store, progression);
+      await Promise.all([sceneHeader(ctx, store, progression), footerWith(root, router)]);
     },
   };
 }

@@ -9,9 +9,16 @@
 // LayoutControl::getY() then GameLayer::getOffsetY()).
 
 export interface LayoutItem { x: number; y: number; w: number; h: number; font: number; id: string }
-export type Anchor = 'top' | 'body' | 'bottom';
-export const ANCHOR_DY: Readonly<Record<Anchor, number>> = { top: 0, body: 44, bottom: 88 };
+import { STAGE_H } from './stage.ts';
+
+export type Anchor = 'top' | 'body' | 'fit' | 'bottom';
+/** top: header; body: scene content (centred for the 480 design height); bottom: the footer, which follows the stage height. */
+export const ANCHOR_DY: Readonly<Record<Exclude<Anchor, 'fit'>, number>> = {
+  top: 0, body: 44, get bottom() { return STAGE_H - 480; },
+};
 export const ANCHORS: readonly Anchor[] = ['top', 'body', 'bottom'];
+/** 'fit' is 'body' for scenes that end in a bottom bar: their bottom strip (info plate, buttons, ticker) uses the
+ *  footer's bottom anchor and their list areas grow to meet it. */
 
 /** A row that was skipped, with its 1-based line number in the CSV. */
 export interface LayoutIssue { line: number; reason: string }
@@ -39,7 +46,7 @@ const csvName = (name: string) => (name.endsWith('.csv') ? name : `${name}.csv`)
  * Duplicate ids keep every occurrence in file order. An empty font column means 0.
  */
 export function parseLayoutCsv(text: string, name: string, anchor: Anchor = 'body'): ParsedLayout {
-  const dy = ANCHOR_DY[anchor];
+  const dy = anchor === 'fit' ? ANCHOR_DY.body : ANCHOR_DY[anchor];
   if (dy === undefined) throw new Error(`${csvName(name)}: unknown anchor ${String(anchor)}`);
   const items: LayoutItem[] = [];
   const issues: LayoutIssue[] = [];
@@ -68,7 +75,16 @@ export function parseLayoutCsv(text: string, name: string, anchor: Anchor = 'bod
       issues.push({ line: i + 1, reason: `${id}: negative size ${w}x${h}` });
       return;
     }
-    items.push({ x: x / 2, y: y / 2 + dy, w: w / 2, h: h / 2, font: font / 2, id });
+    let top = y / 2 + dy, height = h / 2;
+    if (anchor === 'fit') {
+      // The original's two anchors on a taller screen: scene content is centred ((H - 480) / 2, 44 at 568), the
+      // bottom strip (info plate, buttons, ticker) hangs off the footer (H - 480). Lists reach down to the strip.
+      const centred = (STAGE_H - 480) / 2;
+      // The sub-header row (Back, title, Change Base...) stays right under the header like the sub header itself.
+      top = y / 2 + (y >= 700 ? STAGE_H - 480 : y < 250 ? 44 : centred);
+      if (y >= 250 && y < 700 && y + h >= 790 && h >= 300) height += (STAGE_H - 480) - centred;
+    }
+    items.push({ x: x / 2, y: top, w: w / 2, h: height, font: font / 2, id });
   });
   return { name: csvName(name), items, issues };
 }

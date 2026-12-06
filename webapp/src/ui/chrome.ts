@@ -1,6 +1,6 @@
 // Global header and footer, as built by GameScene::setHeaderControl (@0x1627650) and
 // GameScene::setFooterControl (@0x163553c) from layout_header.csv / layout_footer.csv.
-import { el } from './stage.ts';
+import { el, STAGE_H } from './stage.ts';
 import { Layout } from './layout.ts';
 import { sprite, button } from './img.ts';
 import { bindLayout } from './widgets/bind.ts';
@@ -86,13 +86,13 @@ export interface FooterTarget { id: string; frame: string; go: () => void }
 /** Footer: footer_base atlas (button_base / ticker_base) + footer_btn atlas buttons. */
 export async function footer(root: HTMLElement, targets: FooterTarget[]): Promise<HTMLElement> {
   const layout = await Layout.load('layout_footer', 'bottom');
-  const f = el('div', { x: 0, y: 0, w: 320, h: 568, pointerEvents: 'none', zIndex: '10' }, root);
+  const f = el('div', { x: 0, y: 0, w: 320, h: STAGE_H, pointerEvents: 'none', zIndex: '10' }, root);
   const ui = bindLayout(layout, f);
   const help = ui.box('help_area');
   const [baseUrl, tickerUrl] = await Promise.all([frameUrl('footer/footer_base', 'button_base.png'), frameUrl('footer/footer_base', 'ticker_base.png')]);
   const ticker = el('img', { x: 0, y: help.y - 2, w: 320, h: 19 }, f);
   ticker.src = tickerUrl;
-  const base = el('img', { x: 0, y: 568 - 57, w: 320, h: 57 }, f);
+  const base = el('img', { x: 0, y: STAGE_H - 57, w: 320, h: 57 }, f);
   base.src = baseUrl;
   await Promise.all(targets.map(async (b) => {
     const it = ui.box(b.id);

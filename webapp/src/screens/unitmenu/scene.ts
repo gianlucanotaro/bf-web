@@ -40,7 +40,7 @@ export const unitMenuScene = (store: Store, progression: HeaderProgression, go: 
   bgm: music.home,
   async mount(ctx) {
     const { root, router, signal } = ctx;
-    const layout = await Layout.load(LAYOUT, 'body');
+    const layout = await Layout.load(LAYOUT, 'fit');
     signal.throwIfAborted();
     const ui = bindLayout(layout, root);
     img(root, 'common/base.jpg', { x: 0, y: 0, w: 320, h: 568 });

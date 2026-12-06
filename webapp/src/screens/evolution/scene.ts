@@ -23,6 +23,7 @@ import { favoriteIds, squadMembers } from '../unitSets.ts';
 import { detailAssets, detailLayout, elemCap, evoBackground, evoLabel, frameArt, infoPlate, platform, possibleMark } from './assets.ts';
 import { evolutionPlayScene, type EvolutionOutcome } from './play.ts';
 import { buildEvoRequest, evolutionOptions, planEvolution, type UnitEvoMst } from './viewModel.ts';
+import { footerWith } from '../home.ts';
 
 export interface EvoUnitMst {
   id: number; unit_name: string; rarity: number; element?: number; cost?: number; max_lv?: number;
@@ -53,7 +54,7 @@ export function evolutionDetailScene(
     async mount(ctx) {
       const { root, router, signal, onDispose } = ctx;
       const [layout, recipes, unitRows, itemRows] = await Promise.all([
-        Layout.load(detailLayout, 'body'),
+        Layout.load(detailLayout, 'fit'),
         loadTable<UnitEvoMst>('F_UNIT_EVO_MST', 'UnitEvoMst'),
         loadTable<EvoUnitMst>('F_UNIT_MST', 'UnitMst'),
         loadTable<ItemRow>('F_ITEM_MST', 'ItemMst').catch(() => [] as ItemRow[]),
@@ -155,7 +156,7 @@ export function evolutionDetailScene(
       onDispose(store.subscribe('units', draw));
       onDispose(store.subscribe('items', draw));
       onDispose(store.subscribe('team', draw));
-      await sceneHeader(ctx, store, progression);
+      await Promise.all([sceneHeader(ctx, store, progression), footerWith(root, router)]);
     },
   };
 }

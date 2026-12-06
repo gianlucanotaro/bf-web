@@ -9,10 +9,13 @@ import { img } from '../../ui/img.ts';
 import { Layout } from '../../ui/layout.ts';
 import type { Router, Scene } from '../../ui/scene.ts';
 import { bindLayout } from '../../ui/widgets/bind.ts';
+import { PLATE } from '../../ui/widgets/button.ts';
+import { openSortFilter, viewUnits } from '../unitList/view.ts';
 import { unitIcon } from '../../ui/widgets/icon.ts';
 import { textLabel } from '../../ui/widgets/label.ts';
 import { scrollList } from '../../ui/widgets/list.ts';
 import { evoBackground, selectAssets, selectLayout } from './assets.ts';
+import { footerWith } from '../home.ts';
 
 interface EvoRow { unit_id: number; evo_unit_id: number }
 interface UnitRow { id: number; unit_name: string; rarity: number; element?: number }
@@ -26,7 +29,7 @@ export function evolutionSelectScene(
     async mount(ctx) {
       const { root, router, signal } = ctx;
       const [layout, evo, units] = await Promise.all([
-        Layout.load(selectLayout, 'body'),
+        Layout.load(selectLayout, 'fit'),
         loadTable<EvoRow>('F_UNIT_EVO_MST', 'UnitEvoMst'),
         loadTable<UnitRow>('F_UNIT_MST', 'UnitMst'),
       ]);
@@ -39,8 +42,8 @@ export function evolutionSelectScene(
       const cell = ui.box('unit_thum');
       const clip = ui.box('clip_area');
       // Evolvable units first, so the ones that can be used are at the top.
-      const roster = [...store.get('units').values()].sort((a, b) => Number(evolvable.has(b.unit_id)) - Number(evolvable.has(a.unit_id)));
-      scrollList(root, { x: 0, y: cell.y - 4, w: 320, h: clip.y + clip.h - cell.y + 4 }, roster, (unit, _, box) => {
+      const roster = () => viewUnits(store, mst as never).sort((a, b) => Number(evolvable.has(b.unit_id)) - Number(evolvable.has(a.unit_id)));
+      const picker = scrollList(root, { x: 0, y: cell.y - 4, w: 320, h: clip.y + clip.h - cell.y + 4 }, roster(), (unit, _, box) => {
         const m = mst.get(unit.unit_id);
         const icon = unitIcon(undefined, { ...box, h: cell.h }, {
           unitId: unit.unit_id, rarity: m?.rarity, element: Math.max(1, Number(m?.element ?? 1)), level: unit.unit_lvl,
@@ -53,8 +56,9 @@ export function evolutionSelectScene(
         icon.onclick = () => { if (ok) openDetail(router, String(unit.user_unit_id)); };
         return icon;
       }, { cols: 5, pitchX: 60, pitchY: cell.h + 12, x0: cell.x, y0: 4, cellW: cell.w, cellH: cell.h + 8 });
-      textLabel(root, ui.box('unit_num'), `${evolvable.size ? roster.filter(u => evolvable.has(u.unit_id)).length : 0}/${roster.length}`, { size: 11, align: 'right' });
-      await sceneHeader(ctx, store, progression);
+      textLabel(root, ui.box('unit_num'), `${roster().filter(u => evolvable.has(u.unit_id)).length}/${roster().length}`, { size: 11, align: 'right' });
+      ui.button('sort_btn', { base: '/apk/sub_square2_btn', label: 'common/button/sub_square2_btn_sort_label', size: PLATE.square2 }, () => openSortFilter(root, () => picker.update(roster()))).el.style.zIndex = '12';
+      await Promise.all([sceneHeader(ctx, store, progression), footerWith(root, router)]);
     },
   };
 }

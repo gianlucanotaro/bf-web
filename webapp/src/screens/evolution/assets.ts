@@ -20,7 +20,7 @@ export const frameArt = (kind: 'm', part: 'l' | 'c' | 'r') => `common/status_fra
 
 const common = [
   evoBackground, platform, infoPlate, '/apk/sub_m_btn1.png', '/apk/sub_m_btn2.png', `${evoLabel}1.png`, `${evoLabel}2.png`,
-  possibleMark, elemCap, elemUnitCap, 'common/status_frame/status_char.png', '/apk/num16_s_font.png', 'common/attribute_mark.png',
+  possibleMark, elemCap, elemUnitCap, '/apk/sub_square2_btn1.png', '/apk/sub_square2_btn2.png', 'common/button/sub_square2_btn_sort_label1.png', 'common/button/sub_square2_btn_sort_label2.png', 'common/status_frame/status_char.png', '/apk/num16_s_font.png', 'common/attribute_mark.png',
   'unit_mix/unit_mix_bar_base.png', 'unit_mix/unit_mix_bar_gauge.png', 'common/dl_bar_frame.png', 'common/dl_bar.png',
   'party_edit/party_status_char.png', 'unit_mix/status_window.png',
   ...(['l', 'c', 'r'] as const).map(p => frameArt('m', p)),

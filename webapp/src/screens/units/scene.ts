@@ -3,7 +3,7 @@ import { Layout } from '../../ui/layout.ts';
 import { img } from '../../ui/img.ts';
 import { sceneHeader, subHeader } from '../../ui/chrome.ts';
 import type { HeaderProgression } from '../../ui/chromeModel.ts';
-import { el } from '../../ui/stage.ts';
+import { el, STAGE_H } from '../../ui/stage.ts';
 import type { Scene } from '../../ui/scene.ts';
 import { bindLayout } from '../../ui/widgets/bind.ts';
 import { PLATE } from '../../ui/widgets/button.ts';
@@ -14,6 +14,7 @@ import { loadTable } from '../../data/tables.ts';
 import { footerWith } from '../home.ts';
 import { openUnitDetail } from '../routes.ts';
 import { sortBase, sortLabel, unitsAssets, unitsBackground, unitsLayout } from './assets.ts';
+import { openSortFilter, viewUnits } from '../unitList/view.ts';
 import { observeUnitCount } from './viewModel.ts';
 
 interface UnitMstRow { id: number; unit_name: string; rarity: number; element?: number }
@@ -24,7 +25,7 @@ export const unitsScene = (store: Store, progression: HeaderProgression): Scene 
   async mount(ctx) {
     const { root, router, signal, onDispose } = ctx;
     const [layout, rows] = await Promise.all([
-      Layout.load(unitsLayout, 'body'),
+      Layout.load(unitsLayout, 'fit'),
       loadTable<UnitMstRow>('F_UNIT_MST', 'UnitMst'),
     ]);
     signal.throwIfAborted();
@@ -38,8 +39,9 @@ export const unitsScene = (store: Store, progression: HeaderProgression): Scene 
 
     const cell = ui.box('unit_thum');
     // Extend the clip above the first row for the overhanging element marks.
-    const clip = { x: 0, y: cell.y - 4, w: 320, h: 470 - cell.y };
-    const list = scrollList(root, clip, [...store.get('units').values()], (unit, _, box) => {
+    const clip = { x: 0, y: cell.y - 4, w: 320, h: STAGE_H - 122 - cell.y };
+    const roster = () => viewUnits(store, mst as never);
+    const list = scrollList(root, clip, roster(), (unit, _, box) => {
       const m = mst.get(unit.unit_id);
       const icon = unitIcon(undefined, { ...box, h: cell.h }, {
         unitId: unit.unit_id, rarity: m?.rarity, element: Math.max(1, Number(m?.element ?? 1)), level: unit.unit_lvl,
@@ -52,9 +54,10 @@ export const unitsScene = (store: Store, progression: HeaderProgression): Scene 
     }, {
       cols: 5, pitchX: 60, pitchY: cell.h + 12, x0: cell.x, y0: 4, cellW: cell.w, cellH: cell.h + 8,
     });
-    onDispose(store.subscribe('units', units => list.update([...units.values()])));
+    onDispose(store.subscribe('units', () => list.update(roster())));
+    onDispose(store.subscribe('favorites', () => list.update(roster())));
 
-    ui.button('sort_btn', { base: sortBase, label: sortLabel, size: PLATE.square2 }, () => {});
+    ui.button('sort_btn', { base: sortBase, label: sortLabel, size: PLATE.square2 }, () => openSortFilter(root, () => list.update(roster())));
     await Promise.all([sceneHeader(ctx, store, progression), footerWith(root, router)]);
   },
 });

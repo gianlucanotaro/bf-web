@@ -13,6 +13,12 @@ export const music = {
 const effects = new Map([
   ['button', 'bf300_se_action.mp3'],
   ['spark', 'bf313_se_xspark.mp3'],
+  // UnitMixPlayScene::updateEvent / UnitEvoPlayScene::updateEvent.
+  ['fusionStart', 'bf110_zin_union011.mp3'],
+  ['fusionEnd', 'bf110_zin_union021.mp3'],
+  ['levelUp', 'bf111_zin_unit_lvup.mp3'],
+  ['evolution', 'bf315_zin_act_evo8.mp3'],
+  ['treasureOpen', 'bf244_se_treasure_open.mp3'],
 ]);
 
 interface SoundRow { id: number; file: unknown }

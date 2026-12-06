@@ -9,6 +9,8 @@ import type { Scene } from '../../ui/scene.ts';
 import { alertDialog, confirmDialog } from '../../ui/widgets/dialog.ts';
 import { Battle, type BattleEvent, type Fighter } from '../../battle/engine.ts';
 import type { quests } from '../../game/services/quest.ts';
+import type { ReinforcementInfo } from '../../api/generated.ts';
+import { helperUnit } from '../../game/services/friends.ts';
 import { buildParty, buildWaves } from '../../battle/setup.ts';
 import { Field, FIELD_H, TICK_MS, type Actor } from '../../battle/view/field.ts';
 import { UnitPanel, emptyPanel } from '../../battle/view/panel.ts';
@@ -21,7 +23,7 @@ import { BattleClock } from '../../battle/view/clock.ts';
 export const battleScene = (
   missionId: number, title: string, bgImg: string,
   units: Parameters<typeof buildParty>[0], questService: typeof quests,
-  playSe?: (cue: string) => void,
+  playSe?: (cue: string) => void, helper?: ReinforcementInfo,
 ): Scene => {
   let onBack: Scene['onBack'];
   return {
@@ -41,9 +43,9 @@ export const battleScene = (
 
       let submitted = false;
       let abandoning: Promise<void> | undefined;
-      const [party, L] = await Promise.all([buildParty(units), loadBattleLayout()]);
+      const [party, L] = await Promise.all([buildParty(units, helper ? helperUnit(helper) : undefined), loadBattleLayout()]);
       signal.throwIfAborted();
-      const attempt = await questService.start(missionId);
+      const attempt = await questService.start(missionId, helper);
       const abandon = () => abandoning ??= attempt.abandon();
       onDispose(() => {
         if (!submitted) void abandon().catch(error => console.error('Quest reconciliation failed', error));
@@ -97,12 +99,15 @@ export const battleScene = (
         const t = f.targetKey ? f.actors.get(f.targetKey)?.f : undefined;
         hud.showEnemy(t ? { ...t, hp: show(t).hp } : undefined);
       };
+      const used = new Set<number>();
       party.forEach((p, i) => {
-        const [x, y] = PARTY_POS[i] ?? PARTY_POS[0]!;
+        const slot = p.slot ?? i;
+        used.add(slot);
+        const [x, y] = PARTY_POS[slot] ?? PARTY_POS[0]!;
         f.addActor(p, x, y + OFFSET_Y, 1, animations.get(String(p.unitId)));
-        panels.set(p.key, new UnitPanel(root, p, i, L, clock, (k) => command(k, 'attack'), (k) => command(k, 'burst')));
+        panels.set(p.key, new UnitPanel(root, p, slot, L, clock, (k) => command(k, 'attack'), (k) => command(k, 'burst')));
       });
-      for (let i = party.length; i < 6; i++) emptyPanel(root, i, L);
+      for (let i = 0; i < 6; i++) if (!used.has(i)) emptyPanel(root, i, L);
       const placeWave = (enemies: Fighter[]) => {
         f.removeEnemies();
         for (const e of enemies) {

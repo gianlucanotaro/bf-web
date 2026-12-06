@@ -16,15 +16,22 @@ import { summonBannerScene } from './screens/summon/banner.ts';
 import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
 import { summonRevealScene } from './screens/summon/reveal.ts';
 import { summonResultScene } from './screens/summon/result.ts';
-import { openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
+import { openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
 import { giftBoxScene } from './screens/gifts/scene.ts';
 import type { CampaignData } from './screens/gifts/loginCampaign.ts';
 import { squadPickScene, squadScene } from './screens/squad/scene.ts';
 import { evolutionDetailScene } from './screens/evolution/scene.ts';
 import { evolutionSelectScene } from './screens/evolution/select.ts';
+import { dailySpinScene } from './screens/dailyspin/scene.ts';
 import { sellScene } from './screens/sell/scene.ts';
+import { addFriendScene, friendDetailScene, friendRequestScene, idSearchScene } from './screens/friends/add.ts';
+import { friendMenuScene } from './screens/friends/menu.ts';
+import { friendListScene, friendRequestsScene } from './screens/friends/list.ts';
+import { helperSelectScene } from './screens/helper/scene.ts';
 import { unitMenuScene } from './screens/unitmenu/scene.ts';
 import { fusionPickScene, fusionScene } from './screens/fusion/scene.ts';
+import { createFriendsService } from './game/services/friends.ts';
+import { setSePlayer } from './audio/cues.ts';
 import { createUnitsService } from './game/services/units.ts';
 import { createSquadService } from './game/services/squad.ts';
 import { createGiftsService } from './game/services/gifts.ts';
@@ -107,6 +114,9 @@ const squads = createSquadService(() => api, () => ({
 const unitOps = createUnitsService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }));
+const friendOps = createFriendsService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
 const gifts = createGiftsService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }));
@@ -120,6 +130,13 @@ function takeLoginCampaign(): CampaignData | undefined {
   const mst = session.init.loginCampagin?.[0];
   if (!mst) return undefined;
   return { mst, rewards: session.init.loginCampaignReward ?? [], info: { ...store.get('loginCampaign'), first_for_the_day: true } };
+}
+// isDailyLoginAvailable: a one-shot latch per session, true while today's spin is unused (count < 1).
+let dailySpinOffered = false;
+function takeDailySpin(): boolean {
+  if (dailySpinOffered) return false;
+  dailySpinOffered = true;
+  return (store.get('dailyLogin').user_current_count ?? 1) < 1;
 }
 const stage = mountStage(document.getElementById('stage')!);
 const audio = createAudioPlayer(browserAudio(), audioCatalog(undefined, undefined, () => session.init.sound ?? []), {
@@ -138,11 +155,12 @@ stage.addEventListener('click', event => {
     void audio.unlock().then(() => audio.playSe('button'));
   }
 }, { capture: true });
+setSePlayer(cue => void audio.playSe(cue));
 export const router = initRouter(stage, audio.setBgm);
 registerRoutes({
   title: () => titleScene(session),
   create: () => createScene(session),
-  home: () => homeScene(store, session.init.progression ?? [], () => session.takeTutorialGifts(), takeLoginCampaign),
+  home: () => homeScene(store, session.init.progression ?? [], () => session.takeTutorialGifts(), takeLoginCampaign, takeDailySpin),
   units: () => unitsScene(store, session.init.progression ?? []),
   unitMenu: () => unitMenuScene(store, session.init.progression ?? [], {
     list: r => void openUnitList(r), squad: r => void openSquad(r), fusion: r => void openFusion(r), sell: r => void openSell(r), evolve: r => void openEvolution(r),
@@ -151,8 +169,10 @@ registerRoutes({
   unitDetail: id => unitDetailScene(store, session.init.progression ?? [], () => session.init.expPattern ?? [], id, unitOps),
   dungeon: () => dungeonScene(store, session.init.progression ?? []),
   mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
-  battle: (missionId, title, background) => battleScene(missionId, title, background,
-    activeParty(store).units.map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' })), quests, audio.playSe),
+  battle: (missionId, title, background, helper) => battleScene(missionId, title, background,
+    activeParty(store).units.map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' })), quests, audio.playSe, helper),
+  helperSelect: (missionId, title, background) => helperSelectScene(store, session.init.progression ?? [], () => friendOps.list(),
+    (r, helper) => void openBattle(r, missionId, title, background, helper, true)),
   result: resultScene,
   placeholder: title => placeholderScene(title, audio),
   summon: () => summonBannerScene(store, session.init.progression ?? [], summons),
@@ -167,6 +187,16 @@ registerRoutes({
     (r, mode, selected, baseId, done) => r.push(() => fusionPickScene(store, session.init.progression ?? [], mode, selected, baseId, done))),
   evolution: () => evolutionSelectScene(store, session.init.progression ?? [], (r, id) => void openEvolutionDetail(r, id)),
   evolutionDetail: id => evolutionDetailScene(store, session.init.progression ?? [], id, unitOps),
+  friendMenu: () => friendMenuScene(store, session.init.progression ?? [], {
+    list: r => void openFriendList(r), requests: r => void openFriendRequests(r), add: r => void openAddFriend(r), soon: (r, title) => void openPlaceholder(r, title),
+  }),
+  addFriend: () => addFriendScene(store, session.init.progression ?? [], { search: r => void openIdSearch(r) }),
+  idSearch: () => idSearchScene(store, session.init.progression ?? [], friendOps, { found: (r, f) => void openFriendCard(r, f) }),
+  friendCard: friend => friendRequestScene(store, session.init.progression ?? [], friendOps, friend),
+  friendList: () => friendListScene(store, session.init.progression ?? [], friendOps, (r, f) => void openFriendDetail(r, f)),
+  friendDetail: friend => friendDetailScene(store, session.init.progression ?? [], friendOps, friend),
+  friendRequests: () => friendRequestsScene(store, session.init.progression ?? [], friendOps),
+  dailySpin: () => dailySpinScene(store, session.init.progression ?? [], gifts),
   sell: () => sellScene(store, session.init.progression ?? [], unitOps),
   giftBox: () => giftBoxScene(store, session.init.progression ?? [], gifts),
 });

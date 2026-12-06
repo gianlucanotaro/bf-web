@@ -25,3 +25,7 @@ Row = `unit_id` -> `evo_unit_id`, `zel`, `karma`, `material_1..9_kind`, `materia
 
 ## Still to do
 Spec the recipe slots from `F_UNIT_EVO_MST` (nine slots, kind 2 = item), build the select -> detail -> play -> result flow, then Sell and Favorites. Entry already exists as tiles in the Unit menu (`screens/unitmenu/`), currently opening the placeholder.
+
+## Play scene (done) and what the client does NOT have
+- `layout_unit_evo_confirm.csv` and `layout_unit_evo_result.csv` are **not referenced by `libgame.so`** (its only evo layouts are `_select2`, `_detail`, `_play`). The original has no separate confirm or result scene: Evolve on the detail screen asks for confirmation in a dialog, then the play scene is the result. Our flow already matches that.
+- `UnitEvoPlayScene::updateEvent` @0x1bf5a7c effects: `ConvEvolutionCircleSet(.sam/Add)` under the base (it already contains the circles for the five material slots), materials gather in, `Evolution.sam` + `EvolutionAdd.sam` burst (the big "進化" text), `EvolutionCircleGensoAddBack/Front.sam` finish; particle plists `effect_prt_500*.plist`, `eff_page_203_9/10.plist`; sounds `bf315_zin_act_evo8.mp3`, `bf110_zin_union011/021.mp3`. Ported: the circle, gather and burst SAMs, the unit swap, status rows incl. Cost. Not ported: the finishing Genso circles, particles, sounds, the `unit_comment` text and the `unit_view_text_btn` / `unit_view_square_btn` buttons.

@@ -48,7 +48,7 @@ export function giftBoxScene(store: Store, progression: HeaderProgression, gifts
     async mount(ctx) {
       const { root, router, signal } = ctx;
       const [layout, units, items] = await Promise.all([
-        Layout.load(presentLayout, 'body'),
+        Layout.load(presentLayout, 'fit'),
         loadTable<UnitRow>('F_UNIT_MST', 'UnitMst').catch(() => [] as UnitRow[]),
         loadTable<ItemRow>('F_ITEM_MST', 'ItemMst').catch(() => [] as ItemRow[]),
         gifts.listPresents().catch(() => undefined),

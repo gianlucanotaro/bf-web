@@ -12,7 +12,7 @@ import { relativeTo } from '../../ui/widgets/geometry.ts';
 import { textLabel } from '../../ui/widgets/label.ts';
 import { scrollList } from '../../ui/widgets/list.ts';
 import { footerWith } from '../home.ts';
-import { openBattle, openHome, type DungeonSelection } from '../routes.ts';
+import { openHelperSelect, openHome, type DungeonSelection } from '../routes.ts';
 import { clearMark, homeLabel, homePlate, missionAssets, missionBackground, missionFrame, missionLayout, missionLight } from './assets.ts';
 
 export function missionScene(store: Store, progression: HeaderProgression, dungeon: DungeonSelection): () => Scene {
@@ -22,7 +22,7 @@ export function missionScene(store: Store, progression: HeaderProgression, dunge
     bgm: music.home,
     async mount(ctx) {
       const { root, router, signal, onDispose } = ctx;
-      const [layout, rows] = await Promise.all([Layout.load(missionLayout, 'body'), loadMissions()]);
+      const [layout, rows] = await Promise.all([Layout.load(missionLayout, 'fit'), loadMissions()]);
       signal.throwIfAborted();
       const missions = rows.filter(m => m.dungeon_id === dungeon.dungeon_id).sort((a, b) => a.disp_order - b.disp_order);
       img(root, missionBackground, { x: 0, y: 0, w: 320, h: 568 });
@@ -66,7 +66,7 @@ export function missionScene(store: Store, progression: HeaderProgression, dunge
             list.el.querySelector('[data-selected]')?.removeAttribute('data-selected');
             row.setAttribute('data-selected', '');
             selectedMission = mission.id;
-            void openBattle(router, mission.id, mission.name_key, dungeon.img);
+            void openHelperSelect(router, mission.id, mission.name_key, dungeon.img);
           };
           return row;
         }, { x0: frame.x, pitchY: frame.h + 4, cellW: frame.w, cellH: frame.h });

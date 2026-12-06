@@ -15,6 +15,8 @@ import { alertDialog, confirmDialog } from '../../ui/widgets/dialog.ts';
 import { unitIcon } from '../../ui/widgets/icon.ts';
 import { textLabel } from '../../ui/widgets/label.ts';
 import { scrollList } from '../../ui/widgets/list.ts';
+import { openSortFilter, viewUnits } from '../unitList/view.ts';
+import { footerWith } from '../home.ts';
 import { favoriteIds, squadMembers } from '../unitSets.ts';
 import { infoPlate, sellAssets, sellBackground, sellLabel, sellLayout } from './assets.ts';
 import { canSell, sellTotal, toggle, type SellMst } from './viewModel.ts';
@@ -28,13 +30,13 @@ export function sellScene(store: Store, progression: HeaderProgression, units: R
     bgm: music.home,
     async mount(ctx) {
       const { root, router, signal, onDispose } = ctx;
-      const [layout, rows] = await Promise.all([Layout.load(sellLayout, 'body'), loadTable<SellMst>('F_UNIT_MST', 'UnitMst')]);
+      const [layout, rows] = await Promise.all([Layout.load(sellLayout, 'fit'), loadTable<SellMst>('F_UNIT_MST', 'UnitMst')]);
       signal.throwIfAborted();
       const ui = bindLayout(layout, root);
       const mst = new Map(rows.map(u => [u.id, u]));
       img(root, sellBackground, { x: 0, y: 0, w: 320, h: 568 });
       subHeader(root, 'Sell Units', () => { marked.ids = []; void router.pop(); });
-      const unitList = () => [...store.get('units').values()];
+      const unitList = () => viewUnits(store, mst as never);
       const cell = ui.box('unit_thum');
       const clip = ui.box('clip_area');
       const lock = () => ({ favs: favoriteIds(store), squad: squadMembers(store) });
@@ -90,10 +92,12 @@ export function sellScene(store: Store, progression: HeaderProgression, units: R
         value.set(String(sellTotal(marked.ids.map(id => store.get('units').get(id)!.unit_id), mst)));
         count.set(`${marked.ids.length}/${store.get('units').size}`);
       }
+      const sortButton = ui.button('sort_btn', { base: '/apk/sub_square2_btn', label: 'common/button/sub_square2_btn_sort_label', size: PLATE.square2 }, () => openSortFilter(root, refresh));
+      sortButton.el.style.zIndex = '12';
       refresh();
       onDispose(store.subscribe('units', refresh));
       onDispose(store.subscribe('favorites', refresh));
-      await sceneHeader(ctx, store, progression);
+      await Promise.all([sceneHeader(ctx, store, progression), footerWith(root, router)]);
     },
   };
 }
