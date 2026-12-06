@@ -1,0 +1,52 @@
+{
+  "mission-1": {
+    "over": true,
+    "win": true,
+    "turns": 3,
+    "events": 36,
+    "hits": 6,
+    "bursts": 0,
+    "damage": 8422,
+    "sparks": 1
+  },
+  "mission-10": {
+    "over": true,
+    "win": true,
+    "turns": 5,
+    "events": 98,
+    "hits": 16,
+    "bursts": 1,
+    "damage": 16565,
+    "sparks": 2
+  },
+  "mission-21": {
+    "over": true,
+    "win": true,
+    "turns": 6,
+    "events": 204,
+    "hits": 40,
+    "bursts": 3,
+    "damage": 56475,
+    "sparks": 9
+  },
+  "mission-22": {
+    "over": true,
+    "win": true,
+    "turns": 7,
+    "events": 221,
+    "hits": 37,
+    "bursts": 5,
+    "damage": 84177,
+    "sparks": 11
+  },
+  "mission-23": {
+    "over": true,
+    "win": true,
+    "turns": 8,
+    "events": 296,
+    "hits": 53,
+    "bursts": 8,
+    "damage": 109251,
+    "sparks": 19
+  }
+}
