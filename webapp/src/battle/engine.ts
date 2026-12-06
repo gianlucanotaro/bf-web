@@ -6,6 +6,10 @@
 // Flow (§7): player phase — each living unit acts once, immediately (act());
 // then the enemy phase (endPlayerPhase()). playTurn()/autoOrders() wrap both.
 
+import { PROC_REGISTRY } from './procs/index.ts';
+import { fill, heal, setEffect, stats, value, type Effect, type TimedEffect } from './procs/types.ts';
+import { inflict } from './procs/status.ts';
+
 export type Element = 1 | 2 | 3 | 4 | 5 | 6;
 // Attacker beats target when BEATS[attacker] === target (§1). Resisted when BEATS[target] === attacker.
 const BEATS: Record<number, number> = { 1: 3, 3: 4, 4: 2, 2: 1 };
@@ -35,10 +39,11 @@ export function parseHits(damageFrame: string | undefined): Hit[] {
 }
 
 export interface BurstDef {
+  tier?: 'bb' | 'sbb' | 'ubb';
   id: number; name: string;
   /** Gauge cost in BC (level_info cost / 100, §3); fractional, e.g. 1550 points = 15.5 BC. */
   cost: number;
-  procs: { id: number; params: number[] }[];
+  procs: { id: number; params: number[]; targetType?: number; targetAll?: boolean; hits?: Hit[] }[];
   hits: Hit[]; targetAll: boolean; element: number;
   /** BC drop checks per hit for this skill (SkillMst drop_check_cnt, §3). */
   dropChecks?: number;
@@ -72,6 +77,10 @@ export interface Fighter {
   /** Leader-skill percentages applied by the Battle constructor. */
   ls?: { atk: number; def: number; rec: number; crit: number };
   hot?: { lo: number; hi: number; recPct: number; turns: number };
+  baseMaxHp?: number;
+  maxHpBoost?: { flat: number; pct: number };
+  effects?: Partial<Record<Effect, TimedEffect>>;
+  ailments?: Record<number, number>;
   guarding?: boolean;
   // Enemy-only (MonsterMst, §4/§7).
   zel?: number; karma?: number; zelDrops?: number; karmaDrops?: number;
@@ -87,6 +96,8 @@ export type BattleEvent =
   | { t: 'attack'; actor: string; target: string; burst?: boolean }
   | { t: 'hit'; actor: string; target: string; dmg: number; crit: boolean; weak: boolean; resisted?: boolean; spark?: boolean; hitIndex: number; frame?: number }
   | { t: 'spark'; actor: string; target: string; frame: number }
+  | { t: 'poison'; target: string; amount: number }
+  | { t: 'ailment'; target: string; id: number; turns: number }
   | { t: 'guard'; target: string }
   | { t: 'heal'; target: string; amount: number }
   | { t: 'buff'; target: string; stat: 'atk' | 'def' | 'rec' | 'crit'; pct: number; turns: number }
@@ -121,7 +132,7 @@ export const RULES = {
   bcChance: 35, hcChance: 10, zelChance: 10, karmaChance: 10,
   sparkMult: 1.5, sparkWindow: 4, // window assumed (§5)
   hcDivMin: 3.0, hcDivMax: 4.2,
-  guardMult: 0.5, // assumed (§7)
+  guardMult: 0.5, // BattleUnit::setDamage 0x1103fa8 (§7)
 } as const;
 
 /** Modifiers an action carries (proc 1 params, §2). */
@@ -141,6 +152,7 @@ export function applyLeaderSkill(party: Fighter[], ls: LeaderSkill) {
     f.ls = { atk: sum('atk'), def: sum('def'), rec: sum('rec'), crit: sum('crit') };
     const hpPct = sum('hp');
     if (hpPct) {
+      f.baseMaxHp ??= f.maxHp;
       const hp = Math.floor(f.maxHp * (1 + hpPct / 100));
       f.hp = Math.min(hp, f.hp + (hp - f.maxHp));
       f.maxHp = hp;
@@ -196,7 +208,24 @@ export function parseLeaderSkill(processId: string, processParam: string): Leade
 }
 
 /** Burst procs the engine runs (§2); params of other procs are never read. */
-export const IMPLEMENTED_PROCS = new Set([1, 2, 3, 5]);
+export const IMPLEMENTED_PROCS = new Set(PROC_REGISTRY.keys());
+
+export function disableUnsupportedBurst(b: BurstDef, who: string): boolean {
+  const unknown = b.procs.filter(p => !PROC_REGISTRY.has(p.id));
+  if (!unknown.length) {
+    for (const p of b.procs) {
+      const why = PROC_REGISTRY.get(p.id)?.unsupported?.(p.params);
+      if (why) {
+        console.warn(`battle setup: ${who} skill ${b.id}: proc ${p.id}: ${why}; burst disabled`);
+        return true;
+      }
+    }
+    return false;
+  }
+  for (const p of unknown) SKIPPED_PROCS.add(p.id);
+  console.warn(`battle setup: ${who} skill ${b.id}: unknown proc ${unknown.map(p => p.id).join(', ')}; burst disabled`);
+  return true;
+}
 
 /** Throw a BattleSetupError unless the burst's cost, hits and implemented-proc params are finite and in range. */
 export function validateBurst(b: BurstDef, who = `burst ${b.id}`) {
@@ -205,7 +234,8 @@ export function validateBurst(b: BurstDef, who = `burst ${b.id}`) {
   if (b.dropChecks !== undefined && (!Number.isFinite(b.dropChecks) || b.dropChecks < 0)) bad('drop checks', b.dropChecks);
   for (const h of b.hits) if (!Number.isFinite(h.frame) || !Number.isFinite(h.pct)) bad('hit', `${h.frame}:${h.pct}`);
   for (const p of b.procs) {
-    if (!IMPLEMENTED_PROCS.has(p.id)) continue;
+    for (const h of p.hits ?? []) if (!Number.isFinite(h.frame) || !Number.isFinite(h.pct)) bad(`proc ${p.id} hit`, `${h.frame}:${h.pct}`);
+    if (!PROC_REGISTRY.has(p.id)) continue;
     for (const v of p.params) if (!Number.isFinite(v)) bad(`proc ${p.id} param`, v);
   }
 }
@@ -247,7 +277,10 @@ export class Battle {
     this.waves = waves;
     this.rand = rng(seed);
     if (leader) applyLeaderSkill(this.party, leader);
-    for (const f of [...party, ...waves.flat()]) validateFighter(f);
+    for (const f of [...party, ...waves.flat()]) {
+      if (f.burst && disableUnsupportedBurst(f.burst, f.key)) f.burst = undefined;
+      validateFighter(f);
+    }
     for (const e of waves.flat()) this.dropCounts.set(e, { zel: e.zelDrops ?? 0, karma: e.karmaDrops ?? 0 });
     // Waves with no living enemies are skipped (they would otherwise stall the battle).
     while (this.wave < this.waves.length && !this.alive(this.enemies).length) this.wave++;
@@ -257,10 +290,10 @@ export class Battle {
   get enemies(): Fighter[] { return this.waves[this.wave] ?? []; }
   alive(list: Fighter[]) { return list.filter((f) => f.hp > 0); }
   get over(): boolean { return this.phase === 'over' || this.alive(this.party).length === 0 || this.wave >= this.waves.length; }
-  canBurst(f: Fighter): boolean { return !!f.burst && f.hp > 0 && f.bc >= f.burst.cost; }
-  canAct(f: Fighter): boolean { return this.phase === 'player' && f.side === 'player' && f.hp > 0 && !this.acted.has(f.key); }
+  canBurst(f: Fighter): boolean { return !!f.burst && !f.ailments?.[5] && f.hp > 0 && f.bc >= f.burst.cost; }
+  canAct(f: Fighter): boolean { return this.phase === 'player' && !f.ailments?.[6] && f.side === 'player' && f.hp > 0 && !this.acted.has(f.key); }
   /** True once every living party member has acted this turn. */
-  get allActed(): boolean { return this.alive(this.party).every((p) => this.acted.has(p.key)); }
+  get allActed(): boolean { return this.alive(this.party).every((p) => !this.canAct(p)); }
 
   /**
    * Opening events. A battle that is already decided (no living party: loss; no wave with living
@@ -284,18 +317,35 @@ export class Battle {
   // ---------- random helpers ----------
   private randf(min: number, max: number) { return min + this.rand() * (max - min); }
   private randi(min: number, max: number) { return min + Math.floor(this.rand() * (max - min + 1)); }
+  private range(lo: number, hi: number) { return this.randi(Math.min(lo, hi), Math.max(lo, hi)); }
+  private trigger(f: Fighter, key: Effect) {
+    const e = f.effects?.[key];
+    if (!e || !this.chance(e.chance ?? 100)) return 0;
+    return e.high === undefined ? e.value : this.range(e.value, e.high);
+  }
   private chance(pct: number) { return this.rand() * 100 < pct; }
   private pick<T>(list: T[]): T | undefined { return list[Math.floor(this.rand() * list.length)]; }
 
   // ---------- stats (§1, §6) ----------
   totalAtk(f: Fighter, mods: ActionMods = NO_MODS): number {
-    const pct = mods.atkPct + f.buffs.atk + (f.ls?.atk ?? 0);
-    return Math.floor((f.atk + mods.atkAdd) * (1 + pct / 100));
+    return this.stat(f, 'atk', mods);
   }
-  totalDef(f: Fighter): number { return Math.floor(f.def * (1 + (f.buffs.def + (f.ls?.def ?? 0)) / 100)); }
-  totalRec(f: Fighter): number { return Math.floor(f.rec * (1 + (f.buffs.rec + (f.ls?.rec ?? 0)) / 100)); }
+  totalDef(f: Fighter) { return this.stat(f, 'def'); }
+  totalRec(f: Fighter) { return this.stat(f, 'rec'); }
+  private stat(f: Fighter, stat: 'atk' | 'def' | 'rec', mods = NO_MODS, convert = true): number {
+    const ailment = { atk: 4, def: 2, rec: 3 }[stat];
+    const pct = mods.atkPct + f.buffs[stat] + value(f, `self${stat}`) + (f.ls?.[stat] ?? 0) + value(f, `down${stat}`) - (f.ailments?.[ailment] ? 50 : 0);
+    let amount = Math.floor((f[stat] + mods.atkAdd) * (1 + pct / 100));
+    const conversion = convert && f.effects?.[`convert${stat}`];
+    if (conversion) {
+      const source = (['atk', 'def', 'rec'] as const)[(conversion.sourceStat ?? 0) - 1];
+      const base = source ? this.stat(f, source, NO_MODS, false) : f.maxHp;
+      amount += Math.trunc(base * conversion.value / 100);
+    }
+    return amount;
+  }
   critChance(f: Fighter, mods: ActionMods = NO_MODS): number {
-    return Math.min(100, RULES.critBase + mods.critPct + (f.buffs.crit ?? 0) + (f.ls?.crit ?? 0));
+    return Math.min(100, RULES.critBase + mods.critPct + value(f, 'selfcrit') + (f.buffs.crit ?? 0) + (f.ls?.crit ?? 0));
   }
 
   /**
@@ -304,14 +354,19 @@ export class Battle {
    *          × (1 + dmg%/100), min 1.
    */
   calcAttack(a: Fighter, d: Fighter, element: number, crit: boolean, mods: ActionMods = NO_MODS): number {
-    const atk = this.totalAtk(a, mods);
-    const def = this.totalDef(d);
-    const elem = elementMult(element, d.element);
-    const mult = crit ? Math.min(RULES.critCap, Math.max(0.9, this.randf(RULES.critMin, RULES.critMax))) : this.randf(RULES.varMin, RULES.varMax);
+    const ailed = d.ailments && Object.values(d.ailments).some(t => t > 0) ? value(a, 'ailedDamage') : 0;
+    const atk = this.totalAtk(a, ailed ? { ...mods, atkPct: mods.atkPct + ailed } : mods);
+    const ignore = value(a, 'pierce');
+    const def = ignore && this.chance(ignore) ? 0 : this.totalDef(d);
+    const base = elementMult(element, d.element);
+    const elem = base > 1 ? Math.max(1, base * (1 - value(d, 'elemBaseResist') / 100))
+      + value(a, `weakBonus${a.element}`) * (1 - value(d, 'elemBuffResist') / 100) : base;
+    const mult = crit ? Math.min(RULES.critCap, Math.max(0.9, this.randf(RULES.critMin, RULES.critMax) * (1 - value(d, 'critBaseResist') / 100)
+      + value(a, 'critDamage') * (1 - value(d, 'critBuffResist') / 100))) : this.randf(RULES.varMin, RULES.varMax);
     const flat = atk / this.randi(RULES.flatDivMin, RULES.flatDivMax);
     let dmg = Math.max(0, (atk - def / 3) * elem * mult + flat);
-    dmg *= 1 + mods.dmgPct / 100;
-    if (d.guarding) dmg *= RULES.guardMult;
+    dmg *= 1 + (mods.dmgPct - value(d, 'mitigation') - value(d, `mitigate${a.element}`)) / 100;
+    if (d.guarding) dmg *= Math.max(0, RULES.guardMult - value(d, 'guardMitigation') / 100);
     return Math.max(1, Math.floor(dmg));
   }
 
@@ -326,8 +381,10 @@ export class Battle {
     if (action === 'guard') {
       a.guarding = true;
       ev.push({ t: 'guard', target: key });
+      const gain = a.effects?.guardFill;
+      if (gain) fill(a, gain.value, gain.percentFill ?? 0, ev);
     } else if (action === 'burst' && this.canBurst(a)) {
-      this.burst(a, ev, startFrame);
+      this.burst(a, ev, startFrame, targetKey);
     } else {
       const target = this.enemies.find((e) => e.key === targetKey && e.hp > 0);
       this.attack(a, target, ev, NO_MODS, a.hits, a.element, false, startFrame, a.dropChecks);
@@ -345,6 +402,7 @@ export class Battle {
     ev.push({ t: 'enemyPhase' });
     for (const e of this.alive(this.enemies)) {
       // rand(min_act_count, max_act_count) (§7); zero is valid, an absent max defaults to the min.
+      if (e.ailments?.[6]) continue;
       const lo = Math.max(0, Math.floor(e.minAct ?? 1));
       const hi = Math.max(lo, Math.floor(e.maxAct ?? lo));
       const n = this.randi(lo, hi);
@@ -374,38 +432,70 @@ export class Battle {
   /** Auto battle: burst when full, else attack; everyone targets the same enemy so hits can spark. */
   autoOrders(): { key: string; action: 'attack' | 'burst'; target?: string }[] {
     const target = this.alive(this.enemies)[0]?.key;
-    return this.alive(this.party).filter((p) => !this.acted.has(p.key))
+    return this.alive(this.party).filter((p) => this.canAct(p))
       .map((p) => ({ key: p.key, action: this.canBurst(p) ? 'burst' as const : 'attack' as const, target }));
   }
 
   // ---------- internals ----------
   private attack(a: Fighter, target: Fighter | undefined, ev: BattleEvent[], mods: ActionMods, hits: Hit[], element: number,
-    targetAll: boolean, startFrame: number, dropChecks: number) {
+    targetAll: boolean, startFrame: number, dropChecks: number, elements: number[] = [], drain?: [number, number]) {
     const foes = this.alive(a.side === 'player' ? this.enemies : this.party);
     const targets = targetAll ? foes : [target && target.hp > 0 ? target : this.pick(foes)].filter((x): x is Fighter => !!x);
     if (!targets.length) return;
     ev.push({ t: 'attack', actor: a.key, target: targets[0]!.key, burst: targetAll || mods !== NO_MODS });
     const crit = this.chance(this.critChance(a, mods)); // rolled once per action (procCommand, §1)
+    const attackElements = [element, ...elements.filter(Boolean)];
+    for (let e = 1; e <= 6; e++) if (value(a, `element${e}`)) attackElements.push(e);
+    let actionDamage = 0;
     for (const d of targets) {
-      const total = this.calcAttack(a, d, element, crit, mods);
-      const weak = elementMult(element, d.element) > 1;
-      const resisted = elementMult(element, d.element) < 1;
+      const effective = attackElements.reduce((best, e) => elementMult(e, d.element) > elementMult(best, d.element) ? e : best);
+      const total = this.calcAttack(a, d, effective, crit, mods);
+      const weak = elementMult(effective, d.element) > 1;
+      const resisted = elementMult(effective, d.element) < 1;
       let dealt = 0;
       hits.forEach((h, i) => {
         if (d.hp <= 0) return;
         const frame = startFrame + h.frame;
         let dmg = Math.max(1, Math.floor((total * h.pct) / 100));
         const spark = a.side === 'player' && this.isSpark(a.key, d.key, frame);
-        if (spark) { dmg = Math.floor(dmg * RULES.sparkMult); this.result.sparks++; ev.push({ t: 'spark', actor: a.key, target: d.key, frame }); }
+        if (spark) {
+          const bonus = value(a, 'sparkDamage') + value(a, 'selfSpark') + value(d, 'sparkVulnerability') + this.trigger(a, 'sparkCrit');
+          const mult = RULES.sparkMult - 0.5 * value(d, 'sparkBaseResist') / 100 + bonus * (1 - value(d, 'sparkBuffResist') / 100) / 100;
+          dmg = Math.floor(dmg * Math.max(1, mult));
+          this.result.sparks++;
+          ev.push({ t: 'spark', actor: a.key, target: d.key, frame });
+        }
         d.hp = Math.max(0, d.hp - dmg);
         dealt += dmg;
         this.turnDamage += a.side === 'player' ? dmg : 0;
         ev.push({ t: 'hit', actor: a.key, target: d.key, dmg, crit, weak, resisted, spark, hitIndex: i, frame });
-        if (a.side === 'player') this.hitDrops(d, dropChecks, mods, spark, ev);
+        if (a.side === 'player') this.hitDrops(a, d, dropChecks, mods, spark, ev);
+        if (spark) {
+          const bc = this.trigger(a, 'bcSpark'), hp = this.trigger(a, 'healSpark');
+          if (bc) fill(a, bc, 0, ev);
+          if (hp) heal(a, hp, ev);
+        }
       });
+      if (d.hp > 0) {
+        const hp = this.trigger(d, 'healHit'), bc = this.trigger(d, 'bcHit');
+        if (hp) heal(d, Math.floor(dealt * hp / 100), ev);
+        if (bc) fill(d, bc, 0, ev);
+        for (let i = 0; i < 3; i++) {
+          const stat = stats[i]!;
+          const reduction = a.effects?.[`attackDown${stat}`];
+          if (reduction && this.chance((reduction.chance ?? 0) * (1 - value(d, `resist${i + 7}`) / 100))) {
+            setEffect(d, `down${stat}`, reduction.value, reduction.debuffTurns ?? 1);
+          }
+        }
+        for (let id = 1; id <= 6; id++) inflict(d, id, value(a, `inflict${id}`), pct => this.chance(pct), ev);
+      }
+      actionDamage += dealt;
       if (a.side === 'player') this.result.oneAttackDamage = Math.max(this.result.oneAttackDamage, dealt);
       if (d.hp <= 0) { d.guarding = false; ev.push({ t: 'death', target: d.key }); }
     }
+    // exitAction uses the actor's entire damage log, including every AoE target.
+    const absorb = (drain ? this.range(...drain) : 0) + this.trigger(a, 'drain');
+    if (absorb) heal(a, Math.floor(actionDamage * absorb / 100), ev);
   }
 
   /** Spark (§5): another party unit hit the same target within the window this phase. */
@@ -418,19 +508,20 @@ export class Battle {
   }
 
   /** Per-hit BC / HC / zel / karma drops (§3, §4). */
-  private hitDrops(d: Fighter, checks: number, mods: ActionMods, spark: boolean, ev: BattleEvent[]) {
+  private hitDrops(a: Fighter, d: Fighter, checks: number, mods: ActionMods, spark: boolean, ev: BattleEvent[]) {
     const x2 = spark ? 2 : 1;
     let bc = 0;
-    for (let i = 0; i < checks; i++) if (this.chance((RULES.bcChance + mods.bcPct) * x2)) bc++;
+    for (let i = 0; i < checks; i++) if (this.chance((RULES.bcChance + mods.bcPct + value(a, 'bcDrop')) * x2)) bc++;
     for (let i = 0; i < bc; i++) {
       const to = this.pick(this.alive(this.party));
       if (!to) break;
-      to.bc = to.burst ? Math.min(to.burst.cost, to.bc + 1) : to.bc + 1;
+      const gain = to.ailments?.[5] ? 0 : Math.max(0, 1 + value(to, 'bcEfficacy') / 100);
+      to.bc = to.burst ? Math.min(to.burst.cost, to.bc + gain) : to.bc + gain;
       this.result.bcCollected++;
       ev.push({ t: 'crystal', kind: 'bc', from: d.key, to: to.key, amount: 1 }, { t: 'bc', target: to.key, bc: to.bc });
     }
     let hc = 0;
-    if (this.chance((RULES.hcChance + mods.hcPct) * x2)) {
+    if (this.chance((RULES.hcChance + mods.hcPct + value(a, 'hcDrop')) * x2)) {
       const hurt = this.alive(this.party).filter((p) => p.hp < p.maxHp);
       const to = this.pick(hurt.length ? hurt : this.alive(this.party));
       if (to) {
@@ -458,49 +549,38 @@ export class Battle {
   }
 
   /** Brave Burst (§2): spend the gauge, run the procs in order. */
-  private burst(a: Fighter, ev: BattleEvent[], startFrame: number) {
+  private burst(a: Fighter, ev: BattleEvent[], startFrame: number, targetKey?: string) {
     const b = a.burst!;
     a.bc -= b.cost;
     this.result.burstsUsed++;
     ev.push({ t: 'bc', target: a.key, bc: a.bc });
     let attacked = false;
+    const announce = () => {
+      if (!attacked) ev.push({ t: 'attack', actor: a.key, target: a.key, burst: true });
+      attacked = true;
+    };
+    const selected = this.enemies.find(f => f.key === targetKey && f.hp > 0);
     for (const p of b.procs) {
-      const P = p.params;
-      if (p.id === 1) {
-        const mods: ActionMods = { atkPct: P[0] ?? 0, atkAdd: P[1] ?? 0, critPct: P[2] ?? 0, bcPct: P[3] ?? 0, hcPct: P[4] ?? 0, dmgPct: P[5] ?? 0 };
-        this.attack(a, undefined, ev, mods, b.hits, b.element || a.element, b.targetAll, startFrame, b.dropChecks ?? a.dropChecks);
-        attacked = true;
-      } else if (p.id === 2) {
-        if (!attacked) { ev.push({ t: 'attack', actor: a.key, target: a.key, burst: true }); attacked = true; }
-        const [lo = 0, hi = lo, recPct = 0, recPct2 = 0] = P;
-        for (const f of this.alive(this.party)) {
-          const amount = this.randi(Math.min(lo, hi), Math.max(lo, hi)) + Math.floor((this.totalRec(a) * (1 + recPct / 100) * (1 + recPct2 / 100)) / 10);
-          f.hp = Math.min(f.maxHp, f.hp + amount);
-          ev.push({ t: 'heal', target: f.key, amount });
-        }
-      } else if (p.id === 3) {
-        const [lo = 0, hi = lo, recPct = 0, turns = 1] = P;
-        for (const f of this.alive(this.party)) f.hot = { lo: Math.min(lo, hi), hi: Math.max(lo, hi), recPct, turns: Math.max(1, turns) };
-      } else if (p.id === 5) {
-        if (!attacked) { ev.push({ t: 'attack', actor: a.key, target: a.key, burst: true }); attacked = true; }
-        const [elem = 0, atk = 0, def = 0, rec = 0, crit = 0, turns = 1] = P;
-        for (const f of this.alive(this.party)) {
-          if (elem && f.element !== elem) continue;
-          // Buffs last through the next enemy phase: turns counts player turns from the next one.
-          // Each stat has its own magnitude and expiry; the highest active value wins (assumed, §2).
-          const bt = this.buffTurns(f);
-          for (const [stat, pct] of [['atk', atk], ['def', def], ['rec', rec], ['crit', crit]] as const) {
-            if (!pct) continue;
-            const cur = f.buffs[stat] ?? 0;
-            if (pct > cur) { f.buffs[stat] = pct; bt[stat] = turns + 1; }
-            else if (pct === cur) bt[stat] = Math.max(bt[stat], turns + 1);
-            ev.push({ t: 'buff', target: f.key, stat, pct, turns });
-          }
-          f.buffs.turns = Math.max(bt.atk, bt.def, bt.rec, bt.crit);
-        }
-      } else {
-        SKIPPED_PROCS.add(p.id);
-      }
+      PROC_REGISTRY.get(p.id)!.apply({
+        actor: a, params: p.params, events: ev, announce,
+        allies: () => this.alive(this.party),
+        totalRec: f => this.totalRec(f), buffTurns: f => this.buffTurns(f),
+        random: (lo, hi) => this.range(lo, hi), chance: pct => this.chance(pct),
+        targets: (side, dead = false) => {
+          const ally = p.targetType === undefined ? side === 'ally' : p.targetType !== 2;
+          const group = p.targetType === 3 ? [a] : ally ? this.party : this.enemies;
+          const valid = group.filter(f => dead ? f.hp <= 0 : f.hp > 0);
+          if (p.targetAll ?? (ally || b.targetAll)) return valid;
+          const target = selected && valid.includes(selected) ? selected : ally && valid.includes(a) ? a : this.pick(valid);
+          return target ? [target] : [];
+        },
+        attack: (mods, elements, drain) => {
+          mods.atkPct += value(a, `${b.tier ?? 'bb'}Atk`);
+          this.attack(a, selected, ev, mods, p.hits ?? b.hits, b.element || a.element,
+            p.targetAll ?? b.targetAll, startFrame, b.dropChecks ?? a.dropChecks, elements, drain);
+          attacked = true;
+        },
+      });
     }
     if (!attacked) ev.push({ t: 'attack', actor: a.key, target: a.key, burst: true });
   }
@@ -536,7 +616,22 @@ export class Battle {
         if (--p.hot.turns <= 0) p.hot = undefined;
       }
     }
-    for (const e of this.enemies) e.guarding = false;
+    for (const f of [...this.party, ...this.enemies]) {
+      f.guarding = false;
+      if (f.hp > 0 && f.ailments?.[1]) {
+        const loss = Math.min(f.hp - 1, Math.floor(f.maxHp / 10));
+        f.hp -= loss;
+        ev.push({ t: 'poison', target: f.key, amount: loss });
+      }
+      if (f.hp > 0 && value(f, 'bcTurn')) fill(f, value(f, 'bcTurn'), 0, ev);
+      for (const [id, turns] of Object.entries(f.ailments ?? {})) {
+        if (turns <= 1) delete f.ailments![+id];
+        else f.ailments![+id] = turns - 1;
+      }
+      for (const key of Object.keys(f.effects ?? {}) as Effect[]) {
+        if (--f.effects![key]!.turns <= 0) delete f.effects![key];
+      }
+    }
     ev.push({ t: 'turn', turn: this.turn });
   }
 

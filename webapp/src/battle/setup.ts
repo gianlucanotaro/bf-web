@@ -2,11 +2,11 @@
 // Rules referenced as §n are in work/re/BATTLE_SPEC.md.
 import { loadTable } from '../data/tables.ts';
 import type { UserUnit } from '../game/session.ts';
-import { applyLeaderSkill, BattleSetupError, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter, type LeaderSkill } from './engine.ts';
+import { applyLeaderSkill, BattleSetupError, disableUnsupportedBurst, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter, type LeaderSkill } from './engine.ts';
 import type { MissionWaves } from './protocol.ts';
 
 interface UnitMst { id: number; unit_name: string; element: number; damage_frame: string; drop_check_count: number; skill_id: number; leader_skill_id?: number }
-interface SkillMst { id: number; skill_name: string; process_id: string; target_area: string; damage_frame: string; element: number; drop_check_cnt?: number }
+interface SkillMst { id: number; skill_name: string; process_id: string; target_area: string; target_type?: string; damage_frame: string; element: number; drop_check_cnt?: number }
 interface SkillLevelMst { skill_id: number; level_info: string }
 interface LeaderSkillMst { leader_skill_id: number; process_id: string; process_param: string }
 
@@ -53,14 +53,22 @@ export async function buildParty(units: UserUnit[], friend?: UserUnit): Promise<
         const lvl = levelEntry(L.get(skillId)?.level_info ?? '', u.bb_lvl || 1);
         const ids = String(s.process_id).split('@').map(Number);
         const dc = s.drop_check_cnt === undefined || s.drop_check_cnt === null ? undefined : num(s.drop_check_cnt);
+        const areas = String(s.target_area).split('@');
+        const types = String(s.target_type ?? '').split('@');
+        const frames = String(s.damage_frame ?? '').split('@');
         burst = {
           id: s.id, name: s.skill_name, cost: lvl.cost,
-          procs: ids.map((id, k) => ({ id, params: lvl.params[k] ?? [] })),
-          hits: parseHits(s.damage_frame), targetAll: String(s.target_area) === '2', element: s.element || (m?.element ?? 0),
+          procs: ids.map((id, k) => ({
+            id, params: lvl.params[k] ?? [],
+            targetAll: areas[k] === '2', targetType: types[k] ? Number(types[k]) : undefined,
+            hits: parseHits(frames[k]),
+          })),
+          hits: parseHits(frames[0]), targetAll: areas[0] === '2', element: s.element || (m?.element ?? 0),
           // An explicit 0 means the BB drops no BC (§3); only an absent value falls back to the unit's count.
           dropChecks: dc,
         };
-        validateBurst(burst, `unit ${u.unit_id} skill ${skillId}`);
+        if (disableUnsupportedBurst(burst, `unit ${u.unit_id}`)) burst = undefined;
+        else validateBurst(burst, `unit ${u.unit_id} skill ${skillId}`);
       } catch (err) {
         if (!(err instanceof BattleSetupError)) throw err;
         // Malformed skill data: the unit fights without a burst rather than with NaN damage or a stuck gauge.

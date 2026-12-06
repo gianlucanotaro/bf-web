@@ -100,3 +100,8 @@ ready unit with 120 ms stagger (so hits can spark), bursting when full.
   menu (`BraveBurstSlideMotion` / `GuardSlideMotion`) is not reproduced.
 - On a taller screen the battle sits at the bottom and the field background extends to the top.
 - Not drawn yet: buff markers, items, overdrive, the SBB / UBB labels, battle_pierce_font numbers, Immune popup wiring.
+
+## Status icons (#28, done in `webapp/src/battle/view/statusIcons.ts`)
+- `battle/battle_buff_icon.png` is a 15 x 13 atlas of 32px cells (cells read off the atlas by eye: 0 ATK up, 1 ATK down, 2 DEF up, 3 DEF down, 4 HEL up, 5 HEL down, 6 CRT up, 8 HC drop, 9 BC drop, 10 item drop, 54-59 ailment resist, 73 mitigation, 74 spark damage, 101 BB fill rate, 102 crit damage). `battle/battle_bad_icon.png` holds the six ailment cells: poison, weak, sick, injury, curse, paralysis (ailment ids 1..6).
+- A row of up to five icons floats above every unit (ailments first, then stat buffs / debuffs, then timed effects); a `buff` / `ailment` event pops the icon over the target; a `poison` event shows the damage number.
+- Not done: the original's buff list overlay (`battle_buff_list_*`), icons for the rarer effects (element boosts, spark / guard variants), resistance popups.

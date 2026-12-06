@@ -13,6 +13,7 @@ import type { ReinforcementInfo } from '../../api/generated.ts';
 import { helperUnit } from '../../game/services/friends.ts';
 import { buildParty, buildWaves } from '../../battle/setup.ts';
 import { BattleFx } from '../../battle/view/effects.ts';
+import { AILMENT_NAMES, popBadge, StatusLayer } from '../../battle/view/statusIcons.ts';
 import { Field, FIELD_H, TICK_MS, type Actor } from '../../battle/view/field.ts';
 import { UnitPanel, emptyPanel } from '../../battle/view/panel.ts';
 import { Hud } from '../../battle/view/hud.ts';
@@ -67,7 +68,8 @@ export const battleScene = (
       const battle = new Battle(party, waves);
       const f = new Field(root, clock);
       const fx = new BattleFx(root, signal);
-      if (import.meta.env.DEV) (window as unknown as { __battleFx?: BattleFx }).__battleFx = fx; // for screenshots / manual checks
+      const statusLayer = new StatusLayer(root, FIELD_H);
+      if (import.meta.env.DEV) Object.assign(window, { __battleFx: fx, __battleDbg: { party, field: f, refreshHud: () => refresh() } }); // screenshots / manual checks
       // Display state lags the engine so numbers and gauges change when the animation shows it.
       const shown = new Map<string, { hp: number; bc: number }>();
       const show = (x: Fighter) => { let s = shown.get(x.key); if (!s) shown.set(x.key, (s = { hp: x.hp, bc: x.bc })); return s; };
@@ -107,6 +109,8 @@ export const battleScene = (
           const s = show(p);
           panels.get(p.key)?.update({ hp: s.hp, bc: s.bc, acting: acting.has(p.key), acted: battle.acted.has(p.key) && !acting.has(p.key) }, battle.canBurst(p) && s.bc >= (p.burst?.cost ?? Infinity));
         }
+        // Buff / debuff / ailment icons above every unit on the field.
+        for (const actor of f.actors.values()) statusLayer.update(actor.f, f.centre(actor), actor.f.hp > 0 && !actor.dying);
         const t = f.targetKey ? f.actors.get(f.targetKey)?.f : undefined;
         hud.showEnemy(t ? { ...t, hp: show(t).hp } : undefined);
       };
@@ -285,7 +289,29 @@ export const battleScene = (
               if (g) { const [gx, gy] = f.centre(g); void fx.guard(gx, gy - 30); }
               break;
             }
-            default: break; // spark (shown with its hit) / buff: no extra visuals yet
+            case 'buff': {
+              const b = actorOf(e.target);
+              if (b) { const [bx, by] = f.centre(b); popBadge(root, { sheet: 'buff', index: { atk: 0, def: 2, rec: 4, crit: 6 }[e.stat] + (e.pct < 0 && e.stat !== 'crit' ? 1 : 0), label: e.stat }, bx, by); }
+              refresh();
+              break;
+            }
+            case 'ailment': {
+              const b = actorOf(e.target);
+              if (b && e.id >= 1 && e.id <= 6) { const [bx, by] = f.centre(b); popBadge(root, { sheet: 'bad', index: e.id - 1, label: AILMENT_NAMES[e.id - 1]! }, bx, by); }
+              refresh();
+              break;
+            }
+            case 'poison': {
+              const b = actorOf(e.target);
+              if (b) {
+                const s2 = show(b.f);
+                s2.hp = Math.max(0, s2.hp - e.amount);
+                f.popNumber(b, e.amount, 'dmg');
+              }
+              refresh();
+              break;
+            }
+            default: break; // spark (shown with its hit)
           }
         }
         await finishAction();

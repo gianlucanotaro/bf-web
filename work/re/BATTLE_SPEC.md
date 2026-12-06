@@ -23,7 +23,7 @@ Total ATK — `getTotalAtk(bool,bool,bool)` @0x111eaf0 (confirmed):
 Crit chance — `getTotalCriticalPer(BattleUnit*)` @0x1101678: **10%** base (0x11016cc) + BB crit% + buffs + passives, cap 100%.
 The roll happens in `procCommand` (0x1107394 `judgeBattlePercent`) and is passed into calcAttack.
 
-## 2. Brave Burst procs — `BattleUnit::procCommand` @0x1106db8 (jump table 0x2324864, 29 cases)
+## 2. Brave Burst procs — `BattleUnit::procCommand` @0x1106db8 (first jump table 0x2324864, IDs 1–29)
 - **Proc 1 (attack)** @0x110731c, params (from SkillLevelMst level_info `lv:cost:params`):
   `[0] ATK% (setReviseAtkPer), [1] flat ATK (setReviseAtkAdd), [2] crit% (setReviseCritical),
   [3] BC drop% (setReviseBattleCrystal), [4] HC drop% (setReviseHeartCrystal), [5] damage% (setReviseDamagePer)`.
@@ -35,7 +35,23 @@ The roll happens in `procCommand` (0x1107394 `judgeBattlePercent`) and is passed
   Engine assumes `p0..p1` range, `p2` REC%, `p3` turns, healed at the start of each player turn (formula as proc 2; assumed).
 - **Proc 5 (stat buff)** @0x1107e74: `[0] element (0 = all)`, then four `setStatusChangeBuff` with
   `[1] ATK%, [2] DEF%, [3] REC%, [4] crit%`, `[5] turns` (confirmed indices; buff stacking: assumed "highest wins").
-- Other procs: not implemented, logged in `SKIPPED_PROCS`.
+
+The active registry in `webapp/src/battle/procs` maps a numeric ID to a name, ordered parameter specs (including defaults), and an `apply(ctx)` handler. A slot inherits the burst hits and area when its own metadata is absent. Master data uses parallel `@` groups for parameters, targets and frames. Setup disables the whole burst with a warning for an unknown opcode or an unsupported parameter variant. Leader passives have a separate ID space. The quest party builder equips BB.
+
+| IDs | Quest rule |
+|---|---|
+| 14, 29, 30, 47 | Drain a rolled percentage of total action damage, or augment the set of attack elements. Each target uses the strongest matchup. HP scaling interpolates between two ATK% endpoints using integer current or missing HP% relative to base max HP (0x110df1c–0x110df64). |
+| 4, 19, 20, 31, 52, 67, 69 | Flat fill is in gauge points (100 per BC). Percent fill uses burst capacity. Proc 31 excludes the caster. Fill can occur on cast, turn change, incoming attack, spark or guard. Efficacy scales collected BC. |
+| 6, 8, 66, 85–87 | Proc 6 adds BC/HC drop chances. Item-roll variants disable the burst. Max HP retains the highest flat and percentage increases independently. Revive rolls on KO targets. Incoming-damage heals and HP drain scale with action damage. Spark healing is a flat range. |
+| 9, 24, 45, 51, 73, 78 | Stat reductions can target an element or accompany an attack. Conversions add a percentage of a source stat computed without conversions (0x1148f8c). Self boosts and leader bonuses add to party buffs. Proc 45 adds the appropriate tier’s ATK% to burst attacks. |
+| 10, 11, 17, 38, 40, 65 | Infliction chance is scaled by resistance. Standard ailments last three turns. Poison ticks for 10% max HP, weak/sick/injury subtract 50 percentage points from DEF/REC/ATK, curse blocks gauge gain and burst use, and paralysis prevents acting. Proc 10 code 7 cures all ailments. Proc 38 codes 7–9 cure individual stat reductions and 10 clears all three. Proc 65 adds ATK% against an ailed target before defense. |
+| 16, 18, 22, 39, 54, 55, 68, 93 | General or element-specific mitigation reduces incoming damage. Defense ignore rolls before the DEF term. Critical and elemental weakness boosts add to their multipliers. Proc 93 scales base and buff components separately for critical, elemental and spark damage. |
+| 23, 58, 83, 88 | Party boost, self boost, target vulnerability and successful spark criticals add their percentage bonuses to the spark multiplier. Unsupported secondary spark fields disable the burst. |
+
+The engine decrements new timed effects at the next turn boundary after resolving ticks. A new grant replaces the same effect key. Proc 5 retains its legacy strongest-value and per-stat timer rules. The poison tick in this simulation leaves at least 1 HP. Exact stacking across different skill sources and client event ordering remain unverified.
+
+Evidence includes `procCommand`, `BattleUnit::exitAction` (0x1100c40), `getTurnDecHp` (0x1142d3c), client `sgtext` descriptions, and the decoded master rows. The server’s `gen_battle_simulator.py` authors training enemies and AI. Combat resolution is client-side. Per-proc formula checks and ranked examples are in [the unit tests](../../webapp/tests/procs.test.ts) and [the coverage report](PROC_COVERAGE.md). Field positions were also cross-checked against [BFMT’s decoder](https://github.com/BluuArc/bfmt-utilities/blob/master/src/buffs/parsers/proc-effect-mapping.ts).
+
 
 ## 3. BB gauge, Brave Crystals (BC) and Heart Crystals (HC) — `DamageData::update` @0x103b000 (per hit)
 - Checks per hit: attacker's `drop_check_count` (normal attack) or the skill's `drop_check_cnt` (BB) (0x103c95c–0x103c9a8).
@@ -68,8 +84,8 @@ The roll happens in `procCommand` (0x1107394 `judgeBattlePercent`) and is passed
 - Each enemy acts `rand(min_act_count, max_act_count)` times (MonsterMst), AI "attack random" = random living target
   (`BattleUnit::searchAiTarget` handles other search terms — not implemented).
 - When all enemies of a wave die, the next wave starts with a new player phase; the last wave cleared = win.
-- Guard: halves incoming damage (assumed; `Guard.sam` effect in `setDamage`, factor not traced).
+- Guard uses 50% of incoming damage before extra guard mitigation. `BattleUnit::setDamage` at 0x1103fa8–0x1103fd8 subtracts the guard bonus from 50 and floors the remaining percentage at zero.
 
 ## Open questions
-- Spark window size; exact zel/karma slice; HoT formula and stacking; BB fill when taking damage (passives); guard factor;
+- Spark window size; exact zel/karma slice; HoT formula and stacking; BB fill when taking damage (passives);
   enemy crits (same `getTotalCriticalPer`, so assumed yes); other AI search terms and skills.
