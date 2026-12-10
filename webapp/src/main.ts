@@ -17,7 +17,7 @@ import { summonBannerScene } from './screens/summon/banner.ts';
 import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
 import { summonRevealScene } from './screens/summon/reveal.ts';
 import { summonResultScene } from './screens/summon/result.ts';
-import { openLand, openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSpheres, openItems, openItemEdit, openItemBox, openItemSell, openItemMix, openSphereMix, openTown, openTownExt, openMusicHouse, openBazaar, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
+import { openLand, openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSpheres, openItems, openItemEdit, openItemBox, openItemSell, openItemMix, openSphereMix, openTown, openTownExt, openMusicHouse, openBazaar, openKeys, openDailyTasks, openJournal, openMenu, openAchievements, openMemoirs, openStory, openTrialParty, openLab, openVortexGate, openFrontier, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
 import { giftBoxScene } from './screens/gifts/scene.ts';
 import type { CampaignData } from './screens/gifts/loginCampaign.ts';
 import { squadPickScene, squadScene } from './screens/squad/scene.ts';
@@ -28,6 +28,29 @@ import { worldMapScene } from './screens/worldmap/scene.ts';
 import { sellScene } from './screens/sell/scene.ts';
 import { itemMenuScene } from './screens/itemmenu/scene.ts';
 import { townScene } from './screens/town/scene.ts';
+import { trialPartyScene } from './screens/trial/scene.ts';
+import { trialPlan } from './screens/trial/plan.ts';
+import { createTrialService } from './game/services/trial.ts';
+import { frontierScene } from './screens/frontier/scene.ts';
+import { createFrontierService } from './game/services/frontier.ts';
+import { createFrogateService } from './game/services/frogate.ts';
+import { startGateRun, floorDone, retireGateRun } from './screens/frontier/flow.ts';
+import { gateRun, hunterRun } from './screens/frontier/run.ts';
+import { hunterDone } from './screens/frontier/hunter.ts';
+import { vortexGateScene } from './screens/vortex/gate.ts';
+import { labScene } from './screens/lab/scene.ts';
+import { memoirsScene } from './screens/memoirs/scene.ts';
+import { storyScene } from './screens/story/scene.ts';
+import { contentUrl } from './gfx/assets.ts';
+import { createStoryService } from './game/services/story.ts';
+import { achievementsScene } from './screens/achievements/scene.ts';
+import { createAchievementsService } from './game/services/achievements.ts';
+import { menuScene } from './screens/menu/scene.ts';
+import { journalScene } from './screens/journal/scene.ts';
+import { dailyTaskScene } from './screens/dailytask/scene.ts';
+import { createTasksService } from './game/services/tasks.ts';
+import { keysScene } from './screens/vortex/scene.ts';
+import { createVortexService } from './game/services/vortex.ts';
 import { bazaarScene } from './screens/bazaar/scene.ts';
 import { createBazaarService } from './game/services/bazaar.ts';
 import { townExtScene } from './screens/town/ext.ts';
@@ -78,7 +101,7 @@ let queue = Promise.resolve();
 const mutations = new Set<RequestClass>([
   'CreateUserRequest', 'DeckEditRequest', 'GachaActionRequest', 'MissionStartRequest', 'MissionEndRequest',
   'TutorialUpdateRequest', 'PresentReceiptRequest', 'FixGiftInfoRequest', 'DailyLoginRequest',
-  'UserLoginCampaignInfoRequest', 'UnitMixRequest', 'UnitEvoRequest', 'UnitSellRequest', 'UnitFavoriteRequest', 'ItemSphereEqpRequest', 'ItemEditRequest', 'ItemSellRequest', 'ItemMixRequest', 'TownFacilityUpdateRequest', 'EventTokenExchangePurchaseRequest',
+  'UserLoginCampaignInfoRequest', 'UnitMixRequest', 'UnitEvoRequest', 'UnitSellRequest', 'UnitFavoriteRequest', 'ItemSphereEqpRequest', 'ItemEditRequest', 'ItemSellRequest', 'ItemMixRequest', 'TownFacilityUpdateRequest', 'EventTokenExchangePurchaseRequest', 'DungeonKeyReceiptRequest', 'DailyTaskClaimRewardRequest', 'AchievementRewardReceiveRequest', 'AchievementDeliverRequest', 'AchievementTradeRequest', 'RaidUpScenarioInfoRequest', 'TrialDeckEditRequest', 'SummonerJournalTaskRewardsRequest', 'SummonerJournalMilestoneRewardsRequest', 'DungeonKeyUseRequest',
   'FriendApplyRequest', 'FriendAgreeRequest', 'FriendRefuseRequest', 'FriendDeleteRequest',
 ]);
 
@@ -142,6 +165,27 @@ const townTargets = {
   items: (r: Router) => void openItems(r), itemMix: (r: Router) => void openItemMix(r), sphereMix: (r: Router) => void openSphereMix(r),
   musicHouse: (r: Router) => void openMusicHouse(r), bazaar: (r: Router) => void openBazaar(r), upgrades: (r: Router, select?: { kind: 'facility' | 'location'; id: number }) => void openTownExt(r, select),
 };
+const frontierOps = createFrontierService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
+const frogateOps = createFrogateService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}), store);
+const trialOps = createTrialService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
+const storyOps = createStoryService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}), store);
+const achievementOps = createAchievementsService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
+const taskOps = createTasksService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
+const vortexOps = createVortexService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}));
 const bazaarOps = createBazaarService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }));
@@ -205,6 +249,7 @@ setSePlayer(cue => void audio.playSe(cue));
   });
 }
 export const router = initRouter(stage, audio.setBgm);
+if (import.meta.env.DEV) Object.assign(window, { __app: { router, openTrialParty, openStory, openMemoirs } }); // screenshots / manual checks
 registerRoutes({
   title: () => titleScene(session),
   create: () => createScene(session),
@@ -218,9 +263,22 @@ registerRoutes({
   worldMap: () => worldMapScene(store, session.init.progression ?? [], () => session.init.dungeonKeys ?? [], (r, landId) => void openLand(r, landId)),
   land: landId => dungeonScene(store, session.init.progression ?? [], () => session.init.dungeonKeys ?? [], landId),
   mission: dungeon => missionScene(store, session.init.progression ?? [], dungeon),
-  battle: (missionId, title, background, helper) => battleScene(missionId, title, background,
-    activeParty(store).units.map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' })), quests, audio.playSe, helper,
-    () => [...store.get('equip').values()].sort((a, b) => a.disp_order - b.disp_order)),
+  battle: (missionId, title, background, helper) => {
+    // A trial (three squads) uses the squads the party screen chose; everything else fights with the active squad.
+    const rows = (ids: readonly number[]) => ids.flatMap(id => store.get('units').get(String(id)) ?? []).map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' }));
+    const plan = trialPlan.missionId === missionId ? trialPlan.squads : undefined;
+    const squads = plan?.map(rows).filter(s => s.length);
+    return battleScene(missionId, title, background,
+      squads?.[0] ?? activeParty(store).units.map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' })), quests, audio.playSe, helper,
+      () => [...store.get('equip').values()].sort((a, b) => a.disp_order - b.disp_order), squads?.slice(1) ?? [],
+      gateRun.current && gateRun.current.floors[gateRun.current.floor] === missionId
+        ? { run: gateRun.current.run, progress: gateRun.current.floor + 1, boost: gateRun.current.boost, carry: gateRun.current.carry, save: party => { if (gateRun.current) gateRun.current.carry = party.map(f => ({ key: f.key, hp: f.hp, bc: f.bc })); }, done: (r, win, reward, end) => floorDone(r, document.body, frogateOps, win, reward, end) }
+        : undefined,
+      hunterRun.current?.missionId === missionId
+        ? { eventId: hunterRun.current.eventId, mission: hunterRun.current.scoring, done: (r, win, reward, end, score, best) => hunterDone(r, document.body, win, reward, end, score, best) }
+        : undefined);
+  },
+  trialParty: mission => trialPartyScene(store, session.init.progression ?? [], trialOps, mission, r => openBattle(r, mission.id, mission.title, mission.background, undefined, true)),
   helperSelect: (missionId, title, background) => helperSelectScene(store, session.init.progression ?? [], () => friendOps.list(),
     (r, helper) => void openBattle(r, missionId, title, background, helper, true)),
   result: resultScene,
@@ -256,6 +314,26 @@ registerRoutes({
   sphereMix: () => itemMixScene('sphere', store, session.init.progression ?? [], itemOps),
   town: () => townScene(store, session.init.progression ?? [], townData, townOps, townTargets),
   townExt: select => townExtScene(store, session.init.progression ?? [], townData, townOps, select),
+  frontier: () => { void retireGateRun(frogateOps); return frontierScene(store, session.init.progression ?? [], frontierOps, () => (session.init.challenge ?? []) as never, (r, host, gate) => startGateRun(r, host, frogateOps, gate), () => ({ missions: session.init.challenge_mis ?? [], events: session.init.challenge ?? [] })); },
+  vortexGate: () => vortexGateScene(store, () => session.init.dungeonKeys ?? []),
+  lab: () => labScene(store, session.init.progression ?? [], () => session.init.dungeonKeys ?? []),
+  memoirs: () => memoirsScene(store, session.init.progression ?? [], (r, scene) => void openStory(r, scene.script_file, scene.id)),
+  story: (file, scenarioId, next) => storyScene(file, {
+    next,
+    handleName: () => session.name || 'Summoner',
+    setBgm: track => audio.setBgm(track),
+    playSe: file => { void new Audio(contentUrl(`sound/${file}`)).play().catch(() => {}); },
+    onFinished: async () => { if (scenarioId !== undefined) await storyOps.markSeen(scenarioId); },
+  }),
+  achievements: () => achievementsScene(store, session.init.progression ?? [], achievementOps, () => session.init.defines),
+  menu: () => menuScene(store, session.init.progression ?? [], {
+    player: r => void openPlaceholder(r, 'Player Info'), dailyTasks: r => void openDailyTasks(r), official: r => void openPlaceholder(r, 'Official Site'),
+    unitDict: r => void openPlaceholder(r, 'Unit Dictionary'), itemDict: r => void openPlaceholder(r, 'Item Dictionary'), config: r => void openPlaceholder(r, 'Settings'),
+    help: r => void openPlaceholder(r, 'Help'), credit: r => void openPlaceholder(r, 'Credits'), achievements: r => void openAchievements(r), memoirs: r => void openMemoirs(r), frontier: r => void openFrontier(r),
+  }),
+  journal: () => journalScene(store, session.init.progression ?? [], taskOps),
+  dailyTasks: () => dailyTaskScene(store, session.init.progression ?? [], taskOps),
+  keys: () => keysScene(store, session.init.progression ?? [], () => session.init.dungeonKeys ?? [], vortexOps),
   bazaar: () => bazaarScene(store, session.init.progression ?? [], bazaarOps),
   musicHouse: () => musicHouseScene(store, session.init.progression ?? [], () => session.init.sound ?? [], townOps),
   itemMix: () => itemMixScene('item', store, session.init.progression ?? [], itemOps),

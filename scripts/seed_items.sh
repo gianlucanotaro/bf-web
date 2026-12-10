@@ -31,7 +31,7 @@ INSERT INTO user_items(user_id,item_id,item_num)
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<3)
 INSERT INTO user_warehouse_rows(user_id,item_id,item_num)
   SELECT u.id, s.item_id, s.num FROM user_info u, seed s, n WHERE u.username='$name' AND n.i<=s.copies;
-UPDATE user_info SET karma=karma+100000 WHERE username='$name';
+UPDATE user_info SET karma=karma+100000, achieve_point=achieve_point+5000, level=MAX(level,60) WHERE username='$name';
 -- Event tokens (every token the Bazaar pool uses) so the Event Bazaar has something to spend.
 INSERT INTO user_event_tokens(user_id,token_id,count)
   SELECT u.id, t.id, 5000 FROM user_info u, (SELECT 8 id UNION SELECT 13 UNION SELECT 31 UNION SELECT 48 UNION SELECT 50 UNION SELECT 51 UNION SELECT 61) t WHERE u.username='$name'

@@ -41,7 +41,7 @@ export function sphereSkill(item: SphereRow | undefined): ExtraPassiveSkillRow[]
   return [{ id: -item.id, skill_type: 2, term_param: String(item.skill_type).split('@').map(() => '').join('@'), process_id: String(item.skill_type), process_param: String(item.passive_skill_info ?? '') }];
 }
 
-export async function buildParty(units: RosterUnit[], friend?: RosterUnit): Promise<Fighter[]> {
+export async function buildParty(units: RosterUnit[], friend?: RosterUnit, keyPrefix = ''): Promise<Fighter[]> {
   const [umst, smst, slv, lsmst] = await Promise.all([
     loadTable<UnitMst>('F_UNIT_MST', 'UnitMst'),
     loadTable<SkillMst>('F_SKILL_MST', 'SkillMst'),
@@ -61,7 +61,7 @@ export async function buildParty(units: RosterUnit[], friend?: RosterUnit): Prom
     const s = S.get(skillId);
     const burst = s ? makeBurst(s, L.get(skillId)?.level_info ?? '', u.bb_lvl || 1, m?.element ?? 0, `unit ${u.unit_id}`) : undefined;
     return {
-      key: isFriend ? 'p5' : `p${i}`, slot: isFriend ? 5 : undefined, side: 'player', unitId: u.unit_id, name: m?.unit_name ?? `Unit ${u.unit_id}`, element: m?.element ?? 0,
+      key: isFriend ? `${keyPrefix}p5` : `${keyPrefix}p${i}`, slot: isFriend ? 5 : undefined, side: 'player', unitId: u.unit_id, name: m?.unit_name ?? `Unit ${u.unit_id}`, element: m?.element ?? 0,
       maxHp: hp, hp, atk: u.base_atk + u.add_atk + u.ext_atk, def: u.base_def + u.add_def + u.ext_def, rec: u.base_rec + u.add_rec + u.ext_rec,
       hits: parseHits(m?.damage_frame), dropChecks: m?.drop_check_count ?? 1, bc: 0, burst,
       buffs: { atk: 0, def: 0, rec: 0, crit: 0, turns: 0 },

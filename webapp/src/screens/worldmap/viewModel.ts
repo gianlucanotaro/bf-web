@@ -17,6 +17,10 @@ export interface DungeonRow extends Needs {
   land_id: number;
   name: string;
   display_order: number;
+  /** "script.txt,flag": the story scene played the first time the dungeon is entered. */
+  scenario_info?: string;
+  /** The card picture of the Vortex gate list (content/dungeon/<room_asset>). */
+  room_asset?: string;
 }
 export interface MissionRow extends Needs {
   energy_use?: number;
@@ -61,7 +65,7 @@ export function dungeonKeyState(dungeon: Pick<DungeonRow, 'dungeon_id'>, invento
 }
 export type KeyState = ReturnType<typeof dungeonKeyState>;
 export type WorldMission = MissionRow & MapState;
-export type WorldDungeon = DungeonRow & MapState & { missions: WorldMission[]; key: KeyState };
+export type WorldDungeon = DungeonRow & MapState & { missions: WorldMission[]; key: KeyState; /** Seconds left on a running parade when the permit snapshot arrived, else 0. */ timeLimit: number };
 export type WorldArea = AreaRow & MapState & { dungeons: WorldDungeon[] };
 export type WorldLand = LandRow & MapState & { areas: WorldArea[] };
 export interface World { lands: WorldLand[] }
@@ -137,7 +141,7 @@ export function buildWorld(tables: WorldTables, progress: WorldProgress): World 
         });
         const cleared = complete(missionNodes);
         if (land.land_id === 1 && area.area_id === 100 && rows.length && !cleared) prefixClear = false;
-        return { ...dungeon, ...state(show, open, cleared, missionNodes.some(m => m.isNew)), missions: missionNodes, key };
+        return { ...dungeon, ...state(show, open, cleared, missionNodes.some(m => m.isNew)), missions: missionNodes, key, timeLimit: Number(permit?.time_limit) > 0 ? Number(permit?.time_limit) : 0 };
       });
       return { ...area, ...state(visible, unlocked, complete(dungeonNodes), dungeonNodes.some(d => d.isNew)), dungeons: dungeonNodes };
     });

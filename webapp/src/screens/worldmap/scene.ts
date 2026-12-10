@@ -7,11 +7,14 @@ import type { Store } from '../../game/store.ts';
 import { sceneHeader, subHeader } from '../../ui/chrome.ts';
 import { chromeAssets, imageAsset, subHeaderAssets } from '../../ui/chromeAssets.ts';
 import type { HeaderProgression } from '../../ui/chromeModel.ts';
-import { img } from '../../ui/img.ts';
+import { button, img } from '../../ui/img.ts';
 import type { Scene } from '../../ui/scene.ts';
 import { el, STAGE_H } from '../../ui/stage.ts';
 import { textLabel } from '../../ui/widgets/label.ts';
 import { footerWith } from '../home.ts';
+import { alertDialog } from '../../ui/widgets/dialog.ts';
+import { artButton } from '../../ui/widgets/button.ts';
+import { openKeys, openVortexGate } from '../routes.ts';
 import { loadTables, worldNow } from './data.ts';
 
 const MAP = ['land/landimg001.jpg', 'land/landimg002.jpg'];
@@ -20,7 +23,7 @@ export function worldMapScene(
   store: Store, progression: HeaderProgression, keys: () => readonly DungeonKeyMst[], openLand: (router: import('../../ui/scene.ts').Router, landId: number) => void,
 ): Scene {
   return {
-    assets: [...chromeAssets, ...subHeaderAssets, ...MAP.map(imageAsset)],
+    assets: [...chromeAssets, ...subHeaderAssets, ...MAP.map(imageAsset), imageAsset('mission_select/gate_vortex.png'), imageAsset('mission_select/gate_vortex_text.png')],
     bgm: 'bf005_worldmap.mp3',
     async mount(ctx) {
       const { root, router, signal, onDispose } = ctx;
@@ -56,7 +59,17 @@ export function worldMapScene(
         }
       };
       draw();
+      artButton(root, { x: 14, y: 84, w: 70, h: 26 }, { text: 'Keys' }, () => void openKeys(router)).el.setAttribute('aria-label', 'keys');
+      // The Vortex gate (layout_landScene gate_vortex): the key parades, event and limited dungeons live in land 99.
+      const gate = button(root, 'mission_select/gate_vortex', { x: 262, y: 78, w: 50, h: 50 }, () => {
+        if (worldNow(tables, store).lands.find(l => l.land_id === 99)?.unlocked) void openVortexGate(router);
+        else void alertDialog(root, 'The Vortex has not opened for you yet.', { signal });
+      }, ['.png', '.png']);
+      gate.setAttribute('aria-label', 'vortex');
+      img(root, 'mission_select/gate_vortex_text.png', { x: 270, y: 112, w: 36, h: 14 }).style.pointerEvents = 'none';
       onDispose(store.subscribe('clearMissions', draw));
+      onDispose(store.subscribe('permits', draw));
+      onDispose(store.subscribe('dungeonKeys', draw));
       // Open scrolled to the first land the player has reached.
       const first = worldNow(tables, store).lands.find(l => l.unlocked);
       const pin = first && tables.pins.find(p => p.land_id === first.land_id);

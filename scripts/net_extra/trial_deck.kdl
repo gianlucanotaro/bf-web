@@ -1,0 +1,51 @@
+// Request / response shapes the server source does not define in its KDL (its handler declares them in C++ only).
+// Evidence: work/server-src/bf-private-server/server/gimuserver/gme/handlers/TrialDeck.cpp (glz::meta of TrialDeckRow / Req / Resp).
+
+json TrialDeckRow {
+    doc "One squad slot. deck_num 0-2 = the three Trial Zone squads, 10 = the Ep3 trial, 99 = the Strategy Zone; member_type 0 leader, 1 member, 2 Strategy Zone reserve."
+
+    field deck_num type="i32::str" {
+        key "zsiAn9P1"
+    }
+
+    field user_unit_id type="i64::str" {
+        key "edy7fq3L"
+    }
+
+    field member_type type="i32::str" {
+        key "gr48vsdJ"
+    }
+
+    field disp_order type="i32::str" {
+        key "XuJL4pc5"
+    }
+}
+
+json TrialDeckGetReq {
+    doc "TrialDeckGet (gY63Zvy7): the login block only (the cutscene progress tag it also carries is ignored)."
+
+    field loginInfo type="[LoginInfoReq]::size(1)" {
+        key "IKqx1Cn9"
+    }
+}
+
+json TrialDeckEditReq {
+    doc "TrialDeckEdit (MbdL5D4K): the whole list of squad rows; a group the edit touches is replaced as a whole."
+
+    field loginInfo type="[LoginInfoReq]::size(1)" {
+        key "IKqx1Cn9"
+    }
+
+    field decks type="[TrialDeckRow]" {
+        key "PnjQ49wK"
+    }
+}
+
+json TrialDeckResp {
+    doc "Both trial deck calls answer with the player's squads (the client replaces its whole list)."
+
+    field decks type="[TrialDeckRow]" {
+        key "PnjQ49wK"
+        optional #true
+    }
+}

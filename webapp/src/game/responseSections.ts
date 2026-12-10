@@ -1,4 +1,4 @@
-import type { ApiReply, FriendInfo, ReinforcementInfo, UserPartyDeckInfo } from '../api/generated.ts';
+import type { ApiReply, PermitPlace, PermitPlaceML, PermitPlaceSP, FriendInfo, ReinforcementInfo, UserPartyDeckInfo } from '../api/generated.ts';
 import type { Slices } from './store.ts';
 
 // The mutable map stays private, including when a caller bypasses ReadonlyMap in JS.
@@ -67,6 +67,18 @@ function updateRows<K, V extends object>(
   return readonlyMap(next);
 }
 
+/** Permit channels replace independently: a channel that is absent from a reply keeps its previous contents. */
+function permits(state: Slices, body: { permitPlace?: readonly PermitPlace[]; permitPlaceSP?: readonly PermitPlaceSP[]; permitPlaceML?: readonly PermitPlaceML[] }): Slices['permits'] {
+  if (body.permitPlace === undefined && body.permitPlaceSP === undefined && body.permitPlaceML === undefined) return state.permits;
+  return snapshot({
+    loaded: true,
+    at: Date.now(),
+    permitPlace: body.permitPlace ?? state.permits.permitPlace,
+    permitPlaceSP: body.permitPlaceSP ?? state.permits.permitPlaceSP,
+    permitPlaceML: body.permitPlaceML ?? state.permits.permitPlaceML,
+  });
+}
+
 function deckSlot(row: UserPartyDeckInfo): string {
   return [row.deck_type, row.deck_num, row.member_type, row.disp_order].join(':');
 }
@@ -88,6 +100,8 @@ export function emptySlices(): Slices {
     helpers: Object.freeze([]), gifts: readonlyMap(new Map()), equip: readonlyMap(new Map()), recipes: readonlyMap(new Map()),
     townFacilities: readonlyMap(new Map()), townLocations: readonlyMap(new Map()),
     itemFavorites: readonlyMap(new Map()), townDetails: readonlyMap(new Map()), sounds: readonlyMap(new Map()), eventTokens: readonlyMap(new Map()),
+    dungeonKeys: readonlyMap(new Map()), scenarios: Object.freeze(new Set<number>()), trialDecks: Object.freeze([]),
+    permits: Object.freeze({ loaded: false, at: 0, permitPlace: Object.freeze([]), permitPlaceSP: Object.freeze([]), permitPlaceML: Object.freeze([]) }),
   };
 }
 
@@ -118,6 +132,8 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         townDetails: updateRows(state.townDetails, body.townLocationDetail, row => row.location_id, 'snapshot'),
         sounds: updateRows(state.sounds, body.soundInfo, row => row.sound_id, 'snapshot'),
         eventTokens: updateRows(state.eventTokens, body.eventTokenInfo, row => row.token_id, 'snapshot'),
+        dungeonKeys: updateRows(state.dungeonKeys, body.dungeonKeyInfo, row => row.dungeon_key_id, 'snapshot'),
+        permits: permits(state, body),
       };
     }
     case 'MissionEndRequest': {
@@ -132,6 +148,7 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         equip: updateRows(state.equip, body.equip_info, row => row.disp_order, 'snapshot'),
         recipes: updateRows(state.recipes, body.permit_receipes, row => row.recipe_id, 'snapshot'),
         itemFavorites: updateRows(state.itemFavorites, body.item_favorite, row => row.instance_id, 'snapshot'),
+        permits: permits(state, body),
       };
     }
     case 'TownFacilityUpdateRequest':
@@ -141,6 +158,19 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         recipes: updateRows(state.recipes, reply.body.permitReceipes, row => row.recipe_id, 'snapshot'),
         townDetails: updateRows(state.townDetails, reply.body.townLocationDetail, row => row.location_id, 'snapshot'),
       };
+    case 'TrialDeckGetRequest':
+      return { ...state, trialDecks: Object.freeze([...(reply.body.decks ?? [])]) };
+    case 'TrialDeckEditRequest': // the edit's reply may be an empty ack: then the stored squads stay as they were until the next Get
+      return reply.body.decks ? { ...state, trialDecks: Object.freeze([...reply.body.decks]) } : state;
+    case 'GetScenarioPlayingInfoRequest':
+      return { ...state, scenarios: Object.freeze(new Set(reply.body.scenarios.map(s => s.scenario_id))) };
+    case 'GetDistributeDungeonKeyInfoRequest':
+    case 'DungeonKeyReceiptRequest':
+      return { ...state, dungeonKeys: updateRows(state.dungeonKeys, reply.body.keys, row => row.dungeon_key_id, 'snapshot') };
+    case 'DungeonKeyUseRequest':
+      return { ...state, dungeonKeys: updateRows(state.dungeonKeys, reply.body.keys, row => row.dungeon_key_id, 'snapshot'), permits: permits(state, reply.body) };
+    case 'UpdatePermitPlaceInfoRequest':
+      return { ...state, permits: permits(state, reply.body) };
     case 'EventTokenInfoRequest':
       return { ...state, eventTokens: updateRows(state.eventTokens, reply.body.event_token_info, row => row.token_id, 'snapshot') };
     case 'EventTokenExchangeInfoRequest':

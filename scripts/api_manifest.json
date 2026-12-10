@@ -87,19 +87,27 @@
   "classes": {
     "AchievementAcceptRequest": {
       "method": "achievementAccept",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "AchievementAcceptReq",
+      "response": "AchievementAcceptResp",
+      "evidence": "Request and response from packet-generator/assets/net/achievement.kdl; dispatched by the matching Achievement handler."
     },
     "AchievementDeliverRequest": {
       "method": "achievementDeliver",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "AchievementDeliverReq",
+      "response": "AchievementDeliverResp",
+      "evidence": "Request and response from packet-generator/assets/net/achievement.kdl; dispatched by the matching Achievement handler."
     },
     "AchievementRewardReceiveRequest": {
       "method": "achievementRewardReceive",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "AchievementRewardReceiveReq",
+      "response": "AchievementRewardReceiveResp",
+      "evidence": "Request and response from packet-generator/assets/net/achievement.kdl; dispatched by the matching Achievement handler."
     },
     "AchievementTradeRequest": {
       "method": "achievementTrade",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "AchievementTradeReq",
+      "response": "AchievementTradeResp",
+      "evidence": "Request and response from packet-generator/assets/net/achievement.kdl; dispatched by the matching Achievement handler."
     },
     "AreaRequest": {
       "method": "area",
@@ -259,11 +267,15 @@
     },
     "ChallengeRankRewardRequest": {
       "method": "challengeRankReward",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ChallengeRankRewardReq",
+      "response": "ChallengeRankRewardResp",
+      "evidence": "Shapes from scripts/net_extra/frontier_hunter.kdl (server docs/features/FRONTIER_HUNTER.md and tools/test_frontier_hunter.py: the claim body and the p73SJiWv cards)."
     },
     "ChallengeRankingRequest": {
       "method": "challengeRanking",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ChallengeRankingReq",
+      "response": "ChallengeRankingResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "ChallengeStartRequest": {
       "method": "challengeStart",
@@ -271,7 +283,9 @@
     },
     "ChallengeUserInfoRequest": {
       "method": "challengeUserInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ChallengeUserInfoReq",
+      "response": "ChallengeUserInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "ChronologyRequest": {
       "method": "chronology",
@@ -327,11 +341,15 @@
     },
     "DailyTaskClaimRewardRequest": {
       "method": "dailyTaskClaimReward",
-      "reason": "Inherited route has no verified class-specific schema join in this slice."
+      "request": "DailyTaskClaimRewardReq",
+      "response": "DailyTaskClaimRewardResp",
+      "evidence": "Wire shape from packet-generator/assets/net (achievement.kdl, summoner_journal.kdl, handlers.kdl); calls post to /bf/gme/action.php by group id. The three journal calls all answer with SummonerJournalInfoResp; the milestone claim reuses SummonerJournalInfoReq (no milestone id on the wire)."
     },
     "DailyTaskUserInfoRequest": {
       "method": "dailyTaskUserInfo",
-      "reason": "Inherited route has no verified class-specific schema join in this slice."
+      "request": "DailyTaskUserInfoReq",
+      "response": "DailyTaskUserInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net (achievement.kdl, summoner_journal.kdl, handlers.kdl); calls post to /bf/gme/action.php by group id. The three journal calls all answer with SummonerJournalInfoResp; the milestone claim reuses SummonerJournalInfoReq (no milestone id on the wire)."
     },
     "DbbBondRequest": {
       "method": "dbbBond",
@@ -353,11 +371,15 @@
     },
     "DungeonKeyReceiptRequest": {
       "method": "dungeonKeyReceipt",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "DungeonKeyReceiptReq",
+      "response": "DungeonKeyInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and dungeon_key.kdl; calls post to /bf/gme/action.php by group id."
     },
     "DungeonKeyUseRequest": {
       "method": "dungeonKeyUse",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "DungeonKeyUseReq",
+      "response": "DungeonKeyUseResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and dungeon_key.kdl; calls post to /bf/gme/action.php by group id."
     },
     "EventTokenExchangeInfoRequest": {
       "method": "eventTokenExchangeInfo",
@@ -447,15 +469,21 @@
     },
     "FrontierGateContinueRequest": {
       "method": "frontierGateContinue",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FrontierGateContinueReq",
+      "response": "FrontierGateContinueResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "FrontierGateEndRequest": {
       "method": "frontierGateEnd",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FrontierGateEndReq",
+      "response": "FrontierGateEndResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "FrontierGateInfoRequest": {
       "method": "frontierGateInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FrontierGateInfoReq",
+      "response": "FrontierGateInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "FrontierGateRankingRequest": {
       "method": "frontierGateRanking",
@@ -463,19 +491,27 @@
     },
     "FrontierGateRestartRequest": {
       "method": "frontierGateRestart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FrontierGateRestartReq",
+      "response": "FrontierGateRunStateResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "FrontierGateRetryRequest": {
       "method": "frontierGateRetry",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FrontierGateRetryReq",
+      "response": "FrontierGateRunStateResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "FrontierGateSaveRequest": {
       "method": "frontierGateSave",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FrontierGateSaveReq",
+      "response": "FrontierGateRunStateResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "FrontierGateStartRequest": {
       "method": "frontierGateStart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "FrontierGateStartReq",
+      "response": "FrontierGateStartResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "GRGuardianDetail": {
       "method": "grGuardianDetail",
@@ -501,11 +537,15 @@
     },
     "GetAchievementInfoRequest": {
       "method": "getAchievementInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "GetAchievementInfoReq",
+      "response": "GetAchievementInfoResp",
+      "evidence": "Request and response from packet-generator/assets/net/achievement.kdl; dispatched by the matching Achievement handler."
     },
     "GetDistributeDungeonKeyInfoRequest": {
       "method": "getDistributeDungeonKeyInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "GetDistributeDungeonKeyInfoReq",
+      "response": "DungeonKeyInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and dungeon_key.kdl; calls post to /bf/gme/action.php by group id."
     },
     "GetGiftInfoRequest": {
       "method": "getGiftInfo",
@@ -519,7 +559,9 @@
     },
     "GetScenarioPlayingInfoRequest": {
       "method": "getScenarioPlayingInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "GetScenarioPlayingInfoReq",
+      "response": "GetScenarioPlayingInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net/scenario.kdl; calls post to /bf/gme/action.php by group id."
     },
     "GetUserInfoRequest": {
       "method": "getUserInfo",
@@ -1017,7 +1059,9 @@
     },
     "RaidUpScenarioInfoRequest": {
       "method": "raidUpScenarioInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidUpScenarioInfoReq",
+      "response": "EmptyAck",
+      "evidence": "Wire shape from packet-generator/assets/net/scenario.kdl; calls post to /bf/gme/action.php by group id."
     },
     "RaidUpdateBlackListRequest": {
       "method": "raidUpdateBlackList",
@@ -1069,15 +1113,21 @@
     },
     "SummonerJournalInfoRequest": {
       "method": "summonerJournalInfo",
-      "reason": "Inherited route has no verified class-specific schema join in this slice."
+      "request": "SummonerJournalInfoReq",
+      "response": "SummonerJournalInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net (achievement.kdl, summoner_journal.kdl, handlers.kdl); calls post to /bf/gme/action.php by group id. The three journal calls all answer with SummonerJournalInfoResp; the milestone claim reuses SummonerJournalInfoReq (no milestone id on the wire)."
     },
     "SummonerJournalMilestoneRewardsRequest": {
       "method": "summonerJournalMilestoneRewards",
-      "reason": "Inherited route has no verified class-specific schema join in this slice."
+      "request": "SummonerJournalInfoReq",
+      "response": "SummonerJournalInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net (achievement.kdl, summoner_journal.kdl, handlers.kdl); calls post to /bf/gme/action.php by group id. The three journal calls all answer with SummonerJournalInfoResp; the milestone claim reuses SummonerJournalInfoReq (no milestone id on the wire)."
     },
     "SummonerJournalTaskRewardsRequest": {
       "method": "summonerJournalTaskRewards",
-      "reason": "Inherited route has no verified class-specific schema join in this slice."
+      "request": "SummonerJournalTaskRewardsReq",
+      "response": "SummonerJournalInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net (achievement.kdl, summoner_journal.kdl, handlers.kdl); calls post to /bf/gme/action.php by group id. The three journal calls all answer with SummonerJournalInfoResp; the milestone claim reuses SummonerJournalInfoReq (no milestone id on the wire)."
     },
     "SummonerMixRequest": {
       "method": "summonerMix",
@@ -1117,11 +1167,15 @@
     },
     "TrialDeckEditRequest": {
       "method": "trialDeckEdit",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "TrialDeckEditReq",
+      "response": "TrialDeckResp",
+      "evidence": "Shapes from scripts/net_extra/trial_deck.kdl (the server declares them in C++ only: TrialDeck.cpp)."
     },
     "TrialDeckGetRequest": {
       "method": "trialDeckGet",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "TrialDeckGetReq",
+      "response": "TrialDeckResp",
+      "evidence": "Shapes from scripts/net_extra/trial_deck.kdl (the server declares them in C++ only: TrialDeck.cpp)."
     },
     "TutorialSkipRequest": {
       "method": "tutorialSkip",
@@ -1187,7 +1241,9 @@
     },
     "UpdatePermitPlaceInfoRequest": {
       "method": "updatePermitPlaceInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "UpdatePermitPlaceInfoReq",
+      "response": "UpdatePermitPlaceInfoResp",
+      "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and dungeon_key.kdl; calls post to /bf/gme/action.php by group id."
     },
     "UserEnteredFeatureRequest": {
       "method": "userEnteredFeature",

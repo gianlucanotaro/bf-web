@@ -9,6 +9,11 @@ import { decodeAll } from '../src/data/schema.ts';
 import { Session } from '../src/game/session.ts';
 import { createItemsService } from '../src/game/services/items.ts';
 import { freeWarehouse } from '../src/game/warehouse.ts';
+import { createAchievementsService, MODE } from '../src/game/services/achievements.ts';
+import { maxBuy as maxBuyTrade, onSale as onSaleTrade, remaining as remainingTrade, type Trade, type UserTrade } from '../src/screens/achievements/viewModel.ts';
+import { createTrialService } from '../src/game/services/trial.ts';
+import { createQuestService } from '../src/game/services/quest.ts';
+import { assign as assignTrial, emptySquads, fromRows as fromTrialRows, squadUnits, toRows as toTrialRows } from '../src/screens/trial/viewModel.ts';
 import { createBazaarService } from '../src/game/services/bazaar.ts';
 import { activeTokens, maxBuy } from '../src/screens/bazaar/viewModel.ts';
 import { createTownService } from '../src/game/services/town.ts';
@@ -34,7 +39,7 @@ function open() {
   const api = createApi({ call: (requestClass, encoded) => client.call(requestClass, encoded) }, reply => store.applyResponse(reply));
   const session = new Session(client, store, () => api);
   const identity = () => ({ gumi_live_userid: session.gumiId, user_id: session.userId });
-  return { store, session, items: createItemsService(() => api, identity), town: createTownService(() => api, identity, store), bazaar: createBazaarService(() => api, identity) };
+  return { api, identity, store, session, items: createItemsService(() => api, identity), town: createTownService(() => api, identity, store), bazaar: createBazaarService(() => api, identity), ach: createAchievementsService(() => api, identity) };
 }
 
 async function waitForServer() {
@@ -57,7 +62,7 @@ test('LIVE: sphere equip, item edit, item sell and item mix', { timeout: 180_000
   execFileSync('bash', [new URL('../../scripts/seed_items.sh', import.meta.url).pathname, name, ...(materials ? [materials] : [])], { stdio: 'inherit' });
   await waitForServer();
 
-  const { store, session, items, town, bazaar } = open();
+  const { api, identity, store, session, items, town, bazaar, ach } = open();
   assert.equal(await session.start(storage), false, 'the same guest logs in again');
   const mst = new Map(table<ItemMstRow & SphereMst & { max_equipped: number }>('f_item_mst', 'ItemMst').map(r => [Number(r.id), r]));
   const free = (id: number) => freeWarehouse(store).filter(w => w.item_id === id).reduce((t, w) => t + w.item_num, 0);
@@ -159,4 +164,29 @@ test('LIVE: sphere equip, item edit, item sell and item mix', { timeout: 180_000
   assert.equal(store.get('eventTokens').get(token.token_id)!.amount, token.amount - offer.price);
   const left = (await bazaar.offers(token.token_id)).find(o => o.id === offer.id)!;
   assert.equal(left.remaining, offer.remaining - 1);
+
+  // Merit shop: the seeded Merit Points buy the cheapest offer on sale.
+  const meritShop = await ach.load(MODE.shop);
+  const meritTrades = ((meritShop.tradeMst ?? []) as readonly Trade[]).filter(t => onSaleTrade(t, Date.now()));
+  const meritOwned = (meritShop.trades ?? []) as readonly UserTrade[];
+  const meritOffer = meritTrades.filter(t => maxBuyTrade(t, meritOwned, meritShop.achievementInfo.id) > 0).sort((a, b) => a.price - b.price)[0];
+  assert.ok(meritOffer, `an affordable Merit offer exists (${meritShop.achievementInfo.id} Merit)`);
+  const meritStock = remainingTrade(meritOffer, meritOwned);
+  await ach.trade({ tradeId: String(meritOffer.id), count: 1 });
+  const afterShop = await ach.load(MODE.shop);
+  assert.equal(afterShop.achievementInfo.id, meritShop.achievementInfo.id - meritOffer.price, 'the Merit price was charged');
+  assert.equal(remainingTrade(meritOffer, (afterShop.trades ?? []) as readonly UserTrade[]), meritStock - 1);
+
+  // Trial Zone: the squads round-trip and Trial No. 001 (50 energy, so it needs the seeded level) starts and can be abandoned.
+  const trialOps = createTrialService(() => api, identity);
+  await trialOps.load();
+  const myUnits = new Set([...store.get('units').values()].map(u => u.user_unit_id));
+  let trialSquads = emptySquads();
+  [...myUnits].slice(0, 3).forEach((id, i) => { trialSquads = assignTrial(trialSquads, i, 0, id); });
+  await trialOps.save(toTrialRows(trialSquads));
+  assert.deepEqual(squadUnits(fromTrialRows(store.get('trialDecks'), myUnits)).map(s => s.length), [1, 1, 1]);
+  const trialQuests = createQuestService(() => api, identity, store);
+  const trialAttempt = await trialQuests.start(2000000);
+  assert.ok(trialAttempt.waves.monsters.length > 0, 'Trial No. 001 has monsters');
+  await trialAttempt.abandon();
 });

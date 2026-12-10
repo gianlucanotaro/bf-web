@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER = ROOT / 'work/server-src/bf-private-server'
 ASSETS = SERVER / 'server/packet-generator/assets'
 MANIFEST = Path(__file__).with_name('api_manifest.json')
+EXTRA = Path(__file__).with_name('net_extra')  # shapes the server's KDL lacks, written here with their evidence
 OUTPUT = ROOT / 'webapp/src/api/generated.ts'
 
 TOKEN = re.compile(
@@ -104,10 +105,11 @@ def string(token):
 
 def definitions():
     registry = defaultdict(list)
+    extensions = defaultdict(list)  # `extend Name { field ... }` (net_extra only): fields the server KDL leaves out of a message
     parsed = {}
 
     def load(path):
-        require(path.is_relative_to(ASSETS) and path.is_file(), 'Invalid KDL import')
+        require((path.is_relative_to(ASSETS) or path.is_relative_to(EXTRA)) and path.is_file(), 'Invalid KDL import')
         if path in parsed:
             return
         try:
@@ -119,11 +121,17 @@ def definitions():
             if kind == 'import':
                 require(len(head) == 2 and not children, 'Unsupported KDL import')
                 load((path.parent / string(head[1])).resolve())
+            elif kind == 'extend' and len(head) == 2 and path.is_relative_to(EXTRA):
+                extensions[string(head[1])].extend(child for child in children if child[0][0] == 'field')
             elif kind in ('json', 'int-enum', 'str-enum') and len(head) >= 2:
                 registry[string(head[1])].append((head, children))
 
-    for path in sorted(ASSETS.rglob('*.kdl')):
+    for path in sorted(ASSETS.rglob('*.kdl')) + sorted(EXTRA.glob('*.kdl')):
         load(path)
+    for name, fields in extensions.items():
+        require(len(registry[name]) == 1 and registry[name][0][0][0] == 'json', f'{name}: extend needs one json definition')
+        head, children = registry[name][0]
+        registry[name] = [(head, [*children, *fields])]
     return registry
 
 

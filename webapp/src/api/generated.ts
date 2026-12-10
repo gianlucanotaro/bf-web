@@ -14,6 +14,123 @@ export interface AIMst {
   "action": string;
   "percent": number;
 }
+export interface AchievementAcceptNode {
+  "category": number;
+  "cond_type": number;
+  "subject_id": string;
+  "accept_flag": number;
+}
+export interface AchievementAcceptReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "nodes": readonly (AchievementAcceptNode)[];
+}
+export interface AchievementAcceptResp {
+  "signalKey": readonly [SignalKey];
+  "achievementInfo": UserAchievementInfo;
+  "subjects": readonly (UserAchievementSubjectInfo)[];
+}
+export interface AchievementDeliverGoods {
+  "amount": number;
+  "claimed_point": number;
+  "user_unit_ids": string;
+  "item_ids": string;
+}
+export interface AchievementDeliverNode {
+  "category": number;
+  "cond_type": number;
+  "subject_id": string;
+}
+export interface AchievementDeliverRateMst {
+  "rarity": number;
+  "getting_type": number;
+  "multiplier": string;
+  "base": string;
+}
+export interface AchievementDeliverReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "nodes": readonly (AchievementDeliverNode)[];
+  "goods": readonly (AchievementDeliverGoods)[];
+}
+export interface AchievementDeliverResp {
+  "signalKey": readonly [SignalKey];
+  "achievementInfo": UserAchievementInfo;
+  "team_info"?: readonly [UserTeamInfo];
+  "unit_refresh"?: readonly (UserUnitInfo)[];
+  "warehouse_info"?: readonly (UserWarehouseInfo)[];
+  "item_favorite"?: readonly (ItemFavorite)[];
+  "subjects": readonly (UserAchievementSubjectInfo)[];
+  "badge": BadgeAchievementCount;
+}
+export interface AchievementRewardReceiveNode {
+  "category": number;
+  "cond_type": number;
+  "subject_id": string;
+}
+export interface AchievementRewardReceiveReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "nodes": readonly (AchievementRewardReceiveNode)[];
+}
+export interface AchievementRewardReceiveResp {
+  "signalKey": readonly [SignalKey];
+  "achievementInfo": UserAchievementInfo;
+  "subjects": readonly (UserAchievementSubjectInfo)[];
+  "badge": BadgeAchievementCount;
+}
+export interface AchievementSubjectMst {
+  "id": number;
+  "name": string;
+  "description": string;
+  "category": number;
+  "cond_type": number;
+  "disp_unit": string;
+  "need_subject_id": string;
+  "need_mission_id": string;
+  "unk_sqL73JYw": number;
+  "unk_a0d2suLZ": number;
+  "unk_8RVXhQjn": number;
+  "disp_order": number;
+  "cond_param": string;
+  "cond_param2": string;
+  "end_date": string;
+  "weekday": string;
+  "point": number;
+  "img_frame": string;
+  "reward_info": string;
+}
+export interface AchievementTradeMst {
+  "id": number;
+  "name": string;
+  "description": string;
+  "price": number;
+  "need_subject_id": string;
+  "need_mission_id": string;
+  "unk_sqL73JYw": number;
+  "unk_a0d2suLZ": number;
+  "reward_info": string;
+  "unk_9Hau45Jj": number;
+  "limit_count": number;
+  "start_date": string;
+  "end_date": string;
+}
+export interface AchievementTradeNode {
+  "trade_id": string;
+  "count": number;
+}
+export interface AchievementTradeReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "nodes": readonly (AchievementTradeNode)[];
+}
+export interface AchievementTradeResp {
+  "signalKey": readonly [SignalKey];
+  "achievementInfo": UserAchievementInfo;
+  "trades": readonly (UserAchievementTradeInfo)[];
+  "team_info"?: readonly [UserTeamInfo];
+  "warehouse_info"?: readonly (UserWarehouseInfo)[];
+  "item_favorite"?: readonly (ItemFavorite)[];
+  "item_dictionary_info"?: readonly (UserItemDictionaryInfo)[];
+  "unit_info"?: readonly (UserUnitInfo)[];
+  "unit_dictionary"?: readonly (UserUnitDictionary)[];
+}
 export interface AreaMst {
   "parent_area_id"?: string;
   "area_id": number;
@@ -40,6 +157,9 @@ export interface ArenaRankMst {
 }
 export interface BadgeAchievementCount {
   "badge_data": string;
+}
+export interface BadgeKeyCount {
+  "dungeon_key_num": number;
 }
 export interface BannerInfoMst {
   "id": number;
@@ -93,6 +213,9 @@ export interface ChallengeHrMst {
   "target_id": number;
   "target_cnt": number;
   "reward_param": string;
+}
+export interface ChallengeInfo {
+  "frohun_id": number;
 }
 export interface ChallengeItemMst {
   "mission_id": number;
@@ -148,6 +271,44 @@ export interface ChallengeRankRewardMst {
   "reward_param": string;
   "commentm": string;
 }
+export interface ChallengeRankRewardReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "signalKey"?: readonly [SignalKey];
+  "challenge": readonly [ChallengeInfo];
+}
+export interface ChallengeRankRewardResp {
+  "cards"?: readonly (HunterCard)[];
+  "lobby": HunterLobby;
+  "bests"?: readonly (HunterBest)[];
+  "header"?: HunterHeader;
+}
+export interface ChallengeRankingEntry {
+  "user_id": string;
+  "handle_name": string;
+  "team_lv": number;
+  "unit_id": string;
+  "unit_lv": number;
+  "point1": string;
+  "point2": number;
+  "point3": number;
+  "rank_order": number;
+  "info_type": number;
+  "rank": number;
+  "mission_id": string;
+  "unit_img_type": number;
+  "ep3_flg": number;
+  "sex": number;
+  "element": number;
+  "hair_id": string;
+  "arm_id": string;
+}
+export interface ChallengeRankingReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "challenge": readonly [ChallengeInfo];
+}
+export interface ChallengeRankingResp {
+  "ranking": readonly (ChallengeRankingEntry)[];
+}
 export interface ChallengeRewardMst {
   "reward_id": number;
   "mission_id": number;
@@ -156,6 +317,37 @@ export interface ChallengeRewardMst {
   "target_id": number;
   "target_cnt": number;
   "reward_param": string;
+}
+export interface ChallengeUserInfo {
+  "search": string;
+  "frohun_flg": number;
+  "frohun_id": string;
+  "frohun_stat": number;
+  "frohun_term": string;
+  "frohun_try": number;
+  "order": number;
+  "comment": string;
+}
+export interface ChallengeUserInfoReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "signalKey": readonly [SignalKey];
+  "challenge": readonly [ChallengeUserInfoReqEntry];
+}
+export interface ChallengeUserInfoReqEntry {
+  "frohun_id": string;
+  "mission_id": string;
+}
+export interface ChallengeUserInfoResp {
+  "signalKey": readonly [SignalKey];
+  "challenge_user": ChallengeUserInfo;
+  "user_team": ChallengeUserTeam;
+}
+export interface ChallengeUserTeam {
+  "hr_id": number;
+  "aube": number;
+  "aube_timer": number;
+  "aube_rest_timer": number;
+  "frogate_score": number;
 }
 export interface CreateUserReq {
   "loginInfo": readonly [LoginInfoReq];
@@ -186,6 +378,20 @@ export interface DailyLoginRewardsUserInfo {
 export interface DailyTaskBonusMst {
   "bonus_brave_points": number;
 }
+export interface DailyTaskClaimRewardNode {
+  "prize_id": number;
+}
+export interface DailyTaskClaimRewardReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "signalKey": readonly [SignalKey];
+  "claim": readonly [DailyTaskClaimRewardNode];
+}
+export interface DailyTaskClaimRewardResp {
+  "signalKey": readonly [SignalKey];
+  "dailyTaskBonuses": DailyTaskBonusMst;
+  "dailyTaskPrizes": readonly (DailyTaskPrizeMst)[];
+  "dailyTasks": readonly (DailyTaskMst)[];
+}
 export interface DailyTaskMst {
   "key": string;
   "title": string;
@@ -210,6 +416,16 @@ export interface DailyTaskPrizeMst {
   "max_claim_count": string;
   "current_claim_count": number;
   "milestone_prize": boolean;
+}
+export interface DailyTaskUserInfoReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "signalKey": readonly [SignalKey];
+}
+export interface DailyTaskUserInfoResp {
+  "signalKey": readonly [SignalKey];
+  "dailyTaskBonuses": DailyTaskBonusMst;
+  "dailyTaskPrizes": readonly (DailyTaskPrizeMst)[];
+  "dailyTasks": readonly (DailyTaskMst)[];
 }
 export interface DbbBondRecipeMst {
   "id": number;
@@ -334,6 +550,10 @@ export interface DefineMst {
   "unk19": string;
   "unk20": number;
 }
+export interface DungeonKeyInfoResp {
+  "keys": readonly (UserDungeonKeyInfo)[];
+  "badge": BadgeKeyCount;
+}
 export interface DungeonKeyMst {
   "id": number;
   "name": string;
@@ -349,6 +569,28 @@ export interface DungeonKeyMst {
   "usage_pattern": string;
   "state": number;
   "distribute_count"?: number;
+}
+export interface DungeonKeyReceiptEntry {
+  "unk": number;
+  "dungeon_key_id": number;
+}
+export interface DungeonKeyReceiptReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "receipt": readonly [DungeonKeyReceiptEntry];
+}
+export interface DungeonKeyUseEntry {
+  "use_count": number;
+  "dungeon_key_id": number;
+}
+export interface DungeonKeyUseReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "use": readonly [DungeonKeyUseEntry];
+}
+export interface DungeonKeyUseResp {
+  "keys": readonly (UserDungeonKeyInfo)[];
+  "permitPlace": readonly (PermitPlace)[];
+  "permitPlaceSP": readonly (PermitPlaceSP)[];
+  "permitPlaceML": readonly (PermitPlaceML)[];
 }
 export type EmptyAck = Record<string, never>;
 export interface EventExchangeOffer {
@@ -589,6 +831,48 @@ export interface FrontierEndInfo {
   "bonus_rate": number;
   "prestige_points": number;
 }
+export interface FrontierGateContinueReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "run": readonly [FrontierGateRunRef];
+}
+export interface FrontierGateContinueResp {
+  "num": FrontierGateNum;
+}
+export interface FrontierGateEndEntry {
+  "frogate_num": number;
+  "mission_status": number;
+}
+export interface FrontierGateEndReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "run": readonly [FrontierGateEndEntry];
+}
+export interface FrontierGateEndResp {
+  "frontier_end": readonly (FrontierEndInfo)[];
+  "frontier_rewards": readonly (FrontierResRewardInfo)[];
+  "team_info": readonly [UserTeamInfo];
+  "event_token_info"?: readonly (EventTokenInfo)[];
+  "summon_ticket_v2_user"?: readonly (SummonTicketV2UserInfo)[];
+  "achievement_info": UserAchievementInfo;
+}
+export interface FrontierGateInfo {
+  "frogate_id": number;
+  "score": number;
+  "support_id_list": readonly (number)[];
+  "state": number;
+  "reward_info_list": readonly (string)[];
+  "progress": number;
+  "mission_id": string;
+  "progress_max": number;
+  "start_date": string;
+  "end_date": string;
+  "ranking": number;
+}
+export interface FrontierGateInfoReq {
+  "loginInfo": readonly [LoginInfoReq];
+}
+export interface FrontierGateInfoResp {
+  "gates": readonly (FrontierGateInfo)[];
+}
 export interface FrontierGateMissionRef {
   "frogate_id": number;
 }
@@ -596,6 +880,121 @@ export interface FrontierGateMissionRun {
   "frogate_id": number;
   "support_id": string;
   "frogate_num": number;
+}
+export interface FrontierGateNum {
+  "frogate_num": number;
+  "mission_status": number;
+  "frogate_id": number;
+  "sel_support_id": number;
+  "power_up_rate_hp": number;
+  "power_up_rate_atk": number;
+  "power_up_rate_def": number;
+}
+export interface FrontierGatePartyDeckInfo {
+  "deck_num": number;
+  "user_unit_id": string;
+  "friend_id": string;
+  "member_type": number;
+  "disporder": number;
+  "now_hp": number;
+  "max_hp": number;
+  "bb_gauge": number;
+  "sb_gauge": number;
+}
+export interface FrontierGateRestartEntry {
+  "frogate_id": number;
+}
+export interface FrontierGateRestartReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "run": readonly [FrontierGateRestartEntry];
+}
+export interface FrontierGateRetryEntry {
+  "frogate_num": number;
+  "mission_status": number;
+}
+export interface FrontierGateRetryReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "run": readonly [FrontierGateRetryEntry];
+  "party_deck": readonly (FrontierGatePartyDeckInfo)[];
+}
+export interface FrontierGateRunRef {
+  "frogate_num": number;
+}
+export interface FrontierGateRunStateResp {
+  "num": FrontierGateNum;
+  "party_deck": readonly (FrontierGatePartyDeckInfo)[];
+  "units": readonly (FrontierGateUserUnitInfo)[];
+}
+export interface FrontierGateSaveEntry {
+  "frogate_id": number;
+  "mission_status": number;
+}
+export interface FrontierGateSaveReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "run": readonly [FrontierGateSaveEntry];
+  "party_deck": readonly (FrontierGatePartyDeckInfo)[];
+  "units": readonly (FrontierGateUserUnitInfo)[];
+}
+export interface FrontierGateStartEntry {
+  "frogate_id": number;
+  "support_id": number;
+}
+export interface FrontierGateStartReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "frogate": readonly [FrontierGateStartEntry];
+  "party_deck": readonly (FrontierGatePartyDeckInfo)[];
+  "units": readonly (FrontierGateUserUnitInfo)[];
+}
+export interface FrontierGateStartResp {
+  "num": FrontierGateNum;
+  "party_deck": readonly (FrontierGatePartyDeckInfo)[];
+  "units": readonly (FrontierGateUserUnitInfo)[];
+}
+export interface FrontierGateUserUnitInfo {
+  "user_id": string;
+  "user_unit_id": string;
+  "friend_id": string;
+  "unit_id": number;
+  "unit_type_id": number;
+  "unit_lvl": number;
+  "exp": number;
+  "total_exp": number;
+  "base_hp": number;
+  "add_hp": number;
+  "ext_hp": number;
+  "base_atk": number;
+  "add_atk": number;
+  "ext_atk": number;
+  "base_def": number;
+  "add_def": number;
+  "ext_def": number;
+  "base_rec": number;
+  "add_rec": number;
+  "ext_rec": number;
+  "leader_skill_id": number;
+  "bb_id": string;
+  "bb_lvl": number;
+  "sbb_id": string;
+  "sbb_lvl": number;
+  "equipitem_id": number;
+  "equipitem_frame_id": number;
+  "equipitem_id2": number;
+  "equipitem_frame_id2": number;
+  "extra_passive_skill_id": number;
+  "extra_passive_skill_id2": number;
+  "add_extra_passive_skill_id": number;
+  "unit_img_type": string;
+  "omni_level": string;
+  "fe_skill_info": string;
+  "ep3_flg": number;
+  "sex": number;
+  "element": string;
+  "hair_id": string;
+  "arm_id": string;
+  "arm_lv": number;
+  "arm_exp": number;
+  "ability_info": string;
+  "unk_summoner": string;
 }
 export interface FrontierResRewardInfo {
   "tar_type": number;
@@ -698,11 +1097,39 @@ export interface GeneralEventMst {
   "event_kbn": number;
   "params": string;
 }
+export interface GetAchievementInfoNode {
+  "mode": number;
+  "category": number;
+  "sub_category": number;
+}
+export interface GetAchievementInfoReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "nodes": readonly (GetAchievementInfoNode)[];
+}
+export interface GetAchievementInfoResp {
+  "signalKey": readonly [SignalKey];
+  "achievementInfo": UserAchievementInfo;
+  "subjectMst"?: readonly (AchievementSubjectMst)[];
+  "tradeMst"?: readonly (AchievementTradeMst)[];
+  "deliverRateMst"?: readonly (AchievementDeliverRateMst)[];
+  "subjects"?: readonly (UserAchievementSubjectInfo)[];
+  "trades"?: readonly (UserAchievementTradeInfo)[];
+  "spSubjects"?: readonly (UserAchievementSPSubjectInfo)[];
+}
+export interface GetDistributeDungeonKeyInfoReq {
+  "loginInfo": readonly [LoginInfoReq];
+}
 export interface GetGiftInfoReq {
   "loginInfo": readonly [LoginInfoReq];
 }
 export interface GetGiftInfoResp {
   "giftInfo": readonly (UserGiftInfo)[];
+}
+export interface GetScenarioPlayingInfoReq {
+  "loginInfo": readonly [LoginInfoReq];
+}
+export interface GetScenarioPlayingInfoResp {
+  "scenarios": readonly (UserScenarioInfo)[];
 }
 export interface GiftItemMst {
   "id": number;
@@ -782,6 +1209,46 @@ export interface HelpSubMst {
   "sub_id": number;
   "name": string;
   "help_id": number;
+}
+export interface HunterBest {
+  "mission_id": number;
+  "best": string;
+}
+export interface HunterCard {
+  "kind": string;
+  "hr_id": string;
+  "reward_type": string;
+  "reward_id": string;
+  "reward_count": string;
+}
+export interface HunterHeader {
+  "hr_id"?: number;
+  "aube"?: number;
+}
+export interface HunterItemSet {
+  "set_id": number;
+}
+export interface HunterLobby {
+  "stat": number;
+}
+export interface HunterPrevBest {
+  "best": string;
+}
+export interface HunterResult {
+  "grade": string;
+  "zel": number;
+  "karma": number;
+  "service": string;
+}
+export interface HunterRewardRow {
+  "reward_id"?: number;
+  "kind": number;
+}
+export interface HunterScore {
+  "score": string;
+  "progress": number;
+  "set_id"?: number;
+  "note"?: string;
 }
 export interface InformationMst {
   "key": string;
@@ -988,6 +1455,8 @@ export interface MissionEndReq {
   "party_deck_info": readonly (UserPartyDeckInfo)[];
   "frontier_gate"?: readonly (FrontierGateMissionRef)[];
   "frontier_battle"?: readonly (FrontierBattleInfo)[];
+  "hunter_score"?: readonly (HunterScore)[];
+  "hunter_event"?: readonly (ChallengeInfo)[];
 }
 export interface MissionEndResp {
   "loginInfo"?: readonly [LoginInfoResp];
@@ -1014,6 +1483,10 @@ export interface MissionEndResp {
   "badge"?: BadgeAchievementCount;
   "ep3_reward"?: readonly (MissionEp3Reward)[];
   "summoner_info"?: readonly (UserSummonerInfo)[];
+  "hunter_score"?: HunterScore;
+  "hunter_result"?: HunterResult;
+  "hunter_rewards"?: readonly (HunterRewardRow)[];
+  "hunter_bests"?: readonly (HunterBest)[];
 }
 export interface MissionEp3Reward {
   "lvup_flg": number;
@@ -1068,6 +1541,8 @@ export interface MissionStartReq {
   "start_info": readonly [MissionStartInfo];
   "mstRequests"?: readonly (MstUrlList)[];
   "frontier_run"?: readonly (FrontierGateMissionRun)[];
+  "hunter_items"?: readonly (HunterItemSet)[];
+  "hunter_event"?: readonly (ChallengeInfo)[];
 }
 export interface MissionStartResp {
   "signal_key": readonly [SignalKey];
@@ -1080,6 +1555,7 @@ export interface MissionStartResp {
   "mission_num": readonly [MissionNumInfo];
   "start_info": readonly [MissionStartInfo];
   "frontier_battle"?: readonly (FrontierBattleInfo)[];
+  "hunter_best"?: HunterPrevBest;
 }
 export interface MonsterCgsMst {
   "monster_id": number;
@@ -1229,6 +1705,13 @@ export interface PresentReceiptResp {
   "summon_ticket_v2_user"?: readonly (SummonTicketV2UserInfo)[];
   "event_token_info"?: readonly (EventTokenInfo)[];
 }
+export interface RaidUpScenarioInfoNode {
+  "scenario_info": string;
+}
+export interface RaidUpScenarioInfoReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "nodes": readonly (RaidUpScenarioInfoNode)[];
+}
 export interface RaidUserInfo {
   "rc": number;
   "agreement": number;
@@ -1356,11 +1839,71 @@ export interface SummonTicketV2UserInfo {
   "id": number;
   "amount": number;
 }
+export interface SummonerJournalInfoReq {
+  "login_info": readonly [LoginInfoReq];
+}
+export interface SummonerJournalInfoResp {
+  "tasks": readonly (SummonerJournalTaskMst)[];
+  "milestones": readonly (SummonerJournalMilestoneMst)[];
+  "rewards": readonly (SummonerJournalRewardsMst)[];
+  "user_info": SummonerJournalUserInfo;
+  "user_tasks": readonly (SummonerJournalUserTaskInfo)[];
+  "user_milestones": readonly (SummonerJournalUserMilestoneInfo)[];
+  "team_info": readonly [UserTeamInfo];
+}
+export interface SummonerJournalMilestoneMst {
+  "milestone_id": string;
+  "present_id": string;
+  "target_id": string;
+  "target_param": string;
+  "message": string;
+  "points": number;
+  "present_type": number;
+  "target_cnt": number;
+}
+export interface SummonerJournalRewardsMst {
+  "task_id": string;
+  "present_id": string;
+  "target_param": string;
+  "message": string;
+  "present_type": number;
+  "target_cnt": number;
+}
+export interface SummonerJournalTaskMst {
+  "task_id": string;
+  "name": string;
+  "instructions": string;
+  "locked_level": number;
+  "unlock_type": number;
+  "unlock_value": number;
+  "progress": number;
+  "value": number;
+  "target_screen": number;
+}
+export interface SummonerJournalTaskRewardsNode {
+  "task_id": string;
+}
+export interface SummonerJournalTaskRewardsReq {
+  "login_info": readonly [LoginInfoReq];
+  "entries": readonly (SummonerJournalTaskRewardsNode)[];
+}
 export interface SummonerJournalUserInfo {
   "user_id": string;
   "points": number;
   "journal_flag": number;
   "unk": number;
+}
+export interface SummonerJournalUserMilestoneInfo {
+  "user_id": string;
+  "milestone_id": string;
+  "claim_status": number;
+}
+export interface SummonerJournalUserTaskInfo {
+  "user_id": string;
+  "task_id": string;
+  "progress": number;
+  "claim_status": number;
+  "is_available": number;
 }
 export interface TownCollectLog {
   "collect_log": string;
@@ -1435,6 +1978,22 @@ export interface TownUpdateReq {
   "collect": readonly [TownCollectLog];
 }
 export type TownUpdateResp = Record<string, never>;
+export interface TrialDeckEditReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "decks": readonly (TrialDeckRow)[];
+}
+export interface TrialDeckGetReq {
+  "loginInfo": readonly [LoginInfoReq];
+}
+export interface TrialDeckResp {
+  "decks"?: readonly (TrialDeckRow)[];
+}
+export interface TrialDeckRow {
+  "deck_num": number;
+  "user_unit_id": string;
+  "member_type": number;
+  "disp_order": number;
+}
 export interface TrophyGradeMst {
   "id": number;
   "trophy_id": number;
@@ -1598,6 +2157,14 @@ export interface UnkUserInfoNetReq {
 export interface UnkUserInfoNetResp {
   "mock": string;
 }
+export interface UpdatePermitPlaceInfoReq {
+  "login_info": readonly [LoginInfoReq];
+}
+export interface UpdatePermitPlaceInfoResp {
+  "permitPlace": readonly (PermitPlace)[];
+  "permitPlaceSP": readonly (PermitPlaceSP)[];
+  "permitPlaceML": readonly (PermitPlaceML)[];
+}
 export interface UrlMst {
   "id": number;
   "official_site": string;
@@ -1631,6 +2198,26 @@ export interface UserAchievementInfo {
   "id": number;
   "unk_HjgTfx8A": number;
   "unk_CjaJUSrs": number;
+}
+export interface UserAchievementSPSubjectInfo {
+  "subject_id": string;
+}
+export interface UserAchievementSubjectInfo {
+  "subject_id": string;
+  "progress": string;
+  "need_count": number;
+  "state": number;
+  "time_left": number;
+  "reward_received": number;
+  "new_flag": number;
+  "cond_info": string;
+  "chain_info": string;
+}
+export interface UserAchievementTradeInfo {
+  "trade_id": string;
+  "count": number;
+  "state": number;
+  "unk_ypV81b7k": number;
 }
 export interface UserArenaInfo {
   "user_id": string;
@@ -1836,6 +2423,9 @@ export interface UserReleaseInfo {
   "function_id": number;
   "released": boolean;
   "new_flg": boolean;
+}
+export interface UserScenarioInfo {
+  "scenario_id": number;
 }
 export interface UserSettings {
   "user_id": string;
@@ -2130,35 +2720,74 @@ export interface VideoAdsSlotGameInfo {
 
 interface SchemaTypes {
   AIMst: AIMst;
+  AchievementAcceptNode: AchievementAcceptNode;
+  AchievementAcceptReq: AchievementAcceptReq;
+  AchievementAcceptResp: AchievementAcceptResp;
+  AchievementDeliverGoods: AchievementDeliverGoods;
+  AchievementDeliverNode: AchievementDeliverNode;
+  AchievementDeliverRateMst: AchievementDeliverRateMst;
+  AchievementDeliverReq: AchievementDeliverReq;
+  AchievementDeliverResp: AchievementDeliverResp;
+  AchievementRewardReceiveNode: AchievementRewardReceiveNode;
+  AchievementRewardReceiveReq: AchievementRewardReceiveReq;
+  AchievementRewardReceiveResp: AchievementRewardReceiveResp;
+  AchievementSubjectMst: AchievementSubjectMst;
+  AchievementTradeMst: AchievementTradeMst;
+  AchievementTradeNode: AchievementTradeNode;
+  AchievementTradeReq: AchievementTradeReq;
+  AchievementTradeResp: AchievementTradeResp;
   AreaMst: AreaMst;
   ArenaRankMst: ArenaRankMst;
   BadgeAchievementCount: BadgeAchievementCount;
+  BadgeKeyCount: BadgeKeyCount;
   BannerInfoMst: BannerInfoMst;
   BattleGroupMst: BattleGroupMst;
   BattleMonsterGroupMst: BattleMonsterGroupMst;
   ChallengeArenaUserInfo: ChallengeArenaUserInfo;
   ChallengeGradeMst: ChallengeGradeMst;
   ChallengeHrMst: ChallengeHrMst;
+  ChallengeInfo: ChallengeInfo;
   ChallengeItemMst: ChallengeItemMst;
   ChallengeMisMst: ChallengeMisMst;
   ChallengeMst: ChallengeMst;
   ChallengeMvpMst: ChallengeMvpMst;
   ChallengeRankRewardMst: ChallengeRankRewardMst;
+  ChallengeRankRewardReq: ChallengeRankRewardReq;
+  ChallengeRankRewardResp: ChallengeRankRewardResp;
+  ChallengeRankingEntry: ChallengeRankingEntry;
+  ChallengeRankingReq: ChallengeRankingReq;
+  ChallengeRankingResp: ChallengeRankingResp;
   ChallengeRewardMst: ChallengeRewardMst;
+  ChallengeUserInfo: ChallengeUserInfo;
+  ChallengeUserInfoReq: ChallengeUserInfoReq;
+  ChallengeUserInfoReqEntry: ChallengeUserInfoReqEntry;
+  ChallengeUserInfoResp: ChallengeUserInfoResp;
+  ChallengeUserTeam: ChallengeUserTeam;
   CreateUserReq: CreateUserReq;
   DailyLoginReq: DailyLoginReq;
   DailyLoginResp: DailyLoginResp;
   DailyLoginRewardsUserInfo: DailyLoginRewardsUserInfo;
   DailyTaskBonusMst: DailyTaskBonusMst;
+  DailyTaskClaimRewardNode: DailyTaskClaimRewardNode;
+  DailyTaskClaimRewardReq: DailyTaskClaimRewardReq;
+  DailyTaskClaimRewardResp: DailyTaskClaimRewardResp;
   DailyTaskMst: DailyTaskMst;
   DailyTaskPrizeMst: DailyTaskPrizeMst;
+  DailyTaskUserInfoReq: DailyTaskUserInfoReq;
+  DailyTaskUserInfoResp: DailyTaskUserInfoResp;
   DbbBondRecipeMst: DbbBondRecipeMst;
   DbbMst: DbbMst;
   DeckEditReq: DeckEditReq;
   DeckEditTeamInfo: DeckEditTeamInfo;
   DefineEnergyRecover: DefineEnergyRecover;
   DefineMst: DefineMst;
+  DungeonKeyInfoResp: DungeonKeyInfoResp;
   DungeonKeyMst: DungeonKeyMst;
+  DungeonKeyReceiptEntry: DungeonKeyReceiptEntry;
+  DungeonKeyReceiptReq: DungeonKeyReceiptReq;
+  DungeonKeyUseEntry: DungeonKeyUseEntry;
+  DungeonKeyUseReq: DungeonKeyUseReq;
+  DungeonKeyUseResp: DungeonKeyUseResp;
   EmptyAck: EmptyAck;
   EventExchangeOffer: EventExchangeOffer;
   EventExchangePurchaseNode: EventExchangePurchaseNode;
@@ -2194,8 +2823,30 @@ interface SchemaTypes {
   FriendTargetReq: FriendTargetReq;
   FrontierBattleInfo: FrontierBattleInfo;
   FrontierEndInfo: FrontierEndInfo;
+  FrontierGateContinueReq: FrontierGateContinueReq;
+  FrontierGateContinueResp: FrontierGateContinueResp;
+  FrontierGateEndEntry: FrontierGateEndEntry;
+  FrontierGateEndReq: FrontierGateEndReq;
+  FrontierGateEndResp: FrontierGateEndResp;
+  FrontierGateInfo: FrontierGateInfo;
+  FrontierGateInfoReq: FrontierGateInfoReq;
+  FrontierGateInfoResp: FrontierGateInfoResp;
   FrontierGateMissionRef: FrontierGateMissionRef;
   FrontierGateMissionRun: FrontierGateMissionRun;
+  FrontierGateNum: FrontierGateNum;
+  FrontierGatePartyDeckInfo: FrontierGatePartyDeckInfo;
+  FrontierGateRestartEntry: FrontierGateRestartEntry;
+  FrontierGateRestartReq: FrontierGateRestartReq;
+  FrontierGateRetryEntry: FrontierGateRetryEntry;
+  FrontierGateRetryReq: FrontierGateRetryReq;
+  FrontierGateRunRef: FrontierGateRunRef;
+  FrontierGateRunStateResp: FrontierGateRunStateResp;
+  FrontierGateSaveEntry: FrontierGateSaveEntry;
+  FrontierGateSaveReq: FrontierGateSaveReq;
+  FrontierGateStartEntry: FrontierGateStartEntry;
+  FrontierGateStartReq: FrontierGateStartReq;
+  FrontierGateStartResp: FrontierGateStartResp;
+  FrontierGateUserUnitInfo: FrontierGateUserUnitInfo;
   FrontierResRewardInfo: FrontierResRewardInfo;
   GachaActionInfo: GachaActionInfo;
   GachaActionReq: GachaActionReq;
@@ -2207,14 +2858,29 @@ interface SchemaTypes {
   GachaListResp: GachaListResp;
   GachaMst: GachaMst;
   GeneralEventMst: GeneralEventMst;
+  GetAchievementInfoNode: GetAchievementInfoNode;
+  GetAchievementInfoReq: GetAchievementInfoReq;
+  GetAchievementInfoResp: GetAchievementInfoResp;
+  GetDistributeDungeonKeyInfoReq: GetDistributeDungeonKeyInfoReq;
   GetGiftInfoReq: GetGiftInfoReq;
   GetGiftInfoResp: GetGiftInfoResp;
+  GetScenarioPlayingInfoReq: GetScenarioPlayingInfoReq;
+  GetScenarioPlayingInfoResp: GetScenarioPlayingInfoResp;
   GiftItemMst: GiftItemMst;
   GuildExchangeStock: GuildExchangeStock;
   GuildInfo: GuildInfo;
   GuildMemberInfo: GuildMemberInfo;
   HelpMst: HelpMst;
   HelpSubMst: HelpSubMst;
+  HunterBest: HunterBest;
+  HunterCard: HunterCard;
+  HunterHeader: HunterHeader;
+  HunterItemSet: HunterItemSet;
+  HunterLobby: HunterLobby;
+  HunterPrevBest: HunterPrevBest;
+  HunterResult: HunterResult;
+  HunterRewardRow: HunterRewardRow;
+  HunterScore: HunterScore;
   InformationMst: InformationMst;
   InitializeReq: InitializeReq;
   InitializeResp: InitializeResp;
@@ -2260,6 +2926,8 @@ interface SchemaTypes {
   PresentReceiptNode: PresentReceiptNode;
   PresentReceiptReq: PresentReceiptReq;
   PresentReceiptResp: PresentReceiptResp;
+  RaidUpScenarioInfoNode: RaidUpScenarioInfoNode;
+  RaidUpScenarioInfoReq: RaidUpScenarioInfoReq;
   RaidUserInfo: RaidUserInfo;
   ReceipeMst: ReceipeMst;
   ReinforcementInfo: ReinforcementInfo;
@@ -2269,7 +2937,16 @@ interface SchemaTypes {
   SoundMst: SoundMst;
   SummonTicketV2Mst: SummonTicketV2Mst;
   SummonTicketV2UserInfo: SummonTicketV2UserInfo;
+  SummonerJournalInfoReq: SummonerJournalInfoReq;
+  SummonerJournalInfoResp: SummonerJournalInfoResp;
+  SummonerJournalMilestoneMst: SummonerJournalMilestoneMst;
+  SummonerJournalRewardsMst: SummonerJournalRewardsMst;
+  SummonerJournalTaskMst: SummonerJournalTaskMst;
+  SummonerJournalTaskRewardsNode: SummonerJournalTaskRewardsNode;
+  SummonerJournalTaskRewardsReq: SummonerJournalTaskRewardsReq;
   SummonerJournalUserInfo: SummonerJournalUserInfo;
+  SummonerJournalUserMilestoneInfo: SummonerJournalUserMilestoneInfo;
+  SummonerJournalUserTaskInfo: SummonerJournalUserTaskInfo;
   TownCollectLog: TownCollectLog;
   TownFacilityLvMst: TownFacilityLvMst;
   TownFacilityMst: TownFacilityMst;
@@ -2282,6 +2959,10 @@ interface SchemaTypes {
   TownLocationUpdateEntry: TownLocationUpdateEntry;
   TownUpdateReq: TownUpdateReq;
   TownUpdateResp: TownUpdateResp;
+  TrialDeckEditReq: TrialDeckEditReq;
+  TrialDeckGetReq: TrialDeckGetReq;
+  TrialDeckResp: TrialDeckResp;
+  TrialDeckRow: TrialDeckRow;
   TrophyGradeMst: TrophyGradeMst;
   TrophyGroupMst: TrophyGroupMst;
   TrophyMst: TrophyMst;
@@ -2309,8 +2990,13 @@ interface SchemaTypes {
   UnitSellResp: UnitSellResp;
   UnkUserInfoNetReq: UnkUserInfoNetReq;
   UnkUserInfoNetResp: UnkUserInfoNetResp;
+  UpdatePermitPlaceInfoReq: UpdatePermitPlaceInfoReq;
+  UpdatePermitPlaceInfoResp: UpdatePermitPlaceInfoResp;
   UrlMst: UrlMst;
   UserAchievementInfo: UserAchievementInfo;
+  UserAchievementSPSubjectInfo: UserAchievementSPSubjectInfo;
+  UserAchievementSubjectInfo: UserAchievementSubjectInfo;
+  UserAchievementTradeInfo: UserAchievementTradeInfo;
   UserArenaInfo: UserArenaInfo;
   UserBraveMedalInfo: UserBraveMedalInfo;
   UserClearMissionInfo: UserClearMissionInfo;
@@ -2331,6 +3017,7 @@ interface SchemaTypes {
   UserPresentInfo: UserPresentInfo;
   UserPurchaseInfo: UserPurchaseInfo;
   UserReleaseInfo: UserReleaseInfo;
+  UserScenarioInfo: UserScenarioInfo;
   UserSettings: UserSettings;
   UserSoundInfo: UserSoundInfo;
   UserSummonerArmsInfo: UserSummonerArmsInfo;
@@ -2362,6 +3049,123 @@ const schemas: Schemas = {
     ["action", "Hhgi79M1", ["scalar", "str"], false],
     ["percent", "ug9xV4Fz", ["scalar", "f32::str"], false],
   ] },
+  AchievementAcceptNode: { fields: [
+    ["category", "KT71m8Ae", ["scalar", "i32::str"], false],
+    ["cond_type", "3rhygS9K", ["scalar", "i32::str"], false],
+    ["subject_id", "M7SXoc31", ["scalar", "str"], false],
+    ["accept_flag", "mnZ5K4Ii", ["scalar", "i32::str"], false],
+  ] },
+  AchievementAcceptReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "1Q2pGAXE", ["array", ["row", "AchievementAcceptNode"], null, null], false],
+  ] },
+  AchievementAcceptResp: { fields: [
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["achievementInfo", "Bnc4LpM8", ["row", "UserAchievementInfo"], false],
+    ["subjects", "YTRJLG65", ["array", ["row", "UserAchievementSubjectInfo"], null, null], false],
+  ] },
+  AchievementDeliverGoods: { fields: [
+    ["amount", "Rs7bCE3t", ["scalar", "i32::str"], false],
+    ["claimed_point", "idfCDG70", ["scalar", "i32::str"], false],
+    ["user_unit_ids", "edy7fq3L", ["scalar", "str"], false],
+    ["item_ids", "n6E8iMf3", ["scalar", "str"], false],
+  ] },
+  AchievementDeliverNode: { fields: [
+    ["category", "KT71m8Ae", ["scalar", "i32::str"], false],
+    ["cond_type", "3rhygS9K", ["scalar", "i32::str"], false],
+    ["subject_id", "M7SXoc31", ["scalar", "str"], false],
+  ] },
+  AchievementDeliverRateMst: { fields: [
+    ["rarity", "oC6Dc1xp", ["scalar", "i32::str"], false],
+    ["getting_type", "6yHMXYv1", ["scalar", "i32::str"], false],
+    ["multiplier", "ug9xV4Fz", ["scalar", "str"], false],
+    ["base", "232id0qQ", ["scalar", "str"], false],
+  ] },
+  AchievementDeliverReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "1Q2pGAXE", ["array", ["row", "AchievementDeliverNode"], null, null], false],
+    ["goods", "dE79UwNE", ["array", ["row", "AchievementDeliverGoods"], null, null], false],
+  ] },
+  AchievementDeliverResp: { fields: [
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["achievementInfo", "Bnc4LpM8", ["row", "UserAchievementInfo"], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], true],
+    ["unit_refresh", "4ceMWH6k", ["array", ["row", "UserUnitInfo"], null, null], true],
+    ["warehouse_info", "9wjrh74P", ["array", ["row", "UserWarehouseInfo"], null, null], true],
+    ["item_favorite", "VSRPkdId", ["array", ["row", "ItemFavorite"], null, null], true],
+    ["subjects", "YTRJLG65", ["array", ["row", "UserAchievementSubjectInfo"], null, null], false],
+    ["badge", "h23iRjGN", ["row", "BadgeAchievementCount"], false],
+  ] },
+  AchievementRewardReceiveNode: { fields: [
+    ["category", "KT71m8Ae", ["scalar", "i32::str"], false],
+    ["cond_type", "3rhygS9K", ["scalar", "i32::str"], false],
+    ["subject_id", "M7SXoc31", ["scalar", "str"], false],
+  ] },
+  AchievementRewardReceiveReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "1Q2pGAXE", ["array", ["row", "AchievementRewardReceiveNode"], null, null], false],
+  ] },
+  AchievementRewardReceiveResp: { fields: [
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["achievementInfo", "Bnc4LpM8", ["row", "UserAchievementInfo"], false],
+    ["subjects", "YTRJLG65", ["array", ["row", "UserAchievementSubjectInfo"], null, null], false],
+    ["badge", "h23iRjGN", ["row", "BadgeAchievementCount"], false],
+  ] },
+  AchievementSubjectMst: { fields: [
+    ["id", "M7SXoc31", ["scalar", "i32::str"], false],
+    ["name", "xXdp1q0Y", ["scalar", "str"], false],
+    ["description", "qp37xTDh", ["scalar", "str"], false],
+    ["category", "KT71m8Ae", ["scalar", "i32::str"], false],
+    ["cond_type", "3rhygS9K", ["scalar", "i32::str"], false],
+    ["disp_unit", "5xaMdk8E", ["scalar", "str"], false],
+    ["need_subject_id", "np4K1xtq", ["scalar", "str"], false],
+    ["need_mission_id", "HSRhkf70", ["scalar", "str"], false],
+    ["unk_sqL73JYw", "sqL73JYw", ["scalar", "i32::str"], false],
+    ["unk_a0d2suLZ", "a0d2suLZ", ["scalar", "i32::str"], false],
+    ["unk_8RVXhQjn", "8RVXhQjn", ["scalar", "i32::str"], false],
+    ["disp_order", "8zaB7d6W", ["scalar", "i32::str"], false],
+    ["cond_param", "t5R47iwj", ["scalar", "str"], false],
+    ["cond_param2", "qA7M9EjP", ["scalar", "str"], false],
+    ["end_date", "SzV0Nps7", ["scalar", "str"], false],
+    ["weekday", "fK15a73g", ["scalar", "str"], false],
+    ["point", "9hH0neGa", ["scalar", "i32::str"], false],
+    ["img_frame", "yTPw0BD7", ["scalar", "str"], false],
+    ["reward_info", "JQ23rIvk", ["scalar", "str"], false],
+  ] },
+  AchievementTradeMst: { fields: [
+    ["id", "Mdgsh04u", ["scalar", "i32::str"], false],
+    ["name", "hQ1SJZU9", ["scalar", "str"], false],
+    ["description", "qp37xTDh", ["scalar", "str"], false],
+    ["price", "3EWLm0sA", ["scalar", "i32::str"], false],
+    ["need_subject_id", "np4K1xtq", ["scalar", "str"], false],
+    ["need_mission_id", "HSRhkf70", ["scalar", "str"], false],
+    ["unk_sqL73JYw", "sqL73JYw", ["scalar", "i32::str"], false],
+    ["unk_a0d2suLZ", "a0d2suLZ", ["scalar", "i32::str"], false],
+    ["reward_info", "qBAb07rh", ["scalar", "str"], false],
+    ["unk_9Hau45Jj", "9Hau45Jj", ["scalar", "i32::str"], false],
+    ["limit_count", "S8rdp9zk", ["scalar", "i32::str"], false],
+    ["start_date", "qA7M9EjP", ["scalar", "str"], false],
+    ["end_date", "SzV0Nps7", ["scalar", "str"], false],
+  ] },
+  AchievementTradeNode: { fields: [
+    ["trade_id", "Mdgsh04u", ["scalar", "str"], false],
+    ["count", "H6k1LIxC", ["scalar", "i32::str"], false],
+  ] },
+  AchievementTradeReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "rX74GNsm", ["array", ["row", "AchievementTradeNode"], null, null], false],
+  ] },
+  AchievementTradeResp: { fields: [
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["achievementInfo", "Bnc4LpM8", ["row", "UserAchievementInfo"], false],
+    ["trades", "9j3ALx8I", ["array", ["row", "UserAchievementTradeInfo"], null, null], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], true],
+    ["warehouse_info", "9wjrh74P", ["array", ["row", "UserWarehouseInfo"], null, null], true],
+    ["item_favorite", "VSRPkdId", ["array", ["row", "ItemFavorite"], null, null], true],
+    ["item_dictionary_info", "bd5Rj6pN", ["array", ["row", "UserItemDictionaryInfo"], null, null], true],
+    ["unit_info", "qC2tJs4E", ["array", ["row", "UserUnitInfo"], null, null], true],
+    ["unit_dictionary", "GV81ctzR", ["array", ["row", "UserUnitDictionary"], null, null], true],
+  ] },
   AreaMst: { fields: [
     ["parent_area_id", "sHMai2ZG", ["scalar", "str"], true],
     ["area_id", "VjCY7rX4", ["scalar", "i32::str"], false],
@@ -2388,6 +3192,9 @@ const schemas: Schemas = {
   ] },
   BadgeAchievementCount: { fields: [
     ["badge_data", "dUujjBBK", ["scalar", "str"], false],
+  ] },
+  BadgeKeyCount: { fields: [
+    ["dungeon_key_num", "dD40xrsh", ["scalar", "i32::str"], false],
   ] },
   BannerInfoMst: { fields: [
     ["id", "oL71Fz3a", ["scalar", "i32::str"], false],
@@ -2441,6 +3248,9 @@ const schemas: Schemas = {
     ["target_id", "TdDHf59J", ["scalar", "i32::str"], false],
     ["target_cnt", "wJsB35iH", ["scalar", "i32::str"], false],
     ["reward_param", "37moriMq", ["scalar", "str"], false],
+  ] },
+  ChallengeInfo: { fields: [
+    ["frohun_id", "c5yZnpB4", ["scalar", "i32::str"], false],
   ] },
   ChallengeItemMst: { fields: [
     ["mission_id", "j28VNcUW", ["scalar", "i32::str"], false],
@@ -2496,6 +3306,44 @@ const schemas: Schemas = {
     ["reward_param", "37moriMq", ["scalar", "str"], false],
     ["commentm", "WDUyI85C", ["scalar", "str"], false],
   ] },
+  ChallengeRankRewardReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], true],
+    ["challenge", "cvg8hzp9", ["array", ["row", "ChallengeInfo"], 1, null], false],
+  ] },
+  ChallengeRankRewardResp: { fields: [
+    ["cards", "p73SJiWv", ["array", ["row", "HunterCard"], null, null], true],
+    ["lobby", "s7A3bGLe", ["row", "HunterLobby"], false],
+    ["bests", "cv9rC2KN", ["array", ["row", "HunterBest"], null, null], true],
+    ["header", "kN2i7qds", ["row", "HunterHeader"], true],
+  ] },
+  ChallengeRankingEntry: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["handle_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["team_lv", "2Fh3J7ng", ["scalar", "i32::str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "str"], false],
+    ["unit_lv", "4A6LzBxr", ["scalar", "i32::str"], false],
+    ["point1", "U4pMNjy0", ["scalar", "str"], false],
+    ["point2", "pG2n1A28", ["scalar", "i32::str"], false],
+    ["point3", "2Cn0bWt9", ["scalar", "i32::str"], false],
+    ["rank_order", "vV4P53m7", ["scalar", "i32::str"], false],
+    ["info_type", "NH65Wj0f", ["scalar", "i32::str"], false],
+    ["rank", "9w5e3ZJB", ["scalar", "i32::str"], false],
+    ["mission_id", "j28VNcUW", ["scalar", "str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+    ["ep3_flg", "jkldTrhL", ["scalar", "i32::str"], false],
+    ["sex", "9i2xhMaJ", ["scalar", "i32::str"], false],
+    ["element", "iNy0ZU5M", ["scalar", "i32::str"], false],
+    ["hair_id", "btZizNep", ["scalar", "str"], false],
+    ["arm_id", "RVVgyuor", ["scalar", "str"], false],
+  ] },
+  ChallengeRankingReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["challenge", "cvg8hzp9", ["array", ["row", "ChallengeInfo"], 1, null], false],
+  ] },
+  ChallengeRankingResp: { fields: [
+    ["ranking", "Hmiwj75u", ["array", ["row", "ChallengeRankingEntry"], null, null], false],
+  ] },
   ChallengeRewardMst: { fields: [
     ["reward_id", "N1b6SUW4", ["scalar", "i32::str"], false],
     ["mission_id", "j28VNcUW", ["scalar", "i32::str"], false],
@@ -2504,6 +3352,37 @@ const schemas: Schemas = {
     ["target_id", "TdDHf59J", ["scalar", "i32::str"], false],
     ["target_cnt", "wJsB35iH", ["scalar", "i32::str"], false],
     ["reward_param", "37moriMq", ["scalar", "str"], false],
+  ] },
+  ChallengeUserInfo: { fields: [
+    ["search", "TPR79fyI", ["scalar", "i64::str"], false],
+    ["frohun_flg", "QG5kcBz6", ["scalar", "i32::str"], false],
+    ["frohun_id", "c5yZnpB4", ["scalar", "str"], false],
+    ["frohun_stat", "j0Uszek2", ["scalar", "i32::str"], false],
+    ["frohun_term", "s2gM3deu", ["scalar", "str"], false],
+    ["frohun_try", "2Cn0bWt9", ["scalar", "i32::str"], false],
+    ["order", "vV4P53m7", ["scalar", "i32::str"], false],
+    ["comment", "WDUyI85C", ["scalar", "str"], false],
+  ] },
+  ChallengeUserInfoReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["challenge", "a7HQ9sEB", ["array", ["row", "ChallengeUserInfoReqEntry"], 1, null], false],
+  ] },
+  ChallengeUserInfoReqEntry: { fields: [
+    ["frohun_id", "c5yZnpB4", ["scalar", "str"], false],
+    ["mission_id", "j28VNcUW", ["scalar", "str"], false],
+  ] },
+  ChallengeUserInfoResp: { fields: [
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["challenge_user", "s7A3bGLe", ["row", "ChallengeUserInfo"], false],
+    ["user_team", "kN2i7qds", ["row", "ChallengeUserTeam"], false],
+  ] },
+  ChallengeUserTeam: { fields: [
+    ["hr_id", "Sv80kL5r", ["scalar", "i32::str"], false],
+    ["aube", "38sHatGk", ["scalar", "i32::str"], false],
+    ["aube_timer", "6mh0jiKJ", ["scalar", "i32::str"], false],
+    ["aube_rest_timer", "RHKA30s5", ["scalar", "i32::str"], false],
+    ["frogate_score", "vvXp7Uek", ["scalar", "i32::str"], false],
   ] },
   CreateUserReq: { fields: [
     ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
@@ -2534,6 +3413,20 @@ const schemas: Schemas = {
   DailyTaskBonusMst: { fields: [
     ["bonus_brave_points", "k3bD738b", ["scalar", "i32::str"], false],
   ] },
+  DailyTaskClaimRewardNode: { fields: [
+    ["prize_id", "d83aQ39U", ["scalar", "i32::str"], false],
+  ] },
+  DailyTaskClaimRewardReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["claim", "a739yK18", ["array", ["row", "DailyTaskClaimRewardNode"], 1, null], false],
+  ] },
+  DailyTaskClaimRewardResp: { fields: [
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["dailyTaskBonuses", "p283g07d", ["row", "DailyTaskBonusMst"], false],
+    ["dailyTaskPrizes", "a739yK18", ["array", ["row", "DailyTaskPrizeMst"], null, null], false],
+    ["dailyTasks", "k23D7d43", ["array", ["row", "DailyTaskMst"], null, null], false],
+  ] },
   DailyTaskMst: { fields: [
     ["key", "O36Qv37k", ["scalar", "str"], false],
     ["title", "hd2Jf3nC", ["scalar", "str"], false],
@@ -2558,6 +3451,16 @@ const schemas: Schemas = {
     ["max_claim_count", "D2BlS89M", ["scalar", "i64::str"], false],
     ["current_claim_count", "jT3oB57e", ["scalar", "i32::int"], false],
     ["milestone_prize", "J3l5We66", ["scalar", "bool::str"], false],
+  ] },
+  DailyTaskUserInfoReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+  ] },
+  DailyTaskUserInfoResp: { fields: [
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["dailyTaskBonuses", "p283g07d", ["row", "DailyTaskBonusMst"], false],
+    ["dailyTaskPrizes", "a739yK18", ["array", ["row", "DailyTaskPrizeMst"], null, null], false],
+    ["dailyTasks", "k23D7d43", ["array", ["row", "DailyTaskMst"], null, null], false],
   ] },
   DbbBondRecipeMst: { fields: [
     ["id", "XIvaD6Jp", ["scalar", "i32::str"], false],
@@ -2682,6 +3585,10 @@ const schemas: Schemas = {
     ["unk19", "CeTSDBO2", ["scalar", "str"], false],
     ["unk20", "25aTznBk", ["scalar", "i32::str"], false],
   ] },
+  DungeonKeyInfoResp: { fields: [
+    ["keys", "eFU7Qtb0", ["array", ["row", "UserDungeonKeyInfo"], null, null], false],
+    ["badge", "h23iRjGN", ["row", "BadgeKeyCount"], false],
+  ] },
   DungeonKeyMst: { fields: [
     ["id", "16KMNJLb", ["scalar", "i32::str"], false],
     ["name", "BM29ZgnK", ["scalar", "str"], false],
@@ -2697,6 +3604,28 @@ const schemas: Schemas = {
     ["usage_pattern", "CR6aKWg8", ["scalar", "str"], false],
     ["state", "j0Uszek2", ["scalar", "i32::str"], false],
     ["distribute_count", "khsb74Nq", ["scalar", "i32::str"], true],
+  ] },
+  DungeonKeyReceiptEntry: { fields: [
+    ["unk", "i1WQkh4G", ["scalar", "i32::str"], false],
+    ["dungeon_key_id", "16KMNJLb", ["scalar", "i32::str"], false],
+  ] },
+  DungeonKeyReceiptReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["receipt", "9S5M2yI3", ["array", ["row", "DungeonKeyReceiptEntry"], 1, null], false],
+  ] },
+  DungeonKeyUseEntry: { fields: [
+    ["use_count", "phe9Ta54", ["scalar", "i32::str"], false],
+    ["dungeon_key_id", "16KMNJLb", ["scalar", "i32::str"], false],
+  ] },
+  DungeonKeyUseReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["use", "xki65BPq", ["array", ["row", "DungeonKeyUseEntry"], 1, null], false],
+  ] },
+  DungeonKeyUseResp: { fields: [
+    ["keys", "eFU7Qtb0", ["array", ["row", "UserDungeonKeyInfo"], null, null], false],
+    ["permitPlace", "yXNM8kL3", ["array", ["row", "PermitPlace"], null, null], false],
+    ["permitPlaceSP", "Y73tHKS8", ["array", ["row", "PermitPlaceSP"], null, null], false],
+    ["permitPlaceML", "Y73mHKS8", ["array", ["row", "PermitPlaceML"], null, null], false],
   ] },
   EmptyAck: { fields: [
   ] },
@@ -2938,6 +3867,48 @@ const schemas: Schemas = {
     ["bonus_rate", "5Z1LNoyH", ["scalar", "f32::str"], false],
     ["prestige_points", "sc83dkh3", ["scalar", "i32::str"], false],
   ] },
+  FrontierGateContinueReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["run", "Mg8K8Y1a", ["array", ["row", "FrontierGateRunRef"], 1, null], false],
+  ] },
+  FrontierGateContinueResp: { fields: [
+    ["num", "Mg8K8Y1a", ["row", "FrontierGateNum"], false],
+  ] },
+  FrontierGateEndEntry: { fields: [
+    ["frogate_num", "2FQdEbG3", ["scalar", "i32::str"], false],
+    ["mission_status", "j3g5P4cq", ["scalar", "i32::str"], false],
+  ] },
+  FrontierGateEndReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["run", "Mg8K8Y1a", ["array", ["row", "FrontierGateEndEntry"], 1, null], false],
+  ] },
+  FrontierGateEndResp: { fields: [
+    ["frontier_end", "mu0kXAlV", ["array", ["row", "FrontierEndInfo"], null, null], false],
+    ["frontier_rewards", "QXFCkE67", ["array", ["row", "FrontierResRewardInfo"], null, null], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+    ["event_token_info", "l234vdKs", ["array", ["row", "EventTokenInfo"], null, null], true],
+    ["summon_ticket_v2_user", "a3d5d12i", ["array", ["row", "SummonTicketV2UserInfo"], null, null], true],
+    ["achievement_info", "Bnc4LpM8", ["row", "UserAchievementInfo"], false],
+  ] },
+  FrontierGateInfo: { fields: [
+    ["frogate_id", "hBNPQAU0", ["scalar", "i32::str"], false],
+    ["score", "TPR79fyI", ["scalar", "i32::str"], false],
+    ["support_id_list", "NungTq5g", ["array", ["scalar", "i32::str"], null, ","], false],
+    ["state", "j0Uszek2", ["scalar", "i32::str"], false],
+    ["reward_info_list", "JQ23rIvk", ["array", ["scalar", "str"], null, ","], false],
+    ["progress", "pG2n1A28", ["scalar", "i32::str"], false],
+    ["mission_id", "j28VNcUW", ["scalar", "str"], false],
+    ["progress_max", "69bpUIXR", ["scalar", "i32::str"], false],
+    ["start_date", "qA7M9EjP", ["scalar", "str"], false],
+    ["end_date", "SzV0Nps7", ["scalar", "str"], false],
+    ["ranking", "2wHGmJqm", ["scalar", "i32::str"], false],
+  ] },
+  FrontierGateInfoReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
+  FrontierGateInfoResp: { fields: [
+    ["gates", "dPM7oJDl", ["array", ["row", "FrontierGateInfo"], null, null], false],
+  ] },
   FrontierGateMissionRef: { fields: [
     ["frogate_id", "hBNPQAU0", ["scalar", "i32::str"], false],
   ] },
@@ -2945,6 +3916,121 @@ const schemas: Schemas = {
     ["frogate_id", "hBNPQAU0", ["scalar", "i32::str"], false],
     ["support_id", "NungTq5g", ["scalar", "str"], false],
     ["frogate_num", "2FQdEbG3", ["scalar", "i32::str"], false],
+  ] },
+  FrontierGateNum: { fields: [
+    ["frogate_num", "2FQdEbG3", ["scalar", "i32::str"], false],
+    ["mission_status", "j3g5P4cq", ["scalar", "i32::str"], false],
+    ["frogate_id", "hBNPQAU0", ["scalar", "i32::str"], false],
+    ["sel_support_id", "NungTq5g", ["scalar", "i32::str"], false],
+    ["power_up_rate_hp", "9iE6ouVv", ["scalar", "f32::str"], false],
+    ["power_up_rate_atk", "llTJ33yj", ["scalar", "f32::str"], false],
+    ["power_up_rate_def", "fPxrnRT4", ["scalar", "f32::str"], false],
+  ] },
+  FrontierGatePartyDeckInfo: { fields: [
+    ["deck_num", "zsiAn9P1", ["scalar", "i32::str"], false],
+    ["user_unit_id", "edy7fq3L", ["scalar", "str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["member_type", "gr48vsdJ", ["scalar", "i32::str"], false],
+    ["disporder", "XuJL4pc5", ["scalar", "i32::str"], false],
+    ["now_hp", "a3qJ6QhX", ["scalar", "i32::str"], false],
+    ["max_hp", "3WMz78t6", ["scalar", "i32::str"], false],
+    ["bb_gauge", "gU2xtQ0V", ["scalar", "i32::str"], false],
+    ["sb_gauge", "nIGZ1X9C", ["scalar", "i32::str"], false],
+  ] },
+  FrontierGateRestartEntry: { fields: [
+    ["frogate_id", "hBNPQAU0", ["scalar", "i32::str"], false],
+  ] },
+  FrontierGateRestartReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["run", "Mg8K8Y1a", ["array", ["row", "FrontierGateRestartEntry"], 1, null], false],
+  ] },
+  FrontierGateRetryEntry: { fields: [
+    ["frogate_num", "2FQdEbG3", ["scalar", "i32::str"], false],
+    ["mission_status", "j3g5P4cq", ["scalar", "i32::str"], false],
+  ] },
+  FrontierGateRetryReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["run", "Mg8K8Y1a", ["array", ["row", "FrontierGateRetryEntry"], 1, null], false],
+    ["party_deck", "MxmCpDRC", ["array", ["row", "FrontierGatePartyDeckInfo"], null, null], false],
+  ] },
+  FrontierGateRunRef: { fields: [
+    ["frogate_num", "2FQdEbG3", ["scalar", "i32::str"], false],
+  ] },
+  FrontierGateRunStateResp: { fields: [
+    ["num", "Mg8K8Y1a", ["row", "FrontierGateNum"], false],
+    ["party_deck", "MxmCpDRC", ["array", ["row", "FrontierGatePartyDeckInfo"], null, null], false],
+    ["units", "52xDBRGr", ["array", ["row", "FrontierGateUserUnitInfo"], null, null], false],
+  ] },
+  FrontierGateSaveEntry: { fields: [
+    ["frogate_id", "hBNPQAU0", ["scalar", "i32::str"], false],
+    ["mission_status", "j3g5P4cq", ["scalar", "i32::str"], false],
+  ] },
+  FrontierGateSaveReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["run", "Mg8K8Y1a", ["array", ["row", "FrontierGateSaveEntry"], 1, null], false],
+    ["party_deck", "MxmCpDRC", ["array", ["row", "FrontierGatePartyDeckInfo"], null, null], false],
+    ["units", "52xDBRGr", ["array", ["row", "FrontierGateUserUnitInfo"], null, null], false],
+  ] },
+  FrontierGateStartEntry: { fields: [
+    ["frogate_id", "hBNPQAU0", ["scalar", "i32::str"], false],
+    ["support_id", "NungTq5g", ["scalar", "i32::str"], false],
+  ] },
+  FrontierGateStartReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["frogate", "Mg8K8Y1a", ["array", ["row", "FrontierGateStartEntry"], 1, null], false],
+    ["party_deck", "MxmCpDRC", ["array", ["row", "FrontierGatePartyDeckInfo"], null, null], false],
+    ["units", "52xDBRGr", ["array", ["row", "FrontierGateUserUnitInfo"], null, null], false],
+  ] },
+  FrontierGateStartResp: { fields: [
+    ["num", "Mg8K8Y1a", ["row", "FrontierGateNum"], false],
+    ["party_deck", "MxmCpDRC", ["array", ["row", "FrontierGatePartyDeckInfo"], null, null], false],
+    ["units", "52xDBRGr", ["array", ["row", "FrontierGateUserUnitInfo"], null, null], false],
+  ] },
+  FrontierGateUserUnitInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["user_unit_id", "edy7fq3L", ["scalar", "str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "u32::str"], false],
+    ["unit_type_id", "nBTx56W9", ["scalar", "u32::str"], false],
+    ["unit_lvl", "D9wXQI2V", ["scalar", "u32::str"], false],
+    ["exp", "d96tuT2E", ["scalar", "i32::str"], false],
+    ["total_exp", "gQInj3H6", ["scalar", "i32::str"], false],
+    ["base_hp", "e7DK0FQT", ["scalar", "u32::str"], false],
+    ["add_hp", "cuIWp89g", ["scalar", "i32::str"], false],
+    ["ext_hp", "TokWs1B3", ["scalar", "u32::str"], false],
+    ["base_atk", "67CApcti", ["scalar", "u32::str"], false],
+    ["add_atk", "RT4CtH5d", ["scalar", "i32::str"], false],
+    ["ext_atk", "t4m1RH6Y", ["scalar", "u32::str"], false],
+    ["base_def", "q08xLEsy", ["scalar", "u32::str"], false],
+    ["add_def", "GcMD0hy6", ["scalar", "i32::str"], false],
+    ["ext_def", "e6mY8Z0k", ["scalar", "u32::str"], false],
+    ["base_rec", "PWXu25cg", ["scalar", "u32::str"], false],
+    ["add_rec", "C1HZr3pb", ["scalar", "i32::str"], false],
+    ["ext_rec", "X6jf8DUw", ["scalar", "u32::str"], false],
+    ["leader_skill_id", "oS3kTZ2W", ["scalar", "i32::str"], false],
+    ["bb_id", "nj9Lw7mV", ["scalar", "str"], false],
+    ["bb_lvl", "3NbeC8AB", ["scalar", "u32::str"], false],
+    ["sbb_id", "iEFZ6H19", ["scalar", "str"], false],
+    ["sbb_lvl", "RQ5GnFE2", ["scalar", "u32::str"], false],
+    ["equipitem_id", "Ge8Yo32T", ["scalar", "i32::str"], false],
+    ["equipitem_frame_id", "0R3qTPK9", ["scalar", "i32::str"], false],
+    ["equipitem_id2", "mZA7fH2v", ["scalar", "i32::str"], false],
+    ["equipitem_frame_id2", "RXfC31FA", ["scalar", "i32::str"], false],
+    ["extra_passive_skill_id", "cP83zNsv", ["scalar", "i32::str"], false],
+    ["extra_passive_skill_id2", "LjY4DfRg", ["scalar", "i32::str"], false],
+    ["add_extra_passive_skill_id", "T4rewHa9", ["scalar", "i32::str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "str"], false],
+    ["omni_level", "49sa3sld", ["scalar", "str"], false],
+    ["fe_skill_info", "Fnxab5CN", ["scalar", "str"], false],
+    ["ep3_flg", "jkldTrhL", ["scalar", "i32::str"], false],
+    ["sex", "9i2xhMaJ", ["scalar", "i32::str"], false],
+    ["element", "iNy0ZU5M", ["scalar", "str"], false],
+    ["hair_id", "btZizNep", ["scalar", "str"], false],
+    ["arm_id", "RVVgyuor", ["scalar", "str"], false],
+    ["arm_lv", "U8FCB2Wj", ["scalar", "i32::str"], false],
+    ["arm_exp", "NqVAPbLC", ["scalar", "i32::str"], false],
+    ["ability_info", "mgNdrCEe", ["scalar", "str"], false],
+    ["unk_summoner", "utP1c0CD", ["scalar", "str"], false],
   ] },
   FrontierResRewardInfo: { fields: [
     ["tar_type", "30Kw4WBa", ["scalar", "i32::str"], false],
@@ -3047,11 +4133,39 @@ const schemas: Schemas = {
     ["event_kbn", "1wHpzcy5", ["scalar", "i32::str"], false],
     ["params", "t5R47iwj", ["scalar", "str"], false],
   ] },
+  GetAchievementInfoNode: { fields: [
+    ["mode", "YQG2AE5h", ["scalar", "i32::str"], false],
+    ["category", "KT71m8Ae", ["scalar", "i32::str"], false],
+    ["sub_category", "3rhygS9K", ["scalar", "i32::str"], false],
+  ] },
+  GetAchievementInfoReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "1Q2pGAXE", ["array", ["row", "GetAchievementInfoNode"], null, null], false],
+  ] },
+  GetAchievementInfoResp: { fields: [
+    ["signalKey", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
+    ["achievementInfo", "Bnc4LpM8", ["row", "UserAchievementInfo"], false],
+    ["subjectMst", "H9ATfJ38", ["array", ["row", "AchievementSubjectMst"], null, null], true],
+    ["tradeMst", "82CcMZhp", ["array", ["row", "AchievementTradeMst"], null, null], true],
+    ["deliverRateMst", "1tJiqKgZ", ["array", ["row", "AchievementDeliverRateMst"], null, null], true],
+    ["subjects", "YTRJLG65", ["array", ["row", "UserAchievementSubjectInfo"], null, null], true],
+    ["trades", "9j3ALx8I", ["array", ["row", "UserAchievementTradeInfo"], null, null], true],
+    ["spSubjects", "LcFCx1Uz", ["array", ["row", "UserAchievementSPSubjectInfo"], null, null], true],
+  ] },
+  GetDistributeDungeonKeyInfoReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
   GetGiftInfoReq: { fields: [
     ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
   ] },
   GetGiftInfoResp: { fields: [
     ["giftInfo", "30uygM9m", ["array", ["row", "UserGiftInfo"], null, null], false],
+  ] },
+  GetScenarioPlayingInfoReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
+  GetScenarioPlayingInfoResp: { fields: [
+    ["scenarios", "sBbp47fi", ["array", ["row", "UserScenarioInfo"], null, null], false],
   ] },
   GiftItemMst: { fields: [
     ["id", "eDj82kMN", ["scalar", "i32::str"], false],
@@ -3131,6 +4245,46 @@ const schemas: Schemas = {
     ["sub_id", "meg8fhr1", ["scalar", "i32::str"], false],
     ["name", "gLUNSs24", ["scalar", "str"], false],
     ["help_id", "v9dyS8fi", ["scalar", "i32::str"], false],
+  ] },
+  HunterBest: { fields: [
+    ["mission_id", "j28VNcUW", ["scalar", "i32::str"], false],
+    ["best", "TPR79fyI", ["scalar", "i64::str"], false],
+  ] },
+  HunterCard: { fields: [
+    ["kind", "NH65Wj0f", ["scalar", "str"], false],
+    ["hr_id", "Sv80kL5r", ["scalar", "str"], false],
+    ["reward_type", "30Kw4WBa", ["scalar", "str"], false],
+    ["reward_id", "TdDHf59J", ["scalar", "str"], false],
+    ["reward_count", "wJsB35iH", ["scalar", "str"], false],
+  ] },
+  HunterHeader: { fields: [
+    ["hr_id", "Sv80kL5r", ["scalar", "i32::str"], true],
+    ["aube", "38sHatGk", ["scalar", "i32::str"], true],
+  ] },
+  HunterItemSet: { fields: [
+    ["set_id", "0b4efi1W", ["scalar", "i32::str"], false],
+  ] },
+  HunterLobby: { fields: [
+    ["stat", "j0Uszek2", ["scalar", "i32::str"], false],
+  ] },
+  HunterPrevBest: { fields: [
+    ["best", "TPR79fyI", ["scalar", "i64::str"], false],
+  ] },
+  HunterResult: { fields: [
+    ["grade", "Cdv07KEU", ["scalar", "str"], false],
+    ["zel", "Najhr8m6", ["scalar", "i32::str"], false],
+    ["karma", "HTVh8a65", ["scalar", "i32::str"], false],
+    ["service", "TPR79fyI", ["scalar", "i64::str"], false],
+  ] },
+  HunterRewardRow: { fields: [
+    ["reward_id", "empaR60j", ["scalar", "i32::str"], true],
+    ["kind", "IkmC8gG2", ["scalar", "i32::str"], false],
+  ] },
+  HunterScore: { fields: [
+    ["score", "TPR79fyI", ["scalar", "i64::str"], false],
+    ["progress", "pG2n1A28", ["scalar", "i32::str"], false],
+    ["set_id", "gUvjqu39", ["scalar", "i32::str"], true],
+    ["note", "7cev0fzQ", ["scalar", "str"], true],
   ] },
   InformationMst: { fields: [
     ["key", "K89GWSY1", ["scalar", "str"], false],
@@ -3338,6 +4492,8 @@ const schemas: Schemas = {
     ["party_deck_info", "0xgIw1Ns", ["array", ["row", "UserPartyDeckInfo"], null, null], false],
     ["frontier_gate", "dPM7oJDl", ["array", ["row", "FrontierGateMissionRef"], null, null], true],
     ["frontier_battle", "eIQ79KO2", ["array", ["row", "FrontierBattleInfo"], null, null], true],
+    ["hunter_score", "ZYSWU9V1", ["array", ["row", "HunterScore"], null, null], true],
+    ["hunter_event", "cvg8hzp9", ["array", ["row", "ChallengeInfo"], null, null], true],
   ] },
   MissionEndResp: { fields: [
     ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoResp"], 1, null], true],
@@ -3364,6 +4520,10 @@ const schemas: Schemas = {
     ["badge", "h23iRjGN", ["row", "BadgeAchievementCount"], true],
     ["ep3_reward", "M4w9LT7t", ["array", ["row", "MissionEp3Reward"], null, null], true],
     ["summoner_info", "n5mdIUqj", ["array", ["row", "UserSummonerInfo"], null, null], true],
+    ["hunter_score", "ZYSWU9V1", ["row", "HunterScore"], true],
+    ["hunter_result", "21BqKn8b", ["row", "HunterResult"], true],
+    ["hunter_rewards", "ZSC3t4Fv", ["array", ["row", "HunterRewardRow"], null, null], true],
+    ["hunter_bests", "cv9rC2KN", ["array", ["row", "HunterBest"], null, null], true],
   ] },
   MissionEp3Reward: { fields: [
     ["lvup_flg", "wPb5uMR9", ["scalar", "i32::str"], false],
@@ -3418,6 +4578,8 @@ const schemas: Schemas = {
     ["start_info", "9Q1Lq5FS", ["array", ["row", "MissionStartInfo"], 1, null], false],
     ["mstRequests", "KeC10fuL", ["array", ["row", "MstUrlList"], null, null], true],
     ["frontier_run", "Mg8K8Y1a", ["array", ["row", "FrontierGateMissionRun"], null, null], true],
+    ["hunter_items", "JzS3uxsZ", ["array", ["row", "HunterItemSet"], null, null], true],
+    ["hunter_event", "cvg8hzp9", ["array", ["row", "ChallengeInfo"], null, null], true],
   ] },
   MissionStartResp: { fields: [
     ["signal_key", "6FrKacq7", ["array", ["row", "SignalKey"], 1, null], false],
@@ -3430,6 +4592,7 @@ const schemas: Schemas = {
     ["mission_num", "Kz7qfSs5", ["array", ["row", "MissionNumInfo"], 1, null], false],
     ["start_info", "9Q1Lq5FS", ["array", ["row", "MissionStartInfo"], 1, null], false],
     ["frontier_battle", "eIQ79KO2", ["array", ["row", "FrontierBattleInfo"], null, null], true],
+    ["hunter_best", "7B5Ue9kH", ["row", "HunterPrevBest"], true],
   ] },
   MonsterCgsMst: { fields: [
     ["monster_id", "o49dYfpH", ["scalar", "u32::str"], false],
@@ -3576,6 +4739,13 @@ const schemas: Schemas = {
     ["summon_ticket_v2_user", "a3d5d12i", ["array", ["row", "SummonTicketV2UserInfo"], null, null], true],
     ["event_token_info", "l234vdKs", ["array", ["row", "EventTokenInfo"], null, null], true],
   ] },
+  RaidUpScenarioInfoNode: { fields: [
+    ["scenario_info", "N4XVE1uA", ["scalar", "str"], false],
+  ] },
+  RaidUpScenarioInfoReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "1ry6BKoe", ["array", ["row", "RaidUpScenarioInfoNode"], null, null], false],
+  ] },
   RaidUserInfo: { fields: [
     ["rc", "7x3pPB2C", ["scalar", "i32::str"], false],
     ["agreement", "dziN1Ha9", ["scalar", "i32::str"], false],
@@ -3703,11 +4873,71 @@ const schemas: Schemas = {
     ["id", "b0D2iq2d", ["scalar", "i32::str"], false],
     ["amount", "Rs7bCE3t", ["scalar", "i32::str"], false],
   ] },
+  SummonerJournalInfoReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
+  SummonerJournalInfoResp: { fields: [
+    ["tasks", "T38aBiw3", ["array", ["row", "SummonerJournalTaskMst"], null, null], false],
+    ["milestones", "ad52Diwq", ["array", ["row", "SummonerJournalMilestoneMst"], null, null], false],
+    ["rewards", "b2DjiaXp", ["array", ["row", "SummonerJournalRewardsMst"], null, null], false],
+    ["user_info", "M3dw18eB", ["row", "SummonerJournalUserInfo"], false],
+    ["user_tasks", "da38tRai", ["array", ["row", "SummonerJournalUserTaskInfo"], null, null], false],
+    ["user_milestones", "r3D28bqW", ["array", ["row", "SummonerJournalUserMilestoneInfo"], null, null], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+  ] },
+  SummonerJournalMilestoneMst: { fields: [
+    ["milestone_id", "Uiwd28Vq", ["scalar", "str"], false],
+    ["present_id", "S1B82FHK", ["scalar", "str"], false],
+    ["target_id", "TdDHf59J", ["scalar", "str"], false],
+    ["target_param", "37moriMq", ["scalar", "str"], false],
+    ["message", "ZC0msu2L", ["scalar", "str"], false],
+    ["points", "9hH0neGa", ["scalar", "i32::int"], false],
+    ["present_type", "30Kw4WBa", ["scalar", "i32::int"], false],
+    ["target_cnt", "wJsB35iH", ["scalar", "i32::int"], false],
+  ] },
+  SummonerJournalRewardsMst: { fields: [
+    ["task_id", "23DaiBpe", ["scalar", "str"], false],
+    ["present_id", "S1B82FHK", ["scalar", "str"], false],
+    ["target_param", "37moriMq", ["scalar", "str"], false],
+    ["message", "ZC0msu2L", ["scalar", "str"], false],
+    ["present_type", "30Kw4WBa", ["scalar", "i32::int"], false],
+    ["target_cnt", "wJsB35iH", ["scalar", "i32::int"], false],
+  ] },
+  SummonerJournalTaskMst: { fields: [
+    ["task_id", "23DaiBpe", ["scalar", "str"], false],
+    ["name", "s35idar9", ["scalar", "str"], false],
+    ["instructions", "H2Dnbr39", ["scalar", "str"], false],
+    ["locked_level", "v39D198k", ["scalar", "i32::int"], false],
+    ["unlock_type", "xNd38t2u", ["scalar", "i32::int"], false],
+    ["unlock_value", "Sd38Dbt3", ["scalar", "i32::int"], false],
+    ["progress", "pG2n1A28", ["scalar", "i32::int"], false],
+    ["value", "w3Di51bp", ["scalar", "i32::int"], false],
+    ["target_screen", "da36ky2E", ["scalar", "i32::int"], false],
+  ] },
+  SummonerJournalTaskRewardsNode: { fields: [
+    ["task_id", "23DaiBpe", ["scalar", "str"], false],
+  ] },
+  SummonerJournalTaskRewardsReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["entries", "da38tRai", ["array", ["row", "SummonerJournalTaskRewardsNode"], null, null], false],
+  ] },
   SummonerJournalUserInfo: { fields: [
     ["user_id", "h7eY3sAK", ["scalar", "str"], false],
     ["points", "9hH0neGa", ["scalar", "i32::int"], false],
     ["journal_flag", "da365dB8", ["scalar", "i32::int"], false],
     ["unk", "3a8b9D8i", ["scalar", "i32::int"], false],
+  ] },
+  SummonerJournalUserMilestoneInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["milestone_id", "Uiwd28Vq", ["scalar", "str"], false],
+    ["claim_status", "da365dB8", ["scalar", "i32::int"], false],
+  ] },
+  SummonerJournalUserTaskInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["task_id", "23DaiBpe", ["scalar", "str"], false],
+    ["progress", "pG2n1A28", ["scalar", "i32::int"], false],
+    ["claim_status", "2g6adYig", ["scalar", "i32::int"], false],
+    ["is_available", "b638DwP8", ["scalar", "i32::int"], false],
   ] },
   TownCollectLog: { fields: [
     ["collect_log", "0mRaAo39", ["scalar", "str"], false],
@@ -3782,6 +5012,22 @@ const schemas: Schemas = {
     ["collect", "EuY6L7AX", ["array", ["row", "TownCollectLog"], 1, null], false],
   ] },
   TownUpdateResp: { fields: [
+  ] },
+  TrialDeckEditReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["decks", "PnjQ49wK", ["array", ["row", "TrialDeckRow"], null, null], false],
+  ] },
+  TrialDeckGetReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
+  TrialDeckResp: { fields: [
+    ["decks", "PnjQ49wK", ["array", ["row", "TrialDeckRow"], null, null], true],
+  ] },
+  TrialDeckRow: { fields: [
+    ["deck_num", "zsiAn9P1", ["scalar", "i32::str"], false],
+    ["user_unit_id", "edy7fq3L", ["scalar", "i64::str"], false],
+    ["member_type", "gr48vsdJ", ["scalar", "i32::str"], false],
+    ["disp_order", "XuJL4pc5", ["scalar", "i32::str"], false],
   ] },
   TrophyGradeMst: { fields: [
     ["id", "ARn3u96q", ["scalar", "i32::str"], false],
@@ -3946,6 +5192,14 @@ const schemas: Schemas = {
   UnkUserInfoNetResp: { fields: [
     ["mock", "INVALID", ["scalar", "str"], false],
   ] },
+  UpdatePermitPlaceInfoReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
+  UpdatePermitPlaceInfoResp: { fields: [
+    ["permitPlace", "yXNM8kL3", ["array", ["row", "PermitPlace"], null, null], false],
+    ["permitPlaceSP", "Y73tHKS8", ["array", ["row", "PermitPlaceSP"], null, null], false],
+    ["permitPlaceML", "Y73mHKS8", ["array", ["row", "PermitPlaceML"], null, null], false],
+  ] },
   UrlMst: { fields: [
     ["id", "ut3nd0yV", ["scalar", "i32::str"], false],
     ["official_site", "ME4h3vDn", ["scalar", "str"], false],
@@ -3979,6 +5233,26 @@ const schemas: Schemas = {
     ["id", "idfCDG70", ["scalar", "i32::str"], false],
     ["unk_HjgTfx8A", "HjgTfx8A", ["scalar", "i32::str"], false],
     ["unk_CjaJUSrs", "CjaJUSrs", ["scalar", "i32::str"], false],
+  ] },
+  UserAchievementSPSubjectInfo: { fields: [
+    ["subject_id", "M7SXoc31", ["scalar", "str"], false],
+  ] },
+  UserAchievementSubjectInfo: { fields: [
+    ["subject_id", "M7SXoc31", ["scalar", "str"], false],
+    ["progress", "pG2n1A28", ["scalar", "i64::str"], false],
+    ["need_count", "9g4hdDJn", ["scalar", "i32::str"], false],
+    ["state", "0B5bQgZh", ["scalar", "i32::str"], false],
+    ["time_left", "VDKB0Y5h", ["scalar", "i32::str"], false],
+    ["reward_received", "rPk8gtY5", ["scalar", "i32::str"], false],
+    ["new_flag", "dJNpLc81", ["scalar", "i32::str"], false],
+    ["cond_info", "AKtVeaZ2", ["scalar", "str"], false],
+    ["chain_info", "oJIEa3hU", ["scalar", "str"], false],
+  ] },
+  UserAchievementTradeInfo: { fields: [
+    ["trade_id", "Mdgsh04u", ["scalar", "str"], false],
+    ["count", "H6k1LIxC", ["scalar", "i32::str"], false],
+    ["state", "VDKB0Y5h", ["scalar", "i32::str"], false],
+    ["unk_ypV81b7k", "ypV81b7k", ["scalar", "i32::str"], false],
   ] },
   UserArenaInfo: { fields: [
     ["user_id", "h7eY3sAK", ["scalar", "str"], false],
@@ -4184,6 +5458,9 @@ const schemas: Schemas = {
     ["function_id", "JHYubaBP", ["scalar", "u32::str"], false],
     ["released", "g6PujUgD", ["scalar", "bool::str"], false],
     ["new_flg", "dJNpLc81", ["scalar", "bool::str"], false],
+  ] },
+  UserScenarioInfo: { fields: [
+    ["scenario_id", "mC1JcVM9", ["scalar", "u32::str"], false],
   ] },
   UserSettings: { fields: [
     ["user_id", "h7eY3sAK", ["scalar", "str"], false],
@@ -4480,10 +5757,10 @@ const schemas: Schemas = {
 export const codecs = makeCodecs(schemas) as { [K in keyof SchemaTypes]: Codec<SchemaTypes[K]> };
 
 export interface RequestMap {
-  AchievementAcceptRequest: { request: never; response: never };
-  AchievementDeliverRequest: { request: never; response: never };
-  AchievementRewardReceiveRequest: { request: never; response: never };
-  AchievementTradeRequest: { request: never; response: never };
+  AchievementAcceptRequest: { request: AchievementAcceptReq; response: AchievementAcceptResp };
+  AchievementDeliverRequest: { request: AchievementDeliverReq; response: AchievementDeliverResp };
+  AchievementRewardReceiveRequest: { request: AchievementRewardReceiveReq; response: AchievementRewardReceiveResp };
+  AchievementTradeRequest: { request: AchievementTradeReq; response: AchievementTradeResp };
   AreaRequest: { request: never; response: never };
   ArenaBattleEndRequest: { request: never; response: never };
   ArenaBattleRestartRequest: { request: never; response: never };
@@ -4523,10 +5800,10 @@ export interface RequestMap {
   ChallengeArenaTeamEditRequest: { request: never; response: never };
   ChallengeBaseRequest: { request: never; response: never };
   ChallengeMissionStartRequest: { request: never; response: never };
-  ChallengeRankRewardRequest: { request: never; response: never };
-  ChallengeRankingRequest: { request: never; response: never };
+  ChallengeRankRewardRequest: { request: ChallengeRankRewardReq; response: ChallengeRankRewardResp };
+  ChallengeRankingRequest: { request: ChallengeRankingReq; response: ChallengeRankingResp };
   ChallengeStartRequest: { request: never; response: never };
-  ChallengeUserInfoRequest: { request: never; response: never };
+  ChallengeUserInfoRequest: { request: ChallengeUserInfoReq; response: ChallengeUserInfoResp };
   ChronologyRequest: { request: never; response: never };
   CollabRewardRequest: { request: never; response: never };
   ColosseumBattleEndRequest: { request: never; response: never };
@@ -4539,14 +5816,14 @@ export interface RequestMap {
   ControlCenterEnterRequest: { request: never; response: never };
   CreateUserRequest: { request: CreateUserReq; response: EmptyAck };
   DailyLoginRequest: { request: DailyLoginReq; response: DailyLoginResp };
-  DailyTaskClaimRewardRequest: { request: never; response: never };
-  DailyTaskUserInfoRequest: { request: never; response: never };
+  DailyTaskClaimRewardRequest: { request: DailyTaskClaimRewardReq; response: DailyTaskClaimRewardResp };
+  DailyTaskUserInfoRequest: { request: DailyTaskUserInfoReq; response: DailyTaskUserInfoResp };
   DbbBondRequest: { request: never; response: never };
   DebugUpdateRequest: { request: never; response: never };
   DeckEditRequest: { request: DeckEditReq; response: EmptyAck };
   DungeonEventUpdateRequest: { request: never; response: never };
-  DungeonKeyReceiptRequest: { request: never; response: never };
-  DungeonKeyUseRequest: { request: never; response: never };
+  DungeonKeyReceiptRequest: { request: DungeonKeyReceiptReq; response: DungeonKeyInfoResp };
+  DungeonKeyUseRequest: { request: DungeonKeyUseReq; response: DungeonKeyUseResp };
   EventTokenExchangeInfoRequest: { request: EventExchangeReq; response: ExchangeResp };
   EventTokenExchangePurchaseRequest: { request: EventExchangePurchaseReq; response: ExchangeResp };
   EventTokenInfoRequest: { request: EventTokenInfoReq; response: EventTokenInfoResp };
@@ -4563,24 +5840,24 @@ export interface RequestMap {
   FriendRandomSearchRequest: { request: never; response: never };
   FriendRefuseRequest: { request: FriendTargetReq; response: FriendSocialResp };
   FriendSearchRequest: { request: FriendSearchReq; response: FriendSocialResp };
-  FrontierGateContinueRequest: { request: never; response: never };
-  FrontierGateEndRequest: { request: never; response: never };
-  FrontierGateInfoRequest: { request: never; response: never };
+  FrontierGateContinueRequest: { request: FrontierGateContinueReq; response: FrontierGateContinueResp };
+  FrontierGateEndRequest: { request: FrontierGateEndReq; response: FrontierGateEndResp };
+  FrontierGateInfoRequest: { request: FrontierGateInfoReq; response: FrontierGateInfoResp };
   FrontierGateRankingRequest: { request: never; response: never };
-  FrontierGateRestartRequest: { request: never; response: never };
-  FrontierGateRetryRequest: { request: never; response: never };
-  FrontierGateSaveRequest: { request: never; response: never };
-  FrontierGateStartRequest: { request: never; response: never };
+  FrontierGateRestartRequest: { request: FrontierGateRestartReq; response: FrontierGateRunStateResp };
+  FrontierGateRetryRequest: { request: FrontierGateRetryReq; response: FrontierGateRunStateResp };
+  FrontierGateSaveRequest: { request: FrontierGateSaveReq; response: FrontierGateRunStateResp };
+  FrontierGateStartRequest: { request: FrontierGateStartReq; response: FrontierGateStartResp };
   GRGuardianDetail: { request: never; response: never };
   GachaActionRequest: { request: GachaActionReq; response: GachaActionResp };
   GachaActionRequest_SG: { request: never; response: never };
   GachaFixActionRequest: { request: never; response: never };
   GachaListRequest: { request: GachaListReq; response: GachaListResp };
-  GetAchievementInfoRequest: { request: never; response: never };
-  GetDistributeDungeonKeyInfoRequest: { request: never; response: never };
+  GetAchievementInfoRequest: { request: GetAchievementInfoReq; response: GetAchievementInfoResp };
+  GetDistributeDungeonKeyInfoRequest: { request: GetDistributeDungeonKeyInfoReq; response: DungeonKeyInfoResp };
   GetGiftInfoRequest: { request: GetGiftInfoReq; response: GetGiftInfoResp };
   GetPlayerInfoRequest: { request: never; response: never };
-  GetScenarioPlayingInfoRequest: { request: never; response: never };
+  GetScenarioPlayingInfoRequest: { request: GetScenarioPlayingInfoReq; response: GetScenarioPlayingInfoResp };
   GetUserInfoRequest: { request: UserInfoReq; response: UserInfoResp };
   GuildBattleScoreInfoRequest: { request: never; response: never };
   GuildBoardInfoRequest: { request: never; response: never };
@@ -4700,7 +5977,7 @@ export interface RequestMap {
   RaidUpDataRoomInfoRequest: { request: never; response: never };
   RaidUpDataUserReadyRequest: { request: never; response: never };
   RaidUpDateCashRequest: { request: never; response: never };
-  RaidUpScenarioInfoRequest: { request: never; response: never };
+  RaidUpScenarioInfoRequest: { request: RaidUpScenarioInfoReq; response: EmptyAck };
   RaidUpdateBlackListRequest: { request: never; response: never };
   RaidUpdateProgressRequest: { request: never; response: never };
   RaidUserInfoRequest: { request: never; response: never };
@@ -4713,9 +5990,9 @@ export interface RequestMap {
   SetPurchaseInfoRequest: { request: never; response: never };
   ShopUseRequest: { request: never; response: never };
   SlotActionRequest: { request: never; response: never };
-  SummonerJournalInfoRequest: { request: never; response: never };
-  SummonerJournalMilestoneRewardsRequest: { request: never; response: never };
-  SummonerJournalTaskRewardsRequest: { request: never; response: never };
+  SummonerJournalInfoRequest: { request: SummonerJournalInfoReq; response: SummonerJournalInfoResp };
+  SummonerJournalMilestoneRewardsRequest: { request: SummonerJournalInfoReq; response: SummonerJournalInfoResp };
+  SummonerJournalTaskRewardsRequest: { request: SummonerJournalTaskRewardsReq; response: SummonerJournalInfoResp };
   SummonerMixRequest: { request: never; response: never };
   SummonerSkillGetRequest: { request: never; response: never };
   TieupCampaignInfoRequest: { request: never; response: never };
@@ -4724,8 +6001,8 @@ export interface RequestMap {
   TransferCodeCheckRequest: { request: never; response: never };
   TransferCodeIssueRequest: { request: never; response: never };
   TransferRequest: { request: never; response: never };
-  TrialDeckEditRequest: { request: never; response: never };
-  TrialDeckGetRequest: { request: never; response: never };
+  TrialDeckEditRequest: { request: TrialDeckEditReq; response: TrialDeckResp };
+  TrialDeckGetRequest: { request: TrialDeckGetReq; response: TrialDeckResp };
   TutorialSkipRequest: { request: never; response: never };
   TutorialUpdateRequest: { request: TutorialUpdateReq; response: EmptyAck };
   URLMstRequest: { request: never; response: never };
@@ -4739,7 +6016,7 @@ export interface RequestMap {
   UpdateEventInfoRequest: { request: never; response: never };
   UpdateInfoLightRequest: { request: never; response: never };
   UpdateInfoRequest: { request: never; response: never };
-  UpdatePermitPlaceInfoRequest: { request: never; response: never };
+  UpdatePermitPlaceInfoRequest: { request: UpdatePermitPlaceInfoReq; response: UpdatePermitPlaceInfoResp };
   UserEnteredFeatureRequest: { request: never; response: never };
   UserGemShardInfoRequest: { request: never; response: never };
   UserLoginCampaignInfoRequest: { request: UserLoginCampaignInfoReq; response: UserLoginCampaignInfoResp };
@@ -4770,10 +6047,10 @@ export interface WireTransport {
 }
 
 export const requestMetadata = {
-  AchievementAcceptRequest: {"route": "/actionSymbol/9JLAI1k2.php", "group": "dx5qvm7L", "method": "achievementAccept", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  AchievementDeliverRequest: {"route": "/actionSymbol/H2guKY1A.php", "group": "vsaXI4M0", "method": "achievementDeliver", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  AchievementRewardReceiveRequest: {"route": "/actionSymbol/4PK0ejW8.php", "group": "uq69mTtR", "method": "achievementRewardReceive", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  AchievementTradeRequest: {"route": "/actionSymbol/YP2q9DXF.php", "group": "m9LiF6P2", "method": "achievementTrade", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  AchievementAcceptRequest: {"route": "/actionSymbol/9JLAI1k2.php", "group": "dx5qvm7L", "method": "achievementAccept"},
+  AchievementDeliverRequest: {"route": "/actionSymbol/H2guKY1A.php", "group": "vsaXI4M0", "method": "achievementDeliver"},
+  AchievementRewardReceiveRequest: {"route": "/actionSymbol/4PK0ejW8.php", "group": "uq69mTtR", "method": "achievementRewardReceive"},
+  AchievementTradeRequest: {"route": "/actionSymbol/YP2q9DXF.php", "group": "m9LiF6P2", "method": "achievementTrade"},
   AreaRequest: {"route": "(inherit)", "group": "Zds63G5y", "method": "area", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   ArenaBattleEndRequest: {"route": "/actionSymbol/CnaeP2S9.php", "group": "oQNtKU51", "method": "arenaBattleEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   ArenaBattleRestartRequest: {"route": "/actionSymbol/89f2y1ep.php", "group": "NPyXDgV9", "method": "arenaBattleRestart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -4813,10 +6090,10 @@ export const requestMetadata = {
   ChallengeArenaTeamEditRequest: {"route": "/bf/gme/action.php", "group": "sXXX6Ec7", "method": "challengeArenaTeamEdit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   ChallengeBaseRequest: {"route": "/actionSymbol/v3Z2EzKw.php", "group": "nUAW2B0a", "method": "challengeBase", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   ChallengeMissionStartRequest: {"route": "/actionSymbol/yoY5iG38.php", "group": "t5wfpZ32", "method": "challengeMissionStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ChallengeRankRewardRequest: {"route": "/actionSymbol/dzoV8Z5i.php", "group": "m3fr7vxo", "method": "challengeRankReward", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ChallengeRankingRequest: {"route": "/actionSymbol/nBfLt47W.php", "group": "2Kxi7rIB", "method": "challengeRanking", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  ChallengeRankRewardRequest: {"route": "/actionSymbol/dzoV8Z5i.php", "group": "m3fr7vxo", "method": "challengeRankReward"},
+  ChallengeRankingRequest: {"route": "/actionSymbol/nBfLt47W.php", "group": "2Kxi7rIB", "method": "challengeRanking"},
   ChallengeStartRequest: {"route": "/actionSymbol/L2QJTwR6.php", "group": "sQfU18kH", "method": "challengeStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ChallengeUserInfoRequest: {"route": "/actionSymbol/5pdu8zN4.php", "group": "jF3AS4cp", "method": "challengeUserInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  ChallengeUserInfoRequest: {"route": "/actionSymbol/5pdu8zN4.php", "group": "jF3AS4cp", "method": "challengeUserInfo"},
   ChronologyRequest: {"route": "/actionSymbol/aprvsyIE.php", "group": "5o8ZlDGX", "method": "chronology", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   CollabRewardRequest: {"route": "(inherit)", "group": "4aL5upiU", "method": "collabReward", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   ColosseumBattleEndRequest: {"route": "/actionSymbol/h3d11xzc.php", "group": "fGDPoQI3", "method": "colosseumBattleEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -4829,14 +6106,14 @@ export const requestMetadata = {
   ControlCenterEnterRequest: {"route": "/actionSymbol/zn2k8Zox.php", "group": "uYF93Mhc", "method": "controlCenterEnter", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   CreateUserRequest: {"route": "/actionSymbol/7jz4FDpS.php", "group": "uV6yH5MX", "method": "createUser"},
   DailyLoginRequest: {"route": "", "group": "4aClzokO", "method": "dailyLogin"},
-  DailyTaskClaimRewardRequest: {"route": "(inherit)", "group": "oP3bn47e", "method": "dailyTaskClaimReward", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
-  DailyTaskUserInfoRequest: {"route": "(inherit)", "group": "m7g0Ekb5", "method": "dailyTaskUserInfo", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
+  DailyTaskClaimRewardRequest: {"route": "(inherit)", "group": "oP3bn47e", "method": "dailyTaskClaimReward"},
+  DailyTaskUserInfoRequest: {"route": "(inherit)", "group": "m7g0Ekb5", "method": "dailyTaskUserInfo"},
   DbbBondRequest: {"route": "", "group": "0EtanubR", "method": "dbbBond", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   DebugUpdateRequest: {"route": "/actionSymbol/73BP9Mwj.php", "group": "Zr37LHNE", "method": "debugUpdate", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   DeckEditRequest: {"route": "/actionSymbol/IGN1o5VY.php", "group": "m2Ve9PkJ", "method": "deckEdit"},
   DungeonEventUpdateRequest: {"route": "/actionSymbol/4iqcLm1s.php", "group": "BjAt1D6b", "method": "dungeonEventUpdate", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  DungeonKeyReceiptRequest: {"route": "/actionSymbol/rXSZ5Wu4.php", "group": "WCJE0xe2", "method": "dungeonKeyReceipt", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  DungeonKeyUseRequest: {"route": "/actionSymbol/RmA2a5JM.php", "group": "aGT5S6qZ", "method": "dungeonKeyUse", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  DungeonKeyReceiptRequest: {"route": "/actionSymbol/rXSZ5Wu4.php", "group": "WCJE0xe2", "method": "dungeonKeyReceipt"},
+  DungeonKeyUseRequest: {"route": "/actionSymbol/RmA2a5JM.php", "group": "aGT5S6qZ", "method": "dungeonKeyUse"},
   EventTokenExchangeInfoRequest: {"route": "", "group": "49zxdfl3", "method": "eventTokenExchangeInfo"},
   EventTokenExchangePurchaseRequest: {"route": "", "group": "SLf48fs0", "method": "eventTokenExchangePurchase"},
   EventTokenInfoRequest: {"route": "", "group": "f49als4D", "method": "eventTokenInfo"},
@@ -4853,24 +6130,24 @@ export const requestMetadata = {
   FriendRandomSearchRequest: {"route": "/actionSymbol/89HuM6Qw.php", "group": "mE5gUQOp", "method": "friendRandomSearch", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   FriendRefuseRequest: {"route": "/actionSymbol/cyJ8I31X.php", "group": "N5SQd7oA", "method": "friendRefuse"},
   FriendSearchRequest: {"route": "/actionSymbol/v7PrMJ9h.php", "group": "umNt8M7i", "method": "friendSearch"},
-  FrontierGateContinueRequest: {"route": "/actionSymbol/I8J6683X.php", "group": "uiFIMUH6", "method": "frontierGateContinue", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  FrontierGateEndRequest: {"route": "/actionSymbol/g2ERzD40.php", "group": "cAJp7U4l", "method": "frontierGateEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  FrontierGateInfoRequest: {"route": "/actionSymbol/tbo96V7G.php", "group": "M17pPotk", "method": "frontierGateInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  FrontierGateContinueRequest: {"route": "/actionSymbol/I8J6683X.php", "group": "uiFIMUH6", "method": "frontierGateContinue"},
+  FrontierGateEndRequest: {"route": "/actionSymbol/g2ERzD40.php", "group": "cAJp7U4l", "method": "frontierGateEnd"},
+  FrontierGateInfoRequest: {"route": "/actionSymbol/tbo96V7G.php", "group": "M17pPotk", "method": "frontierGateInfo"},
   FrontierGateRankingRequest: {"route": "/actionSymbol/z6U4czC4.php", "group": "26zW90oG", "method": "frontierGateRanking", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  FrontierGateRestartRequest: {"route": "/actionSymbol/5sMpB14m.php", "group": "v0m1FU0g", "method": "frontierGateRestart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  FrontierGateRetryRequest: {"route": "/actionSymbol/9g5r2xFo.php", "group": "9pzHMBzq", "method": "frontierGateRetry", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  FrontierGateSaveRequest: {"route": "/actionSymbol/cJJ8Px9I.php", "group": "Ng73nFHJ", "method": "frontierGateSave", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  FrontierGateStartRequest: {"route": "/actionSymbol/Lc3v8eL7.php", "group": "l3lkDBSc", "method": "frontierGateStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  FrontierGateRestartRequest: {"route": "/actionSymbol/5sMpB14m.php", "group": "v0m1FU0g", "method": "frontierGateRestart"},
+  FrontierGateRetryRequest: {"route": "/actionSymbol/9g5r2xFo.php", "group": "9pzHMBzq", "method": "frontierGateRetry"},
+  FrontierGateSaveRequest: {"route": "/actionSymbol/cJJ8Px9I.php", "group": "Ng73nFHJ", "method": "frontierGateSave"},
+  FrontierGateStartRequest: {"route": "/actionSymbol/Lc3v8eL7.php", "group": "l3lkDBSc", "method": "frontierGateStart"},
   GRGuardianDetail: {"route": "EMPTY_URL", "group": "5710Dkla", "method": "grGuardianDetail", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   GachaActionRequest: {"route": "/actionSymbol/yCFp2I8f.php", "group": "F7JvPk5H", "method": "gachaAction"},
   GachaActionRequest_SG: {"route": "(inherit)", "group": "z3Di1k0e", "method": "gachaActionSg", "unavailableReason": "Inherited regional summon request has a distinct group and an unverified schema join."},
   GachaFixActionRequest: {"route": "/actionSymbol/Bn52Du5y.php", "group": "MFLFP9f2", "method": "gachaFixAction", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   GachaListRequest: {"route": "/actionSymbol/10H9SrVL.php", "group": "Uo86DcRh", "method": "gachaList"},
-  GetAchievementInfoRequest: {"route": "/actionSymbol/17Q6ARps.php", "group": "YPBU7MD8", "method": "getAchievementInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  GetDistributeDungeonKeyInfoRequest: {"route": "/actionSymbol/dj18eEaf.php", "group": "1mr9UsYz", "method": "getDistributeDungeonKeyInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  GetAchievementInfoRequest: {"route": "/actionSymbol/17Q6ARps.php", "group": "YPBU7MD8", "method": "getAchievementInfo"},
+  GetDistributeDungeonKeyInfoRequest: {"route": "/actionSymbol/dj18eEaf.php", "group": "1mr9UsYz", "method": "getDistributeDungeonKeyInfo"},
   GetGiftInfoRequest: {"route": "/actionSymbol/sgeM70Nz.php", "group": "ifYoPJ46", "method": "getGiftInfo"},
   GetPlayerInfoRequest: {"route": "/actionSymbol/DheJ07aI.php", "group": "vUQrAV65", "method": "getPlayerInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  GetScenarioPlayingInfoRequest: {"route": "/actionSymbol/b8VJfSq1.php", "group": "VRfsv4e3", "method": "getScenarioPlayingInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  GetScenarioPlayingInfoRequest: {"route": "/actionSymbol/b8VJfSq1.php", "group": "VRfsv4e3", "method": "getScenarioPlayingInfo"},
   GetUserInfoRequest: {"route": "/actionSymbol/1TU6SdK4.php", "group": "cTZ3W2JG", "method": "getUserInfo"},
   GuildBattleScoreInfoRequest: {"route": "EMPTY_URL", "group": "W1Dgsfnz", "method": "guildBattleScoreInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   GuildBoardInfoRequest: {"route": "EMPTY_URL", "group": "J93ki3Bw", "method": "guildBoardInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
@@ -4990,7 +6267,7 @@ export const requestMetadata = {
   RaidUpDataRoomInfoRequest: {"route": "/actionSymbol/n3yefER0.php", "group": "52H0dkjv", "method": "raidUpDataRoomInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   RaidUpDataUserReadyRequest: {"route": "/actionSymbol/01IsDwLd.php", "group": "vmdA2GD8", "method": "raidUpDataUserReady", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   RaidUpDateCashRequest: {"route": "/actionSymbol/am5WDy83.php", "group": "XTban70i", "method": "raidUpDateCash", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidUpScenarioInfoRequest: {"route": "/actionSymbol/R4DtYc2o.php", "group": "R38qvphm", "method": "raidUpScenarioInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  RaidUpScenarioInfoRequest: {"route": "/actionSymbol/R4DtYc2o.php", "group": "R38qvphm", "method": "raidUpScenarioInfo"},
   RaidUpdateBlackListRequest: {"route": "/actionSymbol/a6N7g37A.php", "group": "4igfcyIm", "method": "raidUpdateBlackList", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   RaidUpdateProgressRequest: {"route": "/actionSymbol/3LZBsYP8.php", "group": "7geDL5Vb", "method": "raidUpdateProgress", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   RaidUserInfoRequest: {"route": "/actionSymbol/86Bn5hqU.php", "group": "jJZ01VQo", "method": "raidUserInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -5003,9 +6280,9 @@ export const requestMetadata = {
   SetPurchaseInfoRequest: {"route": "/actionSymbol/i0q3b4pu.php", "group": "u06y2UE4", "method": "setPurchaseInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   ShopUseRequest: {"route": "/actionSymbol/T10fSAQ6.php", "group": "xe8tiSf4", "method": "shopUse", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   SlotActionRequest: {"route": "/actionSymbol/IX2Mx90h.php", "group": "vChFp73J", "method": "slotAction", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  SummonerJournalInfoRequest: {"route": "(inherit)", "group": "32Gwida0", "method": "summonerJournalInfo", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
-  SummonerJournalMilestoneRewardsRequest: {"route": "(inherit)", "group": "3a83iY3r", "method": "summonerJournalMilestoneRewards", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
-  SummonerJournalTaskRewardsRequest: {"route": "(inherit)", "group": "2y48D13d", "method": "summonerJournalTaskRewards", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
+  SummonerJournalInfoRequest: {"route": "(inherit)", "group": "32Gwida0", "method": "summonerJournalInfo"},
+  SummonerJournalMilestoneRewardsRequest: {"route": "(inherit)", "group": "3a83iY3r", "method": "summonerJournalMilestoneRewards"},
+  SummonerJournalTaskRewardsRequest: {"route": "(inherit)", "group": "2y48D13d", "method": "summonerJournalTaskRewards"},
   SummonerMixRequest: {"route": "/actionSymbol/95qK947w.php", "group": "nv4d3O7F", "method": "summonerMix", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   SummonerSkillGetRequest: {"route": "/actionSymbol/449Pf7Dx.php", "group": "qWkYyw5i", "method": "summonerSkillGet", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   TieupCampaignInfoRequest: {"route": "/actionSymbol/G3j8NIt5.php", "group": "nWBLmp53", "method": "tieupCampaignInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -5014,8 +6291,8 @@ export const requestMetadata = {
   TransferCodeCheckRequest: {"route": "/actionSymbol/uY6pa3qV.php", "group": "Fn1UzTo3", "method": "transferCodeCheck", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   TransferCodeIssueRequest: {"route": "/actionSymbol/b4cQg7KY.php", "group": "LK9e0WyX", "method": "transferCodeIssue", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   TransferRequest: {"route": "/actionSymbol/c34hvwqz.php", "group": "I9DyF2aU", "method": "transfer", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  TrialDeckEditRequest: {"route": "/actionSymbol/2tx3jRI5.php", "group": "MbdL5D4K", "method": "trialDeckEdit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  TrialDeckGetRequest: {"route": "/actionSymbol/tz0q62xK.php", "group": "gY63Zvy7", "method": "trialDeckGet", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  TrialDeckEditRequest: {"route": "/actionSymbol/2tx3jRI5.php", "group": "MbdL5D4K", "method": "trialDeckEdit"},
+  TrialDeckGetRequest: {"route": "/actionSymbol/tz0q62xK.php", "group": "gY63Zvy7", "method": "trialDeckGet"},
   TutorialSkipRequest: {"route": "(inherit)", "group": "d36DaiJl", "method": "tutorialSkip", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   TutorialUpdateRequest: {"route": "/actionSymbol/01YABGWc.php", "group": "T1nCVvx4", "method": "tutorialUpdate"},
   URLMstRequest: {"route": "/actionSymbol/qHNx5D4d.php", "group": "MfZyu1q9", "method": "uRLMst", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -5029,7 +6306,7 @@ export const requestMetadata = {
   UpdateEventInfoRequest: {"route": "/actionSymbol/UEt5bqp4.php", "group": "rCB7ZI8x", "method": "updateEventInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   UpdateInfoLightRequest: {"route": "/actionSymbol/caY41fXg.php", "group": "ynB7X5P9", "method": "updateInfoLight", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   UpdateInfoRequest: {"route": "/actionSymbol/U76S3c5Q.php", "group": "RUV94Dqz", "method": "updateInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  UpdatePermitPlaceInfoRequest: {"route": "/actionSymbol/AsTF24Gn.php", "group": "1MJT6L3W", "method": "updatePermitPlaceInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  UpdatePermitPlaceInfoRequest: {"route": "/actionSymbol/AsTF24Gn.php", "group": "1MJT6L3W", "method": "updatePermitPlaceInfo"},
   UserEnteredFeatureRequest: {"route": "(inherit)", "group": "983D5Dii", "method": "userEnteredFeature", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   UserGemShardInfoRequest: {"route": "", "group": "29slks49", "method": "userGemShardInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   UserLoginCampaignInfoRequest: {"route": "EMPTY_URL", "group": "5fc8bf2c", "method": "userLoginCampaignInfo"},
@@ -5054,10 +6331,10 @@ export const requestMetadata = {
 }>;
 
 export interface Api {
-  achievementAccept(input: never): Promise<never>;
-  achievementDeliver(input: never): Promise<never>;
-  achievementRewardReceive(input: never): Promise<never>;
-  achievementTrade(input: never): Promise<never>;
+  achievementAccept(input: AchievementAcceptReq): Promise<AchievementAcceptResp>;
+  achievementDeliver(input: AchievementDeliverReq): Promise<AchievementDeliverResp>;
+  achievementRewardReceive(input: AchievementRewardReceiveReq): Promise<AchievementRewardReceiveResp>;
+  achievementTrade(input: AchievementTradeReq): Promise<AchievementTradeResp>;
   area(input: never): Promise<never>;
   arenaBattleEnd(input: never): Promise<never>;
   arenaBattleRestart(input: never): Promise<never>;
@@ -5097,10 +6374,10 @@ export interface Api {
   challengeArenaTeamEdit(input: never): Promise<never>;
   challengeBase(input: never): Promise<never>;
   challengeMissionStart(input: never): Promise<never>;
-  challengeRankReward(input: never): Promise<never>;
-  challengeRanking(input: never): Promise<never>;
+  challengeRankReward(input: ChallengeRankRewardReq): Promise<ChallengeRankRewardResp>;
+  challengeRanking(input: ChallengeRankingReq): Promise<ChallengeRankingResp>;
   challengeStart(input: never): Promise<never>;
-  challengeUserInfo(input: never): Promise<never>;
+  challengeUserInfo(input: ChallengeUserInfoReq): Promise<ChallengeUserInfoResp>;
   chronology(input: never): Promise<never>;
   collabReward(input: never): Promise<never>;
   colosseumBattleEnd(input: never): Promise<never>;
@@ -5113,14 +6390,14 @@ export interface Api {
   controlCenterEnter(input: never): Promise<never>;
   createUser(input: CreateUserReq): Promise<EmptyAck>;
   dailyLogin(input: DailyLoginReq): Promise<DailyLoginResp>;
-  dailyTaskClaimReward(input: never): Promise<never>;
-  dailyTaskUserInfo(input: never): Promise<never>;
+  dailyTaskClaimReward(input: DailyTaskClaimRewardReq): Promise<DailyTaskClaimRewardResp>;
+  dailyTaskUserInfo(input: DailyTaskUserInfoReq): Promise<DailyTaskUserInfoResp>;
   dbbBond(input: never): Promise<never>;
   debugUpdate(input: never): Promise<never>;
   deckEdit(input: DeckEditReq): Promise<EmptyAck>;
   dungeonEventUpdate(input: never): Promise<never>;
-  dungeonKeyReceipt(input: never): Promise<never>;
-  dungeonKeyUse(input: never): Promise<never>;
+  dungeonKeyReceipt(input: DungeonKeyReceiptReq): Promise<DungeonKeyInfoResp>;
+  dungeonKeyUse(input: DungeonKeyUseReq): Promise<DungeonKeyUseResp>;
   eventTokenExchangeInfo(input: EventExchangeReq): Promise<ExchangeResp>;
   eventTokenExchangePurchase(input: EventExchangePurchaseReq): Promise<ExchangeResp>;
   eventTokenInfo(input: EventTokenInfoReq): Promise<EventTokenInfoResp>;
@@ -5137,24 +6414,24 @@ export interface Api {
   friendRandomSearch(input: never): Promise<never>;
   friendRefuse(input: FriendTargetReq): Promise<FriendSocialResp>;
   friendSearch(input: FriendSearchReq): Promise<FriendSocialResp>;
-  frontierGateContinue(input: never): Promise<never>;
-  frontierGateEnd(input: never): Promise<never>;
-  frontierGateInfo(input: never): Promise<never>;
+  frontierGateContinue(input: FrontierGateContinueReq): Promise<FrontierGateContinueResp>;
+  frontierGateEnd(input: FrontierGateEndReq): Promise<FrontierGateEndResp>;
+  frontierGateInfo(input: FrontierGateInfoReq): Promise<FrontierGateInfoResp>;
   frontierGateRanking(input: never): Promise<never>;
-  frontierGateRestart(input: never): Promise<never>;
-  frontierGateRetry(input: never): Promise<never>;
-  frontierGateSave(input: never): Promise<never>;
-  frontierGateStart(input: never): Promise<never>;
+  frontierGateRestart(input: FrontierGateRestartReq): Promise<FrontierGateRunStateResp>;
+  frontierGateRetry(input: FrontierGateRetryReq): Promise<FrontierGateRunStateResp>;
+  frontierGateSave(input: FrontierGateSaveReq): Promise<FrontierGateRunStateResp>;
+  frontierGateStart(input: FrontierGateStartReq): Promise<FrontierGateStartResp>;
   grGuardianDetail(input: never): Promise<never>;
   gachaAction(input: GachaActionReq): Promise<GachaActionResp>;
   gachaActionSg(input: never): Promise<never>;
   gachaFixAction(input: never): Promise<never>;
   gachaList(input: GachaListReq): Promise<GachaListResp>;
-  getAchievementInfo(input: never): Promise<never>;
-  getDistributeDungeonKeyInfo(input: never): Promise<never>;
+  getAchievementInfo(input: GetAchievementInfoReq): Promise<GetAchievementInfoResp>;
+  getDistributeDungeonKeyInfo(input: GetDistributeDungeonKeyInfoReq): Promise<DungeonKeyInfoResp>;
   getGiftInfo(input: GetGiftInfoReq): Promise<GetGiftInfoResp>;
   getPlayerInfo(input: never): Promise<never>;
-  getScenarioPlayingInfo(input: never): Promise<never>;
+  getScenarioPlayingInfo(input: GetScenarioPlayingInfoReq): Promise<GetScenarioPlayingInfoResp>;
   getUserInfo(input: UserInfoReq): Promise<UserInfoResp>;
   guildBattleScoreInfo(input: never): Promise<never>;
   guildBoardInfo(input: never): Promise<never>;
@@ -5274,7 +6551,7 @@ export interface Api {
   raidUpDataRoomInfo(input: never): Promise<never>;
   raidUpDataUserReady(input: never): Promise<never>;
   raidUpDateCash(input: never): Promise<never>;
-  raidUpScenarioInfo(input: never): Promise<never>;
+  raidUpScenarioInfo(input: RaidUpScenarioInfoReq): Promise<EmptyAck>;
   raidUpdateBlackList(input: never): Promise<never>;
   raidUpdateProgress(input: never): Promise<never>;
   raidUserInfo(input: never): Promise<never>;
@@ -5287,9 +6564,9 @@ export interface Api {
   setPurchaseInfo(input: never): Promise<never>;
   shopUse(input: never): Promise<never>;
   slotAction(input: never): Promise<never>;
-  summonerJournalInfo(input: never): Promise<never>;
-  summonerJournalMilestoneRewards(input: never): Promise<never>;
-  summonerJournalTaskRewards(input: never): Promise<never>;
+  summonerJournalInfo(input: SummonerJournalInfoReq): Promise<SummonerJournalInfoResp>;
+  summonerJournalMilestoneRewards(input: SummonerJournalInfoReq): Promise<SummonerJournalInfoResp>;
+  summonerJournalTaskRewards(input: SummonerJournalTaskRewardsReq): Promise<SummonerJournalInfoResp>;
   summonerMix(input: never): Promise<never>;
   summonerSkillGet(input: never): Promise<never>;
   tieupCampaignInfo(input: never): Promise<never>;
@@ -5298,8 +6575,8 @@ export interface Api {
   transferCodeCheck(input: never): Promise<never>;
   transferCodeIssue(input: never): Promise<never>;
   transfer(input: never): Promise<never>;
-  trialDeckEdit(input: never): Promise<never>;
-  trialDeckGet(input: never): Promise<never>;
+  trialDeckEdit(input: TrialDeckEditReq): Promise<TrialDeckResp>;
+  trialDeckGet(input: TrialDeckGetReq): Promise<TrialDeckResp>;
   tutorialSkip(input: never): Promise<never>;
   tutorialUpdate(input: TutorialUpdateReq): Promise<EmptyAck>;
   uRLMst(input: never): Promise<never>;
@@ -5313,7 +6590,7 @@ export interface Api {
   updateEventInfo(input: never): Promise<never>;
   updateInfoLight(input: never): Promise<never>;
   updateInfo(input: never): Promise<never>;
-  updatePermitPlaceInfo(input: never): Promise<never>;
+  updatePermitPlaceInfo(input: UpdatePermitPlaceInfoReq): Promise<UpdatePermitPlaceInfoResp>;
   userEnteredFeature(input: never): Promise<never>;
   userGemShardInfo(input: never): Promise<never>;
   userLoginCampaignInfo(input: UserLoginCampaignInfoReq): Promise<UserLoginCampaignInfoResp>;
@@ -5337,17 +6614,33 @@ export interface Api {
 
 export function createApi(transport: WireTransport, onReply: OnReply): Api {
   return {
-    async achievementAccept(_input) {
-      throw new Error(requestMetadata.AchievementAcceptRequest.unavailableReason);
+    async achievementAccept(input) {
+      const encoded = codecs.AchievementAcceptReq.encode(input);
+      const wire = await transport.call("AchievementAcceptRequest", encoded);
+      const body = codecs.AchievementAcceptResp.decode(wire);
+      onReply({ requestClass: "AchievementAcceptRequest", body });
+      return body;
     },
-    async achievementDeliver(_input) {
-      throw new Error(requestMetadata.AchievementDeliverRequest.unavailableReason);
+    async achievementDeliver(input) {
+      const encoded = codecs.AchievementDeliverReq.encode(input);
+      const wire = await transport.call("AchievementDeliverRequest", encoded);
+      const body = codecs.AchievementDeliverResp.decode(wire);
+      onReply({ requestClass: "AchievementDeliverRequest", body });
+      return body;
     },
-    async achievementRewardReceive(_input) {
-      throw new Error(requestMetadata.AchievementRewardReceiveRequest.unavailableReason);
+    async achievementRewardReceive(input) {
+      const encoded = codecs.AchievementRewardReceiveReq.encode(input);
+      const wire = await transport.call("AchievementRewardReceiveRequest", encoded);
+      const body = codecs.AchievementRewardReceiveResp.decode(wire);
+      onReply({ requestClass: "AchievementRewardReceiveRequest", body });
+      return body;
     },
-    async achievementTrade(_input) {
-      throw new Error(requestMetadata.AchievementTradeRequest.unavailableReason);
+    async achievementTrade(input) {
+      const encoded = codecs.AchievementTradeReq.encode(input);
+      const wire = await transport.call("AchievementTradeRequest", encoded);
+      const body = codecs.AchievementTradeResp.decode(wire);
+      onReply({ requestClass: "AchievementTradeRequest", body });
+      return body;
     },
     async area(_input) {
       throw new Error(requestMetadata.AreaRequest.unavailableReason);
@@ -5466,17 +6759,29 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async challengeMissionStart(_input) {
       throw new Error(requestMetadata.ChallengeMissionStartRequest.unavailableReason);
     },
-    async challengeRankReward(_input) {
-      throw new Error(requestMetadata.ChallengeRankRewardRequest.unavailableReason);
+    async challengeRankReward(input) {
+      const encoded = codecs.ChallengeRankRewardReq.encode(input);
+      const wire = await transport.call("ChallengeRankRewardRequest", encoded);
+      const body = codecs.ChallengeRankRewardResp.decode(wire);
+      onReply({ requestClass: "ChallengeRankRewardRequest", body });
+      return body;
     },
-    async challengeRanking(_input) {
-      throw new Error(requestMetadata.ChallengeRankingRequest.unavailableReason);
+    async challengeRanking(input) {
+      const encoded = codecs.ChallengeRankingReq.encode(input);
+      const wire = await transport.call("ChallengeRankingRequest", encoded);
+      const body = codecs.ChallengeRankingResp.decode(wire);
+      onReply({ requestClass: "ChallengeRankingRequest", body });
+      return body;
     },
     async challengeStart(_input) {
       throw new Error(requestMetadata.ChallengeStartRequest.unavailableReason);
     },
-    async challengeUserInfo(_input) {
-      throw new Error(requestMetadata.ChallengeUserInfoRequest.unavailableReason);
+    async challengeUserInfo(input) {
+      const encoded = codecs.ChallengeUserInfoReq.encode(input);
+      const wire = await transport.call("ChallengeUserInfoRequest", encoded);
+      const body = codecs.ChallengeUserInfoResp.decode(wire);
+      onReply({ requestClass: "ChallengeUserInfoRequest", body });
+      return body;
     },
     async chronology(_input) {
       throw new Error(requestMetadata.ChronologyRequest.unavailableReason);
@@ -5522,11 +6827,19 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
       onReply({ requestClass: "DailyLoginRequest", body });
       return body;
     },
-    async dailyTaskClaimReward(_input) {
-      throw new Error(requestMetadata.DailyTaskClaimRewardRequest.unavailableReason);
+    async dailyTaskClaimReward(input) {
+      const encoded = codecs.DailyTaskClaimRewardReq.encode(input);
+      const wire = await transport.call("DailyTaskClaimRewardRequest", encoded);
+      const body = codecs.DailyTaskClaimRewardResp.decode(wire);
+      onReply({ requestClass: "DailyTaskClaimRewardRequest", body });
+      return body;
     },
-    async dailyTaskUserInfo(_input) {
-      throw new Error(requestMetadata.DailyTaskUserInfoRequest.unavailableReason);
+    async dailyTaskUserInfo(input) {
+      const encoded = codecs.DailyTaskUserInfoReq.encode(input);
+      const wire = await transport.call("DailyTaskUserInfoRequest", encoded);
+      const body = codecs.DailyTaskUserInfoResp.decode(wire);
+      onReply({ requestClass: "DailyTaskUserInfoRequest", body });
+      return body;
     },
     async dbbBond(_input) {
       throw new Error(requestMetadata.DbbBondRequest.unavailableReason);
@@ -5544,11 +6857,19 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async dungeonEventUpdate(_input) {
       throw new Error(requestMetadata.DungeonEventUpdateRequest.unavailableReason);
     },
-    async dungeonKeyReceipt(_input) {
-      throw new Error(requestMetadata.DungeonKeyReceiptRequest.unavailableReason);
+    async dungeonKeyReceipt(input) {
+      const encoded = codecs.DungeonKeyReceiptReq.encode(input);
+      const wire = await transport.call("DungeonKeyReceiptRequest", encoded);
+      const body = codecs.DungeonKeyInfoResp.decode(wire);
+      onReply({ requestClass: "DungeonKeyReceiptRequest", body });
+      return body;
     },
-    async dungeonKeyUse(_input) {
-      throw new Error(requestMetadata.DungeonKeyUseRequest.unavailableReason);
+    async dungeonKeyUse(input) {
+      const encoded = codecs.DungeonKeyUseReq.encode(input);
+      const wire = await transport.call("DungeonKeyUseRequest", encoded);
+      const body = codecs.DungeonKeyUseResp.decode(wire);
+      onReply({ requestClass: "DungeonKeyUseRequest", body });
+      return body;
     },
     async eventTokenExchangeInfo(input) {
       const encoded = codecs.EventExchangeReq.encode(input);
@@ -5642,29 +6963,57 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
       onReply({ requestClass: "FriendSearchRequest", body });
       return body;
     },
-    async frontierGateContinue(_input) {
-      throw new Error(requestMetadata.FrontierGateContinueRequest.unavailableReason);
+    async frontierGateContinue(input) {
+      const encoded = codecs.FrontierGateContinueReq.encode(input);
+      const wire = await transport.call("FrontierGateContinueRequest", encoded);
+      const body = codecs.FrontierGateContinueResp.decode(wire);
+      onReply({ requestClass: "FrontierGateContinueRequest", body });
+      return body;
     },
-    async frontierGateEnd(_input) {
-      throw new Error(requestMetadata.FrontierGateEndRequest.unavailableReason);
+    async frontierGateEnd(input) {
+      const encoded = codecs.FrontierGateEndReq.encode(input);
+      const wire = await transport.call("FrontierGateEndRequest", encoded);
+      const body = codecs.FrontierGateEndResp.decode(wire);
+      onReply({ requestClass: "FrontierGateEndRequest", body });
+      return body;
     },
-    async frontierGateInfo(_input) {
-      throw new Error(requestMetadata.FrontierGateInfoRequest.unavailableReason);
+    async frontierGateInfo(input) {
+      const encoded = codecs.FrontierGateInfoReq.encode(input);
+      const wire = await transport.call("FrontierGateInfoRequest", encoded);
+      const body = codecs.FrontierGateInfoResp.decode(wire);
+      onReply({ requestClass: "FrontierGateInfoRequest", body });
+      return body;
     },
     async frontierGateRanking(_input) {
       throw new Error(requestMetadata.FrontierGateRankingRequest.unavailableReason);
     },
-    async frontierGateRestart(_input) {
-      throw new Error(requestMetadata.FrontierGateRestartRequest.unavailableReason);
+    async frontierGateRestart(input) {
+      const encoded = codecs.FrontierGateRestartReq.encode(input);
+      const wire = await transport.call("FrontierGateRestartRequest", encoded);
+      const body = codecs.FrontierGateRunStateResp.decode(wire);
+      onReply({ requestClass: "FrontierGateRestartRequest", body });
+      return body;
     },
-    async frontierGateRetry(_input) {
-      throw new Error(requestMetadata.FrontierGateRetryRequest.unavailableReason);
+    async frontierGateRetry(input) {
+      const encoded = codecs.FrontierGateRetryReq.encode(input);
+      const wire = await transport.call("FrontierGateRetryRequest", encoded);
+      const body = codecs.FrontierGateRunStateResp.decode(wire);
+      onReply({ requestClass: "FrontierGateRetryRequest", body });
+      return body;
     },
-    async frontierGateSave(_input) {
-      throw new Error(requestMetadata.FrontierGateSaveRequest.unavailableReason);
+    async frontierGateSave(input) {
+      const encoded = codecs.FrontierGateSaveReq.encode(input);
+      const wire = await transport.call("FrontierGateSaveRequest", encoded);
+      const body = codecs.FrontierGateRunStateResp.decode(wire);
+      onReply({ requestClass: "FrontierGateSaveRequest", body });
+      return body;
     },
-    async frontierGateStart(_input) {
-      throw new Error(requestMetadata.FrontierGateStartRequest.unavailableReason);
+    async frontierGateStart(input) {
+      const encoded = codecs.FrontierGateStartReq.encode(input);
+      const wire = await transport.call("FrontierGateStartRequest", encoded);
+      const body = codecs.FrontierGateStartResp.decode(wire);
+      onReply({ requestClass: "FrontierGateStartRequest", body });
+      return body;
     },
     async grGuardianDetail(_input) {
       throw new Error(requestMetadata.GRGuardianDetail.unavailableReason);
@@ -5689,11 +7038,19 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
       onReply({ requestClass: "GachaListRequest", body });
       return body;
     },
-    async getAchievementInfo(_input) {
-      throw new Error(requestMetadata.GetAchievementInfoRequest.unavailableReason);
+    async getAchievementInfo(input) {
+      const encoded = codecs.GetAchievementInfoReq.encode(input);
+      const wire = await transport.call("GetAchievementInfoRequest", encoded);
+      const body = codecs.GetAchievementInfoResp.decode(wire);
+      onReply({ requestClass: "GetAchievementInfoRequest", body });
+      return body;
     },
-    async getDistributeDungeonKeyInfo(_input) {
-      throw new Error(requestMetadata.GetDistributeDungeonKeyInfoRequest.unavailableReason);
+    async getDistributeDungeonKeyInfo(input) {
+      const encoded = codecs.GetDistributeDungeonKeyInfoReq.encode(input);
+      const wire = await transport.call("GetDistributeDungeonKeyInfoRequest", encoded);
+      const body = codecs.DungeonKeyInfoResp.decode(wire);
+      onReply({ requestClass: "GetDistributeDungeonKeyInfoRequest", body });
+      return body;
     },
     async getGiftInfo(input) {
       const encoded = codecs.GetGiftInfoReq.encode(input);
@@ -5705,8 +7062,12 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async getPlayerInfo(_input) {
       throw new Error(requestMetadata.GetPlayerInfoRequest.unavailableReason);
     },
-    async getScenarioPlayingInfo(_input) {
-      throw new Error(requestMetadata.GetScenarioPlayingInfoRequest.unavailableReason);
+    async getScenarioPlayingInfo(input) {
+      const encoded = codecs.GetScenarioPlayingInfoReq.encode(input);
+      const wire = await transport.call("GetScenarioPlayingInfoRequest", encoded);
+      const body = codecs.GetScenarioPlayingInfoResp.decode(wire);
+      onReply({ requestClass: "GetScenarioPlayingInfoRequest", body });
+      return body;
     },
     async getUserInfo(input) {
       const encoded = codecs.UserInfoReq.encode(input);
@@ -6109,8 +7470,12 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async raidUpDateCash(_input) {
       throw new Error(requestMetadata.RaidUpDateCashRequest.unavailableReason);
     },
-    async raidUpScenarioInfo(_input) {
-      throw new Error(requestMetadata.RaidUpScenarioInfoRequest.unavailableReason);
+    async raidUpScenarioInfo(input) {
+      const encoded = codecs.RaidUpScenarioInfoReq.encode(input);
+      const wire = await transport.call("RaidUpScenarioInfoRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "RaidUpScenarioInfoRequest", body });
+      return body;
     },
     async raidUpdateBlackList(_input) {
       throw new Error(requestMetadata.RaidUpdateBlackListRequest.unavailableReason);
@@ -6148,14 +7513,26 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async slotAction(_input) {
       throw new Error(requestMetadata.SlotActionRequest.unavailableReason);
     },
-    async summonerJournalInfo(_input) {
-      throw new Error(requestMetadata.SummonerJournalInfoRequest.unavailableReason);
+    async summonerJournalInfo(input) {
+      const encoded = codecs.SummonerJournalInfoReq.encode(input);
+      const wire = await transport.call("SummonerJournalInfoRequest", encoded);
+      const body = codecs.SummonerJournalInfoResp.decode(wire);
+      onReply({ requestClass: "SummonerJournalInfoRequest", body });
+      return body;
     },
-    async summonerJournalMilestoneRewards(_input) {
-      throw new Error(requestMetadata.SummonerJournalMilestoneRewardsRequest.unavailableReason);
+    async summonerJournalMilestoneRewards(input) {
+      const encoded = codecs.SummonerJournalInfoReq.encode(input);
+      const wire = await transport.call("SummonerJournalMilestoneRewardsRequest", encoded);
+      const body = codecs.SummonerJournalInfoResp.decode(wire);
+      onReply({ requestClass: "SummonerJournalMilestoneRewardsRequest", body });
+      return body;
     },
-    async summonerJournalTaskRewards(_input) {
-      throw new Error(requestMetadata.SummonerJournalTaskRewardsRequest.unavailableReason);
+    async summonerJournalTaskRewards(input) {
+      const encoded = codecs.SummonerJournalTaskRewardsReq.encode(input);
+      const wire = await transport.call("SummonerJournalTaskRewardsRequest", encoded);
+      const body = codecs.SummonerJournalInfoResp.decode(wire);
+      onReply({ requestClass: "SummonerJournalTaskRewardsRequest", body });
+      return body;
     },
     async summonerMix(_input) {
       throw new Error(requestMetadata.SummonerMixRequest.unavailableReason);
@@ -6189,11 +7566,19 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async transfer(_input) {
       throw new Error(requestMetadata.TransferRequest.unavailableReason);
     },
-    async trialDeckEdit(_input) {
-      throw new Error(requestMetadata.TrialDeckEditRequest.unavailableReason);
+    async trialDeckEdit(input) {
+      const encoded = codecs.TrialDeckEditReq.encode(input);
+      const wire = await transport.call("TrialDeckEditRequest", encoded);
+      const body = codecs.TrialDeckResp.decode(wire);
+      onReply({ requestClass: "TrialDeckEditRequest", body });
+      return body;
     },
-    async trialDeckGet(_input) {
-      throw new Error(requestMetadata.TrialDeckGetRequest.unavailableReason);
+    async trialDeckGet(input) {
+      const encoded = codecs.TrialDeckGetReq.encode(input);
+      const wire = await transport.call("TrialDeckGetRequest", encoded);
+      const body = codecs.TrialDeckResp.decode(wire);
+      onReply({ requestClass: "TrialDeckGetRequest", body });
+      return body;
     },
     async tutorialSkip(_input) {
       throw new Error(requestMetadata.TutorialSkipRequest.unavailableReason);
@@ -6254,8 +7639,12 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async updateInfo(_input) {
       throw new Error(requestMetadata.UpdateInfoRequest.unavailableReason);
     },
-    async updatePermitPlaceInfo(_input) {
-      throw new Error(requestMetadata.UpdatePermitPlaceInfoRequest.unavailableReason);
+    async updatePermitPlaceInfo(input) {
+      const encoded = codecs.UpdatePermitPlaceInfoReq.encode(input);
+      const wire = await transport.call("UpdatePermitPlaceInfoRequest", encoded);
+      const body = codecs.UpdatePermitPlaceInfoResp.decode(wire);
+      onReply({ requestClass: "UpdatePermitPlaceInfoRequest", body });
+      return body;
     },
     async userEnteredFeature(_input) {
       throw new Error(requestMetadata.UserEnteredFeatureRequest.unavailableReason);

@@ -21,6 +21,12 @@ const src = (r: Rect) => ({ x: r[0], y: r[1], w: r[2], h: r[3] });
 /** The reward plates sit in the blue band of the 47.5pt header (assumed; see BATTLE_UI_SPEC.md). */
 const HEADER_DY = 24;
 
+function textLabelFor(root: HTMLElement): HTMLElement {
+  const d = el('div', { x: 6, y: 66, w: 90, h: 14, fontSize: '10px', lineHeight: '14px', color: '#ffe080', pointerEvents: 'none', zIndex: '5' }, root);
+  d.className = 'label';
+  return d;
+}
+
 export class Hud {
   private zel: BmLabel;
   private karma: BmLabel;
@@ -112,6 +118,10 @@ export class Hud {
     this.karma.set(String(karma));
     this.units.set(String(units));
   }
+
+  /** Trials: which squad is fighting (shown next to the wave counter). */
+  setSquad(n: number, of: number) { this.squadLabel ??= textLabelFor(this.root); this.squadLabel.textContent = `Squad ${n}/${of}`; }
+  private squadLabel?: HTMLElement;
 
   setWave(n: number, of: number) { this.waveNum.set(`${n}/${of}`); }
 

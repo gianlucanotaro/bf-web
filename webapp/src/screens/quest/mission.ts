@@ -6,13 +6,13 @@ import type { HeaderProgression } from '../../ui/chromeModel.ts';
 import { img } from '../../ui/img.ts';
 import { Layout } from '../../ui/layout.ts';
 import type { Scene } from '../../ui/scene.ts';
-import { el } from '../../ui/stage.ts';
+import { el, STAGE_H } from '../../ui/stage.ts';
 import { artButton, PLATE } from '../../ui/widgets/button.ts';
 import { relativeTo } from '../../ui/widgets/geometry.ts';
 import { textLabel } from '../../ui/widgets/label.ts';
 import { scrollList } from '../../ui/widgets/list.ts';
 import { footerWith } from '../home.ts';
-import { openHelperSelect, openHome, type DungeonSelection } from '../routes.ts';
+import { openHelperSelect, openHome, openTrialParty, type DungeonSelection } from '../routes.ts';
 import { clearMark, homeLabel, homePlate, missionAssets, missionBackground, missionFrame, missionLayout, missionLight } from './assets.ts';
 
 export function missionScene(store: Store, progression: HeaderProgression, dungeon: DungeonSelection): () => Scene {
@@ -25,19 +25,22 @@ export function missionScene(store: Store, progression: HeaderProgression, dunge
       const [layout, rows] = await Promise.all([Layout.load(missionLayout, 'fit'), loadMissions()]);
       signal.throwIfAborted();
       const missions = rows.filter(m => m.dungeon_id === dungeon.dungeon_id).sort((a, b) => a.disp_order - b.disp_order);
-      img(root, missionBackground, { x: 0, y: 0, w: 320, h: 568 });
+      const vortex = dungeon.land_id === 99;
+      if (vortex) {
+        const bg = img(root, 'common/sp_quest_bg.jpg', { x: 0, y: 0, w: 320, h: STAGE_H });
+        bg.style.objectFit = 'cover';
+      } else img(root, missionBackground, { x: 0, y: 0, w: 320, h: 568 });
       subHeader(root, dungeon.name, () => void router.back());
 
       const frame = layout.get('mission_frame');
-      const relativeBox = (id: string) => {
-        const item = layout.get(id);
-        return { ...relativeTo(item, frame), font: item.font };
-      };
-      const name = relativeBox('mission_name');
-      const energy = relativeBox('action_point_cap');
-      const battles = relativeBox('battle_cnt_cap');
-      const description = relativeBox('mission_desc');
-      const clear = relativeBox('clear_img');
+      // Offsets inside a mission plate, from layout_mission_select2.csv in design px (halved). They are NOT taken from the 'fit'
+      // anchored layout items: that anchor shifts rows above and below y=250 by different amounts, which pushed the text out of its plate.
+      const rel = (x: number, y: number, w: number, h: number, font = 20) => ({ x: x / 2, y: y / 2, w: w / 2, h: h / 2, font: font / 2 });
+      const name = rel(45, 23, 376, 58, 22);
+      const energy = rel(449, 29, 128, 28);
+      const battles = rel(449, 53, 128, 28);
+      const description = rel(45, 78, 532, 63, 18);
+      const clear = rel(45, 6, 128, 32);
       const missionRows = (done: Slices['clearMissions']) => missions.map(mission => ({
         mission, cleared: done.has(mission.id),
       }));
@@ -52,7 +55,7 @@ export function missionScene(store: Store, progression: HeaderProgression, dunge
           if (!cleared) img(row, missionLight, box).classList.add('glow');
 
           const text = (rect: typeof name, value: string, color = '#fff', align: 'left' | 'right' = 'left') => {
-            const label = textLabel(row, rect, value, { size: Math.max(8, rect.font), color, align }).el;
+            const label = textLabel(row, rect, value, { size: Math.max(9, rect.font), color, align }).el;
             Object.assign(label.style, { overflow: 'hidden', whiteSpace: 'nowrap' });
             return label;
           };
@@ -66,7 +69,8 @@ export function missionScene(store: Store, progression: HeaderProgression, dunge
             list.el.querySelector('[data-selected]')?.removeAttribute('data-selected');
             row.setAttribute('data-selected', '');
             selectedMission = mission.id;
-            void openHelperSelect(router, mission.id, mission.name_key, dungeon.img);
+            if (dungeon.dungeon_type === 2) void openTrialParty(router, { id: mission.id, title: mission.name_key, background: dungeon.img });
+            else void openHelperSelect(router, mission.id, mission.name_key, dungeon.img);
           };
           return row;
         }, { x0: frame.x, pitchY: frame.h + 4, cellW: frame.w, cellH: frame.h });

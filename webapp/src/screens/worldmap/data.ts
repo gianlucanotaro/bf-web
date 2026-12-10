@@ -26,7 +26,14 @@ export function loadTables(keys: readonly DungeonKeyMst[]): Promise<Tables> {
   return cache;
 }
 
-/** The world for the player's progress right now (story projection; no permit snapshot is stored yet). */
+/**
+ * The world for the player's progress right now. Once the server's permit snapshot has arrived (and holds something) the map
+ * follows it, which is what shows the Vortex parades and event dungeons; before that it uses the story projection.
+ */
 export function worldNow(tables: Tables, store: Store): World {
-  return buildWorld({ ...tables, missions: tables.missions as never }, { clearMissions: store.get('clearMissions'), dungeonKeys: [] });
+  const p = store.get('permits');
+  const permits = p.loaded && p.permitPlace.length > 0 ? { permitPlace: p.permitPlace, permitPlaceSP: p.permitPlaceSP, permitPlaceML: p.permitPlaceML } : undefined;
+  return buildWorld({ ...tables, missions: tables.missions as never }, {
+    clearMissions: store.get('clearMissions'), dungeonKeys: [...store.get('dungeonKeys').values()], ...(permits ? { permits } : {}),
+  });
 }

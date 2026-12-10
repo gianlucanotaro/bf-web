@@ -5,11 +5,11 @@
 // (or on AUTO) the enemy phase runs (Battle.endPlayerPhase) and is animated.
 import { el, STAGE_H } from '../../ui/stage.ts';
 import { contentUrl } from '../../ui/paths.ts';
-import type { Scene } from '../../ui/scene.ts';
+import type { Router, Scene } from '../../ui/scene.ts';
 import { alertDialog, confirmDialog } from '../../ui/widgets/dialog.ts';
 import { Battle, type BattleEvent, type Fighter } from '../../battle/engine.ts';
-import type { quests } from '../../game/services/quest.ts';
-import type { ReinforcementInfo } from '../../api/generated.ts';
+import type { FrontierRun, quests } from '../../game/services/quest.ts';
+import type { MissionEndResp, MissionRewardInfo, ReinforcementInfo } from '../../api/generated.ts';
 import { helperUnit } from '../../game/services/friends.ts';
 import type { AiTable } from '../../battle/ai.ts';
 import { attachEnemyBehaviour, buildParty, buildWaves } from '../../battle/setup.ts';
@@ -22,6 +22,8 @@ import { loadBattleLayout, PARTY_POS, OFFSET_Y } from '../../battle/view/layout.
 import { loadTable } from '../../data/tables.ts';
 import { itemDef, type ItemRow } from '../../battle/items.ts';
 import { openResult } from '../routes.ts';
+import { createTally } from '../../frontier/tally.ts';
+import { scoreFrontierRun, type FrontierMission } from '../../frontier/score.ts';
 import { battleAssets, battleBackground, preloadBattleAssets } from './assets.ts';
 import { BattleClock } from '../../battle/view/clock.ts';
 
@@ -30,6 +32,12 @@ export const battleScene = (
   units: Parameters<typeof buildParty>[0], questService: typeof quests,
   playSe?: (cue: string) => void, helper?: ReinforcementInfo,
   loadout: () => readonly { item_id: number; item_num: number }[] = () => [],
+  /** Trials: the 2nd and 3rd squads (each up to 5 units) that step in when the active squad is wiped. */
+  extraSquads: Parameters<typeof buildParty>[0][] = [],
+  /** Frontier Gate floor: the run it belongs to; `done` replaces the normal result screen (next floor / run result). */
+  gate?: { run: FrontierRun; progress: number; boost?: { hp: number; atk: number; def: number; rec: number }; carry?: { key: string; hp: number; bc: number }[]; save?(party: Fighter[]): void; done(router: Router, win: boolean, reward: MissionRewardInfo, end: MissionEndResp | undefined): Promise<void> },
+  /** Frontier Hunter: the event and quest scoring rows; the run is scored by the client (frontier/score.ts) and `done` shows the result. */
+  hunter?: { eventId: number; mission: FrontierMission; done(router: Router, win: boolean, reward: MissionRewardInfo, end: MissionEndResp | undefined, score: bigint, previousBest: string | undefined): Promise<void> },
 ): Scene => {
   let onBack: Scene['onBack'];
   return {
@@ -57,9 +65,18 @@ export const battleScene = (
 
       let submitted = false;
       let abandoning: Promise<void> | undefined;
-      const [party, L] = await Promise.all([buildParty(units, helper ? helperUnit(helper) : undefined), loadBattleLayout()]);
+      const [party, L, reserves] = await Promise.all([buildParty(units, helper ? helperUnit(helper) : undefined), loadBattleLayout(), Promise.all(extraSquads.map((squad, i) => buildParty(squad, undefined, `s${i + 1}`)))]);
       signal.throwIfAborted();
-      const attempt = await questService.start(missionId, helper);
+      if (gate?.boost) for (const f of party) {
+        const b = gate.boost;
+        f.maxHp = Math.round(f.maxHp * b.hp / 100); f.hp = f.maxHp; f.atk = Math.round(f.atk * b.atk / 100);
+        f.def = Math.round(f.def * b.def / 100); f.rec = Math.round(f.rec * b.rec / 100);
+      }
+      for (const c of gate?.carry ?? []) {
+        const f = party.find(p => p.key === c.key);
+        if (f) { f.hp = Math.min(f.maxHp, c.hp); f.bc = c.bc; }
+      }
+      const attempt = await questService.start(missionId, helper, gate?.run, hunter?.eventId);
       const abandon = () => abandoning ??= attempt.abandon();
       onDispose(() => {
         if (!submitted) void abandon().catch(error => console.error('Quest reconciliation failed', error));
@@ -71,10 +88,11 @@ export const battleScene = (
         .then(table => attachEnemyBehaviour(waves, table, (attempt.waves.skills ?? []) as never))
         .catch(error => console.warn('enemy AI unavailable, monsters will only attack', error));
       signal.throwIfAborted();
-      const { lease, animations } = await preloadBattleAssets(party, waves, signal);
+      const { lease, animations } = await preloadBattleAssets([...party, ...reserves.flat()], waves, signal);
       onDispose(() => lease.release());
       signal.throwIfAborted();
       const battle = new Battle(party, waves);
+      battle.reserves = reserves;
       const f = new Field(root, clock);
       const fx = new BattleFx(root, signal);
       const statusLayer = new StatusLayer(root, FIELD_H);
@@ -142,15 +160,23 @@ export const battleScene = (
         const t = f.targetKey ? f.actors.get(f.targetKey)?.f : undefined;
         hud.showEnemy(t ? { ...t, hp: show(t).hp } : undefined);
       };
-      const used = new Set<number>();
-      party.forEach((p, i) => {
-        const slot = p.slot ?? i;
-        used.add(slot);
-        const [x, y] = PARTY_POS[slot] ?? PARTY_POS[0]!;
-        f.addActor(p, x, y + OFFSET_Y, 1, animations.get(String(p.unitId)));
-        panels.set(p.key, new UnitPanel(root, p, slot, L, clock, (k) => command(k, 'attack'), (k) => command(k, 'burst'), (k) => command(k, 'guard')));
-      });
-      for (let i = 0; i < 6; i++) if (!used.has(i)) emptyPanel(root, i, L);
+      const emptyPanels: HTMLElement[] = [];
+      const placeParty = () => {
+        for (const e of emptyPanels.splice(0)) e.remove();
+        for (const panel of panels.values()) panel.root.remove();
+        panels.clear();
+        for (const [k, a] of [...f.actors]) if (a.f.side === 'player') f.actors.delete(k);
+        const used = new Set<number>();
+        party.forEach((p, i) => {
+          const slot = p.slot ?? i;
+          used.add(slot);
+          const [x, y] = PARTY_POS[slot] ?? PARTY_POS[0]!;
+          f.addActor(p, x, y + OFFSET_Y, 1, animations.get(String(p.unitId)));
+          panels.set(p.key, new UnitPanel(root, p, slot, L, clock, (k) => command(k, 'attack'), (k) => command(k, 'burst'), (k) => command(k, 'guard')));
+        });
+        for (let i = 0; i < 6; i++) if (!used.has(i)) emptyPanels.push(emptyPanel(root, i, L));
+      };
+      placeParty();
       const placeWave = (enemies: Fighter[]) => {
         f.removeEnemies();
         for (const e of enemies) {
@@ -173,7 +199,9 @@ export const battleScene = (
       let lock = false; // wave change / end / enemy phase in progress
 
       const actorOf = (k: string) => f.actors.get(k);
+      const tally = createTally(() => new Set([...party, ...reserves.flat()].map(p => p.key)));
       const play = async (events: BattleEvent[], me: { p?: Promise<void> }) => {
+        if (hunter) for (const e of events) tally.feed(e);
         let cur: { a: Actor; start: number; done: Promise<void>; moved: boolean; burst: boolean } | undefined;
         const finishAction = async () => {
           if (!cur) return;
@@ -293,6 +321,18 @@ export const battleScene = (
               refresh();
               break;
             }
+            case 'squad': {
+              // The squad was wiped: the next one steps in (Trials); the enemies keep their state.
+              await finishAction();
+              await Promise.all([...tasks].filter((x) => x !== me.p));
+              await clock.sleep(600);
+              if (signal.aborted || leaving) return;
+              placeParty();
+              hud.setSquad?.(e.index + 1, e.index + 1 + battle.squadsLeft);
+              refresh();
+              await clock.sleep(400);
+              break;
+            }
             case 'wave': {
               await finishAction();
               await Promise.all([...tasks].filter((x) => x !== me.p));
@@ -388,8 +428,24 @@ export const battleScene = (
         if (signal.aborted || leaving) return;
         try {
           submitted = true;
-          const reward = await attempt.finish(battle.result);
-          if (!signal.aborted) await openResult(router, title, win, reward);
+          let hunted: bigint | undefined;
+          let report: Parameters<typeof attempt.finish>[1];
+          if (hunter) {
+            const itemsUsed = Object.values(battle.result.itemsUsed).reduce((a, b) => a + b, 0);
+            const battles = tally.battles(win, itemsUsed);
+            const scored = scoreFrontierRun(hunter.mission, {
+              battles, ended: true, allClear: win, clearBattleOrder: win ? battles.length : battles.length - 1,
+              items: Object.entries(battle.result.itemsUsed).map(([id, quantity]) => ({ id, quantity })),
+            });
+            hunted = scored.score;
+            report = { progress: scored.lastBattleCleared, score: 0, note: scored.note, hunter: { score: scored.score, note: scored.note } };
+          } else if (gate) report = { progress: gate.progress, score: 0, note: '' };
+          gate?.save?.(party);
+          const reward = await attempt.finish(battle.result, report);
+          if (!signal.aborted) {
+            if (hunter) await hunter.done(router, win, reward, attempt.end, hunted ?? 0n, attempt.previousBest);
+            else await (gate ? gate.done(router, win, reward, attempt.end) : openResult(router, title, win, reward));
+          }
         } catch (e) {
           if (signal.aborted) return;
           await alertDialog(root, e instanceof Error ? e.message : String(e), { signal });

@@ -15,7 +15,7 @@ import { activeParty } from '../../game/party.ts';
 import type { Store } from '../../game/store.ts';
 import { loadTable } from '../../data/tables.ts';
 import { footerWith } from '../home.ts';
-import { openDailySpin, openGiftBox, openPlaceholder, openQuest, openUnits } from '../routes.ts';
+import { openBazaar, openDailyTasks, openLab, openMenu, openVortexGate, openDailySpin, openGiftBox, openPlaceholder, openQuest, openUnits } from '../routes.ts';
 import { loginCampaignPopup, type CampaignData } from '../gifts/loginCampaign.ts';
 import { buttonStates, homeAssets, homeBackground, homeButtons, homeLayout, homeWindows, pageMark, partyFrame, slotBackground } from './assets.ts';
 
@@ -83,7 +83,7 @@ export const homeScene = (
     onDispose(store.subscribe('team', renderParty));
     img(root, partyFrame, ui.box('party_frame')).style.pointerEvents = 'none';
 
-    const openWindow = (title?: string) => title === 'Gift Box' ? openGiftBox(router) : title ? openPlaceholder(router, title) : openQuest(router);
+    const openWindow = (title?: string) => title === 'Gift Box' ? openGiftBox(router) : title === 'Daily Tasks' ? openDailyTasks(router) : title === 'Menu' ? openMenu(router) : title === 'Vortex Gate' ? openVortexGate(router) : title === 'Summoner Lab' ? openLab(router) : title === 'Exchange' ? openBazaar(router) : title ? openPlaceholder(router, title) : openQuest(router);
     for (const { id, art, title } of homeButtons) {
       ui.button(id, { base: art, suffix: buttonStates }, () => openWindow(title));
     }

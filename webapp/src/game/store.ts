@@ -1,6 +1,6 @@
 import type {
   ApiReply, DailyLoginRewardsUserInfo, FriendInfo, LoginInfoResp, ReinforcementInfo, UserClearMissionInfo,
-  EventTokenInfo, ItemFavorite, PermitReceipe, UserSoundInfo, UserTownLocationDetail, UserTownFacilityInfo, UserTownLocationInfo, UserEquipItemInfo, UserFavorite, UserGiftInfo, UserLoginCampaignInfo, UserPresentInfo, UserPartyDeckInfo, UserTeamInfo, UserUnitInfo, UserWarehouseInfo,
+  EventTokenInfo, TrialDeckRow, UserScenarioInfo, ItemFavorite, PermitPlace, PermitPlaceML, PermitPlaceSP, UserDungeonKeyInfo, PermitReceipe, UserSoundInfo, UserTownLocationDetail, UserTownFacilityInfo, UserTownLocationInfo, UserEquipItemInfo, UserFavorite, UserGiftInfo, UserLoginCampaignInfo, UserPresentInfo, UserPartyDeckInfo, UserTeamInfo, UserUnitInfo, UserWarehouseInfo,
 } from '../api/generated.ts';
 import { applyResponseSections, emptySlices } from './responseSections.ts';
 
@@ -33,6 +33,14 @@ export interface Slices {
   sounds: ReadonlyMap<number, Readonly<UserSoundInfo>>;
   /** Event-token balances (Event Bazaar currencies); timeleft 0 = not featured now, -1 = permanent. */
   eventTokens: ReadonlyMap<number, Readonly<EventTokenInfo>>;
+  /** The player's dungeon keys (Metal / Jewel / Imp), keyed by DungeonKeyMst id. */
+  /** Story scenes (cutscenes) the player has seen, by scenario id. */
+  scenarios: ReadonlySet<number>;
+  /** The Trial Zone squads as the server stores them (deck_num 0-2; 10 and 99 belong to other trial kinds). */
+  trialDecks: readonly TrialDeckRow[];
+  dungeonKeys: ReadonlyMap<number, Readonly<UserDungeonKeyInfo>>;
+  /** The server's current permit snapshot (the three channels replace independently); `loaded` once any arrived. */
+  permits: Readonly<{ loaded: boolean; /** Date.now() when the snapshot arrived (time_limit counts down from here). */ at: number; permitPlace: readonly PermitPlace[]; permitPlaceSP: readonly PermitPlaceSP[]; permitPlaceML: readonly PermitPlaceML[] }>;
 }
 
 export interface Store {

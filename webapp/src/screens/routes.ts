@@ -8,6 +8,11 @@ export interface DungeonSelection {
   dungeon_id: number;
   name: string;
   img: string;
+  /** 2 = Trial Zone (three squads), 8 = Strategy Zone. */
+  dungeon_type?: number;
+  /** 99 = the Vortex: its mission lists keep the Vortex Gate look (purple background, the dungeon's banner card on top). */
+  land_id?: number;
+  room_asset?: string;
 }
 
 interface Routes {
@@ -42,6 +47,17 @@ interface Routes {
   townExt: (select?: { kind: 'facility' | 'location'; id: number }) => Scene;
   musicHouse: () => Scene;
   bazaar: () => Scene;
+  keys: () => Scene;
+  dailyTasks: () => Scene;
+  journal: () => Scene;
+  menu: () => Scene;
+  achievements: () => Scene;
+  memoirs: () => Scene;
+  lab: () => Scene;
+  vortexGate: () => Scene;
+  frontier: () => Scene;
+  trialParty: (mission: { id: number; title: string; background: string }) => Scene;
+  story: (file: string, scenarioId?: number, next?: (router: Router) => Promise<void>) => Scene;
   itemSell: () => Scene;
   dailySpin: () => Scene;
   friendMenu: () => Scene;
@@ -98,8 +114,8 @@ export function openLand(router: Router, landId: number): Promise<void> {
   return router.push(routes.land(landId));
 }
 
-export function openMissions(router: Router, dungeon: DungeonSelection): Promise<void> {
-  return router.push(routes.mission(dungeon));
+export function openMissions(router: Router, dungeon: DungeonSelection, replace = false): Promise<void> {
+  return replace ? router.replace(routes.mission(dungeon)) : router.push(routes.mission(dungeon));
 }
 
 export function openBattle(router: Router, missionId: number, title: string, background: string, helper?: HelperChoice, replace = false): Promise<void> {
@@ -174,6 +190,52 @@ export function openSphereMix(router: Router): Promise<void> {
 
 export function openTownExt(router: Router, select?: { kind: 'facility' | 'location'; id: number }): Promise<void> {
   return router.push(() => routes.townExt(select));
+}
+
+/** A Trial Zone mission: choose the three squads first; the battle replaces this screen. */
+export function openTrialParty(router: Router, mission: { id: number; title: string; background: string }): Promise<void> {
+  return router.push(() => routes.trialParty(mission));
+}
+
+export function openVortexGate(router: Router): Promise<void> {
+  return router.push(routes.vortexGate);
+}
+
+export function openFrontier(router: Router): Promise<void> {
+  return router.push(routes.frontier);
+}
+
+export function openLab(router: Router): Promise<void> {
+  return router.push(routes.lab);
+}
+
+export function openMemoirs(router: Router): Promise<void> {
+  return router.push(routes.memoirs);
+}
+
+/** Play a story script (content/event/<file>); `scenarioId` is reported as seen when it ends. */
+export function openStory(router: Router, file: string, scenarioId?: number, next?: (router: Router) => Promise<void>): Promise<void> {
+  return router.push(() => routes.story(file, scenarioId, next));
+}
+
+export function openAchievements(router: Router): Promise<void> {
+  return router.push(routes.achievements);
+}
+
+export function openMenu(router: Router): Promise<void> {
+  return router.push(routes.menu);
+}
+
+export function openJournal(router: Router): Promise<void> {
+  return router.push(routes.journal);
+}
+
+export function openDailyTasks(router: Router): Promise<void> {
+  return router.push(routes.dailyTasks);
+}
+
+export function openKeys(router: Router): Promise<void> {
+  return router.push(routes.keys);
 }
 
 export function openBazaar(router: Router): Promise<void> {

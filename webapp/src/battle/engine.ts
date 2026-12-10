@@ -110,6 +110,8 @@ export type Action = 'attack' | 'burst' | 'guard';
 
 export type BattleEvent =
   | { t: 'wave'; wave: number; enemies: Fighter[] }
+  /** The active squad was wiped and the next one stepped in (Trials: three squads); `party` is the new squad. */
+  | { t: 'squad'; index: number; party: Fighter[] }
   | { t: 'turn'; turn: number }
   | { t: 'attack'; actor: string; target: string; burst?: boolean }
   | { t: 'hit'; actor: string; target: string; dmg: number; crit: boolean; weak: boolean; resisted?: boolean; spark?: boolean; hitIndex: number; frame?: number }
@@ -292,6 +294,9 @@ export class Battle {
   turn = 1;
   phase: 'player' | 'enemy' | 'over' = 'player';
   readonly acted = new Set<string>();
+  /** Squads waiting behind the active one (Trial Zone: three squads share the battle, the enemies keep their state). */
+  reserves: Fighter[][] = [];
+  private squadIndex = 0;
   readonly result: BattleResult = { win: false, turns: 0, zel: 0, karma: 0, bcCollected: 0, hcCollected: 0, maxTurnDamage: 0, oneAttackDamage: 0, burstsUsed: 0, sparks: 0, itemsUsed: {} };
   private rand: () => number;
   private turnDamage = 0;
@@ -314,6 +319,18 @@ export class Battle {
     // Waves with no living enemies are skipped (they would otherwise stall the battle).
     while (this.wave < this.waves.length && !this.alive(this.enemies).length) this.wave++;
   }
+
+  /** Swap the next reserve squad in for a wiped one: the party array keeps its identity, nobody has acted yet. */
+  private nextSquad(ev: BattleEvent[]): boolean {
+    const next = this.reserves.shift();
+    if (!next) return false;
+    for (const f of next) { if (f.burst && disableUnsupportedBurst(f.burst, f.key)) f.burst = undefined; validateFighter(f); }
+    this.party.splice(0, this.party.length, ...next);
+    this.acted.clear();
+    ev.push({ t: 'squad', index: ++this.squadIndex, party: this.party });
+    return true;
+  }
+  get squadsLeft() { return this.reserves.length; }
 
   // ---------- queries ----------
   get enemies(): Fighter[] { return this.waves[this.wave] ?? []; }
@@ -338,7 +355,7 @@ export class Battle {
   /** Emit the 'end' event once if the battle is decided but not yet finalized. */
   private finishIfDecided(ev: BattleEvent[]): boolean {
     if (this.phase === 'over') return false;
-    if (!this.alive(this.party).length) { this.finish(false, ev); return true; }
+    if (!this.alive(this.party).length && !this.nextSquad(ev)) { this.finish(false, ev); return true; }
     if (this.wave >= this.waves.length) { this.finish(true, ev); return true; }
     return false;
   }
@@ -444,7 +461,7 @@ export class Battle {
         this.attack(e, undefined, ev, NO_MODS, e.hits, e.element, false, 0, 0);
       }
     }
-    if (!this.alive(this.party).length) { this.finish(false, ev); return ev; }
+    if (!this.alive(this.party).length && !this.nextSquad(ev)) { this.finish(false, ev); return ev; }
     this.newTurn(ev);
     return ev;
   }

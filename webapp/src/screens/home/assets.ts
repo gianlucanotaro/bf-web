@@ -20,7 +20,8 @@ export const homeButtons = [
 export const homeWindows = [
   { art: 'home/home_win_arena2.png', title: 'Arena' },
   { art: 'home/new_home_win_quest.png' },
-  { art: 'home/home_win_smn_lab_off.png', title: 'Summoner Lab' },
+  { art: 'home/home_win_gate.png', title: 'Vortex Gate' },
+  { art: 'home/home_win_smn_lab.png', title: 'Summoner Lab' },
 ];
 
 // Owned unit art depends on the live roster and loads when a slot is drawn.

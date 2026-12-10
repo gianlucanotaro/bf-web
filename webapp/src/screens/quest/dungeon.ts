@@ -2,14 +2,15 @@ import { music } from '../../audio/catalog.ts';
 import type { Slices, Store } from '../../game/store.ts';
 import { sceneHeader, subHeader } from '../../ui/chrome.ts';
 import type { HeaderProgression } from '../../ui/chromeModel.ts';
-import { img } from '../../ui/img.ts';
+import { artUrl, img } from '../../ui/img.ts';
 import { Layout } from '../../ui/layout.ts';
 import type { Scene } from '../../ui/scene.ts';
 import { el } from '../../ui/stage.ts';
 import { textLabel } from '../../ui/widgets/label.ts';
 import { scrollList } from '../../ui/widgets/list.ts';
 import { footerWith } from '../home.ts';
-import { openMissions } from '../routes.ts';
+import { openKeys, openMissions, openStory } from '../routes.ts';
+import { unseenStory } from '../../story/entry.ts';
 import type { DungeonKeyMst } from '../../api/generated.ts';
 import type { Router } from '../../ui/scene.ts';
 import { alertDialog } from '../../ui/widgets/dialog.ts';
@@ -51,7 +52,12 @@ export function dungeonScene(
         }
         areaIndex = Math.min(areaIndex ?? 0, areas.length - 1);
         const area = areas[areaIndex]!;
-        img(view, areaImg(area.area_id), { x: 0, y: 0, w: 320, h: 568 });
+        const bg = img(view, areaImg(area.area_id), { x: 0, y: 0, w: 320, h: 568 });
+        // Some areas (the Vortex's area_sp.jpg) ship without an _iph5 variant: fall back to the plain picture.
+        bg.addEventListener('error', () => {
+          const plain = areaImg(area.area_id).replace('_iph5.jpg', '.jpg');
+          if (!bg.src.endsWith(plain)) { bg.src = artUrl(plain); bg.style.objectFit = 'cover'; }
+        }, { once: true });
 
         const rows = area.dungeons.filter(d => d.visible && d.missions.length).map(d => ({ dungeon: d, allClear: d.cleared }));
         const list = scrollList(view, { x: 0, y: 160, w: 320, h: 300 }, rows,
@@ -65,15 +71,23 @@ export function dungeonScene(
             if (!allClear && dungeon.unlocked) img(row, dungeonLight, plate).classList.add('glow');
             if (!dungeon.unlocked) row.style.filter = 'grayscale(1) brightness(0.7)';
             textLabel(row, { x: 10, y: 0, w: 190, h: box.h }, dungeon.name);
-            if (dungeon.key.needsKey) textLabel(row, { x: 150, y: 0, w: 50, h: box.h }, `Key x${dungeon.key.count}`, { size: 8, align: 'right', color: '#ffe060' });
+            // A running parade or limited-time dungeon counts down from when the permit snapshot arrived.
+            const left = dungeon.timeLimit - (Date.now() - store.get('permits').at) / 1000;
+            if (dungeon.timeLimit > 0 && left > 0) textLabel(row, { x: 130, y: 0, w: 70, h: box.h }, `Open ${Math.ceil(left / 60)}m`, { size: 8, align: 'right', color: '#9fe6a0' });
+            else if (dungeon.key.needsKey) textLabel(row, { x: 130, y: 0, w: 70, h: box.h }, `Key x${dungeon.key.count}`, { size: 8, align: 'right', color: '#ffe060' });
             if (allClear) img(row, clearMark, { x: 198, y: 5, w: 60, h: 13 });
             row.onclick = () => {
               if (!dungeon.unlocked) {
-                void alertDialog(root, dungeon.key.needsKey ? 'This dungeon needs a dungeon key to enter.' : 'This dungeon is not open yet.', { signal });
+                if (dungeon.key.needsKey) void openKeys(router);
+                else void alertDialog(root, 'This dungeon is not open yet.', { signal });
                 return;
               }
               selectedDungeon = dungeon.dungeon_id;
-              void openMissions(router, dungeon as never);
+              // The first visit plays the dungeon's story scene, then the missions open (replacing the story, so Back returns here).
+              void unseenStory(dungeon.scenario_info, store.get('scenarios')).then(story => {
+                if (story) void openStory(router, story.file, story.id, r => openMissions(r, dungeon as never, true));
+                else void openMissions(router, dungeon as never);
+              });
             };
             return row;
           }, { x0: 28, pitchY: 32, cellW: 265, cellH: 26.5 });

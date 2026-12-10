@@ -1,0 +1,226 @@
+// Frontier Hunter ("Challenge") rides on the ordinary MissionStart / MissionEnd. The server's KDL leaves these groups out of the messages
+// (handlers.kdl MissionEndReq audit comment); the wire shapes are in work/server-src/bf-private-server/server/docs/features/FRONTIER_HUNTER.md
+// and are exercised by tools/test_frontier_hunter.py (keys below are the ones that test sends and reads).
+
+json HunterItemSet {
+    doc "MissionStart group JzS3uxsZ: the item set picked (the original sends the saved set id; the wire test sends 1)."
+
+    field set_id type="i32::str" {
+        key "0b4efi1W"
+    }
+}
+
+json HunterScore {
+    doc "MissionEnd group ZYSWU9V1 (request) and its echo (reply): the client-computed score and note."
+
+    field score type="i64::str" {
+        key "TPR79fyI"
+    }
+
+    field progress type="i32::str" {
+        key "pG2n1A28"
+        doc "Last battle cleared (max(getClearBattleOrder, 0))."
+    }
+
+    field set_id type="i32::str" {
+        key "gUvjqu39"
+        optional #true
+    }
+
+    field note type="str" {
+        key "7cev0fzQ"
+        optional #true
+    }
+}
+
+json HunterResult {
+    doc "MissionEnd reply 21BqKn8b: the result screen's grade (\"1\"..\"7\" = D..SSS, empty when lost), Zel, Karma, ranks and the Frontier Service gained."
+
+    field grade type="str" {
+        key "Cdv07KEU"
+    }
+
+    field zel type="i32::str" {
+        key "Najhr8m6"
+    }
+
+    field karma type="i32::str" {
+        key "HTVh8a65"
+    }
+
+    field service type="i64::str" {
+        key "TPR79fyI"
+    }
+}
+
+json HunterRewardRow {
+    doc "MissionEnd reply ZSC3t4Fv: a point reward reached (kind 1 or 2 adds it; row 0 of kind 0 only clears the lists)."
+
+    field reward_id type="i32::str" {
+        key "empaR60j"
+        optional #true
+    }
+
+    field kind type="i32::str" {
+        key "IkmC8gG2"
+    }
+}
+
+json HunterBest {
+    doc "MissionEnd reply cv9rC2KN: the best score on one quest this week."
+
+    field mission_id type="i32::str" {
+        key "j28VNcUW"
+    }
+
+    field best type="i64::str" {
+        key "TPR79fyI"
+    }
+}
+
+json HunterPrevBest {
+    doc "MissionStart reply 7B5Ue9kH: the best so far on this quest."
+
+    field best type="i64::str" {
+        key "TPR79fyI"
+    }
+}
+
+extend MissionStartReq {
+    field hunter_items type="[HunterItemSet]" {
+        key "JzS3uxsZ"
+        optional #true
+    }
+
+    field hunter_event type="[ChallengeInfo]" {
+        key "cvg8hzp9"
+        optional #true
+    }
+}
+
+extend MissionEndReq {
+    field hunter_score type="[HunterScore]" {
+        key "ZYSWU9V1"
+        optional #true
+    }
+
+    field hunter_event type="[ChallengeInfo]" {
+        key "cvg8hzp9"
+        optional #true
+    }
+}
+
+extend MissionStartResp {
+    field hunter_best type="HunterPrevBest" {
+        key "7B5Ue9kH"
+        optional #true
+    }
+}
+
+extend MissionEndResp {
+    field hunter_score type="HunterScore" {
+        key "ZYSWU9V1"
+        optional #true
+    }
+
+    field hunter_result type="HunterResult" {
+        key "21BqKn8b"
+        optional #true
+    }
+
+    field hunter_rewards type="[HunterRewardRow]" {
+        key "ZSC3t4Fv"
+        optional #true
+    }
+
+    field hunter_bests type="[HunterBest]" {
+        key "cv9rC2KN"
+        optional #true
+    }
+}
+
+json HunterCard {
+    doc "ChallengeRankReward reply p73SJiWv: one receipt card. kind 1 (or 3) = a rank / HR card (hr_id > 1: Hunter Rank n-1 -> n), 2 = an MVP card; reward_type / reward_id / reward_count is its one reward."
+
+    field kind type="str" {
+        key "NH65Wj0f"
+    }
+
+    field hr_id type="str" {
+        key "Sv80kL5r"
+    }
+
+    field reward_type type="str" {
+        key "30Kw4WBa"
+    }
+
+    field reward_id type="str" {
+        key "TdDHf59J"
+    }
+
+    field reward_count type="str" {
+        key "wJsB35iH"
+    }
+}
+
+json HunterLobby {
+    doc "The lobby block s7A3bGLe: stat 1 running, 2 calculating, 3 rewards waiting, 4 results."
+
+    field stat type="i32::str" {
+        key "j0Uszek2"
+    }
+}
+
+json HunterHeader {
+    doc "The header block kN2i7qds: Hunter Rank and orbs."
+
+    field hr_id type="i32::str" {
+        key "Sv80kL5r"
+        optional #true
+    }
+
+    field aube type="i32::str" {
+        key "38sHatGk"
+        optional #true
+    }
+}
+
+json ChallengeRankRewardReq {
+    doc "ChallengeRankReward (m3fr7vxo): claim a finished week's rewards. Body = the event id only (FRONTIER_HUNTER.md, tools/test_frontier_hunter.py)."
+
+    field loginInfo type="[LoginInfoReq]::size(1)" {
+        key "IKqx1Cn9"
+    }
+
+    field signalKey type="[SignalKey]::size(1)" {
+        key "6FrKacq7"
+        optional #true
+    }
+
+    field challenge type="[ChallengeInfo]::size(1)" {
+        key "cvg8hzp9"
+    }
+}
+
+json ChallengeRankRewardResp {
+    doc "The claim reply: receipt cards (absent when nothing was paid), the lobby phase, the running week's bests and the header."
+
+    field cards type="[HunterCard]" {
+        key "p73SJiWv"
+        optional #true
+    }
+
+    field lobby type="HunterLobby" {
+        key "s7A3bGLe"
+    }
+
+    field bests type="[HunterBest]" {
+        key "cv9rC2KN"
+        optional #true
+    }
+
+    field header type="HunterHeader" {
+        key "kN2i7qds"
+        optional #true
+    }
+}
