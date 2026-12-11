@@ -50,6 +50,7 @@ export interface BurstDef {
   hits: Hit[]; targetAll: boolean; element: number;
   /** BC drop checks per hit for this skill (SkillMst drop_check_cnt, §3). */
   dropChecks?: number;
+  useCasterElement?: boolean;
 }
 
 /** One leader-skill passive (§6): stat % boosts, optionally limited to elements. */
@@ -80,6 +81,8 @@ export interface Fighter {
   /** Monsters without a unit model (raid bosses): their own cgg / sheet / cgs files under content/monster. */
   art?: { cgg: string; img: string; cgs: string };
   key: string; side: 'player' | 'enemy'; unitId: number; name: string; element: number;
+  baseElement?: number;
+  hpDamageResist?: number;
   /** Fixed screen slot (0..5) when it differs from the party order: the friend's helper unit is slot 5. */
   slot?: number;
   maxHp: number; hp: number; atk: number; def: number; rec: number;
@@ -101,6 +104,9 @@ export interface Fighter {
   hot?: { lo: number; hi: number; recPct: number; turns: number };
   baseMaxHp?: number;
   maxHpBoost?: { flat: number; pct: number };
+  extraHits?: { count: number; interval: number; damagePct: number; bcPct: number; hcPct: number; zelPct: number; turns: number };
+  slipDamage?: { source: string; atkPct: number; atkAdd: number; dmgPct: number; useElement: boolean; turns: number };
+  barrier?: { element: number; hp: number; def: number; absorb: number };
   effects?: Partial<Record<Effect, TimedEffect>>;
   /** Restore permanent grants when a timed proc using the same effect expires. */
   passiveEffects?: Partial<Record<Effect, TimedEffect>>;
@@ -322,6 +328,7 @@ export class Battle {
   private hitLog = new Map<string, { actor: string; frame: number }[]>();
   /** Original zel/karma drop counts per enemy, so each payout slice stays max / count (§4). */
   private dropCounts = new WeakMap<Fighter, { zel: number; karma: number }>();
+  private burstStreak = new WeakMap<Fighter, { id: number; repeat: number }>();
   private readonly arena: boolean;
   private readonly firstSide: Fighter['side'];
 
@@ -439,18 +446,28 @@ export class Battle {
    * damage = max(0, (ATK − DEF/3) × element × (crit ? rand(1.5,1.6) : rand(0.9,1.0)) + ATK / rand(25..32))
    *          × (1 + dmg%/100), min 1.
    */
-  calcAttack(a: Fighter, d: Fighter, element: number, crit: boolean, mods: ActionMods = NO_MODS): number {
+  calcAttack(a: Fighter, d: Fighter, element: number, crit: boolean, mods: ActionMods = NO_MODS, consumeBarrier = false): number {
     const ailed = d.ailments && Object.values(d.ailments).some(t => t > 0) ? value(a, 'ailedDamage') : 0;
     const atk = this.totalAtk(a, ailed ? { ...mods, atkPct: mods.atkPct + ailed } : mods);
     const ignore = value(a, 'pierce');
     const def = ignore && this.chance(ignore) ? 0 : this.totalDef(d);
     const base = elementMult(element, d.element);
     const elem = base > 1 ? Math.max(1, base * (1 - value(d, 'elemBaseResist') / 100))
-      + value(a, `weakBonus${a.element}`) * (1 - value(d, 'elemBuffResist') / 100) : base;
+      + value(a, `weakBonus${a.element}`) * (1 - value(d, 'elemBuffResist') / 100)
+      + value(d, 'elemVulnerability') / 100 : base;
     const mult = crit ? Math.min(RULES.critCap, Math.max(0.9, this.randf(RULES.critMin, RULES.critMax) * (1 - value(d, 'critBaseResist') / 100)
-      + value(a, 'critDamage') * (1 - value(d, 'critBuffResist') / 100))) : this.randf(RULES.varMin, RULES.varMax);
+      + value(a, 'critDamage') * (1 - value(d, 'critBuffResist') / 100)
+      + value(d, 'critVulnerability') / 100)) : this.randf(RULES.varMin, RULES.varMax);
     const flat = atk / this.randi(RULES.flatDivMin, RULES.flatDivMax);
     let dmg = Math.max(0, (atk - def / 3) * elem * mult + flat);
+    if (d.barrier) {
+      const b = d.barrier;
+      const ownMatchup = elementMult(a.element, b.element);
+      const barrierElem = ownMatchup > 1 ? Math.max(1, elementMult(element, b.element)) + value(a, `weakBonus${a.element}`)
+        : elementMult(element, b.element);
+      const barrierDamage = (atk - def / 3 - b.def / 3) * barrierElem * mult + flat;
+      dmg *= 1 - this.absorbBarrier(d, barrierDamage, consumeBarrier);
+    }
     dmg *= 1 + (mods.dmgPct - value(d, 'mitigation') - value(d, `mitigate${a.element}`)) / 100;
     const chanceMit = d.effects?.chanceMitigation;
     if (chanceMit && chanceMit.value && this.chance(chanceMit.chance ?? 0)) dmg *= Math.max(0, 1 - chanceMit.value / 100);
@@ -468,6 +485,7 @@ export class Battle {
     if (!a || !this.canAct(a) || !this.alive(this.enemies).length) return ev;
     this.acted.add(key);
     if (action === 'guard') {
+      this.burstStreak.delete(a);
       a.guarding = true;
       ev.push({ t: 'guard', target: key });
       const gain = a.effects?.guardFill;
@@ -493,6 +511,8 @@ export class Battle {
     const ev: BattleEvent[] = [];
     if (this.arena) return ev;
     if (this.finishIfDecided(ev) || this.over || this.phase !== 'player' || !this.alive(this.party).length) return ev;
+    this.tickSlipDamage(this.party, ev);
+    if (this.finishIfDecided(ev)) return ev;
     this.phase = 'enemy';
     ev.push({ t: 'enemyPhase' });
     for (const e of this.alive(this.enemies)) {
@@ -503,9 +523,13 @@ export class Battle {
       if (e.ai) { this.enemyAiTurn(e, lo, hi, ev); continue; }
       const n = this.randi(lo, hi);
       for (let i = 0; i < n && this.alive(this.party).length; i++) {
+        if (e.hp <= 0) break;
         this.attack(e, undefined, ev, NO_MODS, e.hits, e.element, false, 0, 0);
       }
     }
+    this.tickSlipDamage(this.enemies, ev);
+    this.result.maxTurnDamage = Math.max(this.result.maxTurnDamage, this.turnDamage);
+    if (this.nextWaveIfCleared(ev)) return ev;
     this.onTurnCompleted(ev);
     if (this.finishIfDecided(ev)) return ev;
     this.newTurn(ev);
@@ -523,19 +547,27 @@ export class Battle {
   private enemyAiTurn(e: Fighter, lo: number, hi: number, ev: BattleEvent[]) {
     let budget = lo;
     for (let i = lo; i < hi; i++) if (this.rand() * 100 < (e.actRate ?? 100)) budget++;
+    const targetPool = (pool: number) => this.alive(pool === 1 ? this.enemies : this.party);
     const env = {
       hpPct: e.maxHp ? (e.hp / e.maxHp) * 100 : 0,
       opposing: new Set(this.lastAction.values()) as ReadonlySet<string>,
       skillFree: (slot: number) => slot === 0 ? !!e.skills?.length : !!e.skills?.[slot - 1],
+      targetAvailable: (row: { t: number; s: string }) => {
+        if (row.s !== 'target_mark' && row.s !== 'target_mark_off') return true;
+        return targetPool(row.t).some(f => !!value(f, 'targetMark') === (row.s === 'target_mark'));
+      },
       random: () => this.rand(),
     };
     for (const d of e.ai!.turn(this.turn, budget, env)) {
       const foes = this.alive(this.party);
       if (!foes.length || e.hp <= 0) break;
-      const pool = d.pool === 1 ? this.alive(this.enemies) : foes;
-      const view = pool.map(f => ({ hp: f.hp, maxHp: f.maxHp, atk: f.atk, def: f.def, element: f.element, bc: f.bc, cost: f.burst?.cost ?? 0, ailed: Object.keys(f.ailments ?? {}).length > 0 }));
+      const pool = targetPool(d.pool);
+      const view = pool.map(f => ({
+        hp: f.hp, maxHp: f.maxHp, atk: f.atk, def: f.def, element: f.element, bc: f.bc,
+        cost: f.burst?.cost ?? 0, ailed: Object.keys(f.ailments ?? {}).length > 0, marked: !!value(f, 'targetMark'),
+      }));
       const target = pool[searchTarget(d.term, view, e.element, () => this.rand())];
-      if (d.type === 'guard') { e.guarding = true; ev.push({ t: 'guard', target: e.key }); continue; }
+      if (d.type === 'guard') { this.burstStreak.delete(e); e.guarding = true; ev.push({ t: 'guard', target: e.key }); continue; }
       if (d.type === 'skill' && e.skills?.length) {
         const skill = d.skill ? e.skills[d.skill - 1] : this.pick(e.skills);
         if (skill) { this.burst(e, ev, 0, target?.key, skill, target); continue; }
@@ -565,6 +597,7 @@ export class Battle {
       if (f.hp <= 0 || f.ailments?.[6] || !this.alive(foes).length) continue;
       this.arenaAiTurn(f, allies, foes, opposing, ev);
     }
+    this.tickSlipDamage(allies, ev);
     this.result.maxTurnDamage = Math.max(this.result.maxTurnDamage, this.turnDamage);
     if (!this.alive(this.party).length) this.finish(false, ev);
     else if (!this.alive(this.enemies).length) this.finish(true, ev);
@@ -581,6 +614,7 @@ export class Battle {
       const candidates = units.map(f => ({
         hp: f.hp, maxHp: f.maxHp, atk: this.totalAtk(f), def: this.totalDef(f), element: f.element,
         bc: f.bc, cost: f.burst?.cost ?? f.sbb?.cost ?? 0, ailed: Object.keys(f.ailments ?? {}).length > 0,
+        marked: !!value(f, 'targetMark'),
       }));
       return units[searchTarget(term, candidates, actor.element, random, false)];
     };
@@ -595,6 +629,7 @@ export class Battle {
     for (const d of decisions) {
       if (!this.alive(foes).length) break;
       if (d.type === 'guard') {
+        this.burstStreak.delete(actor);
         actor.guarding = true;
         ev.push({ t: 'guard', target: actor.key });
         const gain = actor.effects?.guardFill;
@@ -636,27 +671,46 @@ export class Battle {
 
   // ---------- internals ----------
   private attack(a: Fighter, target: Fighter | undefined, ev: BattleEvent[], mods: ActionMods, hits: Hit[], element: number,
-    targetAll: boolean, startFrame: number, dropChecks: number, elements: number[] = [], drain?: [number, number], tier?: BurstDef['tier']) {
+    targetAll: boolean, startFrame: number, dropChecks: number, options: {
+      elements?: number[]; drain?: [number, number]; tier?: BurstDef['tier'];
+      overrideDamage?: (target: Fighter) => number | undefined; randomStrike?: { index: number; count: number };
+    } = {}) {
+    const { elements = [], drain, tier, overrideDamage, randomStrike } = options;
     const foes = this.alive(a.side === 'player' ? this.enemies : this.party);
     const targets = targetAll ? foes : [target && target.hp > 0 ? target : this.pick(foes)].filter((x): x is Fighter => !!x);
     if (!targets.length) return;
-    ev.push({ t: 'attack', actor: a.key, target: targets[0]!.key, burst: targetAll || mods !== NO_MODS });
-    const crit = this.chance(this.critChance(a, mods)); // rolled once per action (procCommand, §1)
+    if (mods === NO_MODS) this.burstStreak.delete(a);
+    if (!randomStrike || randomStrike.index === 0) {
+      ev.push({ t: 'attack', actor: a.key, target: targets[0]!.key, burst: targetAll || mods !== NO_MODS });
+    }
+    const crit = randomStrike === undefined && this.chance(this.critChance(a, mods)); // proc 13 never crits
     const attackElements = [element, ...elements.filter(Boolean)];
     for (let e = 1; e <= 6; e++) if (value(a, `element${e}`)) attackElements.push(e);
+    const extra = mods === NO_MODS ? a.extraHits : undefined;
+    const hitFrames: (Hit & { extra?: Fighter['extraHits'] })[] = extra
+      ? hits.flatMap(h => [h, ...Array.from({ length: extra.count }, (_, i) =>
+        ({ frame: h.frame + (i + 1) * extra.interval, pct: h.pct, extra }))])
+        .sort((left, right) => left.frame - right.frame)
+      : hits;
     let actionDamage = 0;
     const reflections: { actor: Fighter; damage: number }[] = [];
     for (const d of targets) {
       const effective = attackElements.reduce((best, e) => elementMult(e, d.element) > elementMult(best, d.element) ? e : best);
-      const total = this.calcAttack(a, d, effective, crit, mods);
-      const weak = elementMult(effective, d.element) > 1;
-      const resisted = elementMult(effective, d.element) < 1;
+      const fixed = overrideDamage?.(d);
+      const total = fixed === undefined ? Math.trunc(this.calcAttack(a, d, effective, crit, mods, true) / (randomStrike?.count ?? 1))
+        : Math.trunc(fixed * (1 - this.absorbBarrier(d, fixed, true))
+          * Math.max(0, 1 - value(d, 'mitigation') / 100));
+      const weak = fixed === undefined && elementMult(effective, d.element) > 1;
+      const resisted = fixed === undefined && elementMult(effective, d.element) < 1;
       let dealt = 0;
       let overkillHits = 0;
-      hits.forEach((h, i) => {
-        if (d.hp <= 0) { overkillHits++; return; }
+      let reraised = false;
+      hitFrames.forEach((h, i) => {
+        if (d.hp <= 0 || reraised) { overkillHits++; return; }
         const frame = startFrame + h.frame;
-        let dmg = Math.max(1, Math.floor((total * h.pct) / 100));
+        const bonusHit = h.extra;
+        const damage = Math.floor(total * h.pct / 100);
+        let dmg = Math.max(1, Math.trunc(damage * (1 + (bonusHit?.damagePct ?? 0) / 100)));
         const spark = (this.arena || a.side === 'player') && this.isSpark(a.key, d.key, frame);
         if (spark) {
           const bonus = value(a, 'sparkDamage') + value(a, 'selfSpark') + value(d, 'sparkVulnerability') + this.trigger(a, 'sparkCrit');
@@ -668,8 +722,10 @@ export class Battle {
         d.hp = Math.max(0, d.hp - dmg);
         dealt += dmg;
         this.turnDamage += a.side === 'player' ? dmg : 0;
-        ev.push({ t: 'hit', actor: a.key, target: d.key, dmg, crit, weak, resisted, spark, hitIndex: i, frame });
-        if (this.arena || a.side === 'player') this.hitDrops(a, d, dropChecks, mods, spark, ev);
+        ev.push({ t: 'hit', actor: a.key, target: d.key, dmg, crit: fixed === undefined && crit, weak, resisted, spark,
+          hitIndex: (randomStrike?.index ?? 0) * hits.length + i, frame });
+        if (!d.hp) reraised = this.reraise(d, ev);
+        if (this.arena || a.side === 'player') this.hitDrops(a, d, dropChecks, mods, spark, ev, bonusHit);
         if (spark) {
           const bc = this.trigger(a, 'bcSpark'), hp = this.trigger(a, 'healSpark');
           if (bc) fill(a, bc, 0, ev);
@@ -721,22 +777,28 @@ export class Battle {
   }
 
   /** Per-hit BC / HC / zel / karma drops (§3, §4). */
-  private hitDrops(a: Fighter, d: Fighter, checks: number, mods: ActionMods, spark: boolean, ev: BattleEvent[]) {
+  private hitDrops(a: Fighter, d: Fighter, checks: number, mods: ActionMods, spark: boolean, ev: BattleEvent[], extra?: Fighter['extraHits']) {
     const x2 = spark ? 2 : 1;
     const mine = a.side === 'player';
     const allies = mine ? this.party : this.enemies;
     let bc = 0;
-    for (let i = 0; i < checks; i++) if (this.chance((RULES.bcChance + mods.bcPct + value(a, 'bcDrop')) * x2)) bc++;
+    const bcChance = (RULES.bcChance + mods.bcPct) * (1 - value(d, 'bcBaseDropResist') / 100)
+      + value(a, 'bcDrop') * (1 - value(d, 'bcBonusDropResist') / 100);
+    for (let i = 0; i < checks; i++) if (this.chance(bcChance * x2 + (extra?.bcPct ?? 0))) bc++;
     for (let i = 0; i < bc; i++) {
       const to = this.pick(this.alive(allies));
       if (!to) break;
       const gain = to.ailments?.[5] ? 0 : Math.max(0, 1 + value(to, 'bcEfficacy') / 100);
-      to.bc = Math.min(gaugeCapacity(to) ?? Infinity, to.bc + gain);
+      const gainPct = value(to, 'bcGain');
+      const adjusted = gainPct ? Math.trunc(gain * Math.max(0, 100 + gainPct)) / 100 : gain;
+      to.bc = Math.min(gaugeCapacity(to) ?? Infinity, to.bc + adjusted);
       if (mine) this.result.bcCollected++;
       ev.push({ t: 'crystal', kind: 'bc', from: d.key, to: to.key, amount: 1 }, { t: 'bc', target: to.key, bc: to.bc });
     }
     let hc = 0;
-    if (this.chance((RULES.hcChance + mods.hcPct + value(a, 'hcDrop')) * x2)) {
+    const hcChance = (RULES.hcChance + mods.hcPct) * (1 - value(d, 'hcBaseDropResist') / 100)
+      + value(a, 'hcDrop') * (1 - value(d, 'hcBonusDropResist') / 100);
+    if (this.chance(hcChance * x2 + (extra?.hcPct ?? 0))) {
       const hurt = this.alive(allies).filter((p) => p.hp < p.maxHp);
       const to = this.pick(hurt.length ? hurt : this.alive(allies));
       if (to) {
@@ -750,7 +812,7 @@ export class Battle {
     let zel = 0, karma = 0;
     // Each drop is max / original drop count (§4), so the total never exceeds the max.
     const counts = this.dropCounts.get(d) ?? { zel: d.zelDrops ?? 0, karma: d.karmaDrops ?? 0 };
-    if (!this.arena && (d.zelDrops ?? 0) > 0 && this.chance(RULES.zelChance * x2)) {
+    if (!this.arena && (d.zelDrops ?? 0) > 0 && this.chance(RULES.zelChance * x2 + (extra?.zelPct ?? 0))) {
       zel = Math.floor((d.zel ?? 0) / Math.max(1, counts.zel));
       d.zelDrops!--;
     }
@@ -771,6 +833,9 @@ export class Battle {
     const alliesOf = mine ? this.party : this.enemies;
     const foesOf = mine ? this.enemies : this.party;
     const tier = b === a.sbb ? 'sbb' : b.tier ?? 'bb';
+    const last = this.burstStreak.get(a);
+    const repeatCount = last?.id === b.id ? last.repeat + 1 : 0;
+    if (!item) this.burstStreak.set(a, { id: b.id, repeat: repeatCount });
     if (!skill || (mine && !item) || (this.arena && !item)) {
       a.bc -= tier === 'sbb' && b === a.sbb ? gaugeCapacity(a)! : b.cost;
       if (mine) this.result.burstsUsed++;
@@ -784,25 +849,61 @@ export class Battle {
     };
     const selected = chosen ?? foesOf.find(f => f.key === targetKey && f.hp > 0);
     for (const p of b.procs) {
+      const element = b.useCasterElement ? a.element : b.element || a.element;
+      const targets = (side: 'ally' | 'enemy', dead = false) => {
+        const ally = p.targetType === undefined ? side === 'ally' : p.targetType !== 2;
+        const group = p.targetType === 3 ? [a] : ally ? alliesOf : foesOf;
+        const valid = group.filter(f => dead ? f.hp <= 0 : f.hp > 0);
+        if (p.targetAll ?? (ally || b.targetAll)) return valid;
+        const target = selected && valid.includes(selected) ? selected : ally && valid.includes(a) ? a : this.pick(valid);
+        return target ? [target] : [];
+      };
       PROC_REGISTRY.get(p.id)!.apply({
-        actor: a, params: p.params, events: ev, announce,
+        actor: a, params: p.params, events: ev, announce, repeatCount,
         // A single-target item (target_area 1) affects only the chosen ally, even for procs that always hit all allies.
         allies: () => (item && !p.targetAll ? this.alive([a]) : this.alive(alliesOf)),
         totalRec: f => this.totalRec(f), buffTurns: f => this.buffTurns(f),
         random: (lo, hi) => this.range(lo, hi), chance: pct => this.chance(pct),
-        targets: (side, dead = false) => {
-          const ally = p.targetType === undefined ? side === 'ally' : p.targetType !== 2;
-          const group = p.targetType === 3 ? [a] : ally ? alliesOf : foesOf;
-          const valid = group.filter(f => dead ? f.hp <= 0 : f.hp > 0);
-          if (p.targetAll ?? (ally || b.targetAll)) return valid;
-          const target = selected && valid.includes(selected) ? selected : ally && valid.includes(a) ? a : this.pick(valid);
-          return target ? [target] : [];
-        },
-        attack: (mods, elements, drain) => {
-          mods.atkPct += value(a, `${tier}Atk`);
-          this.attack(a, selected, ev, mods, p.hits ?? b.hits, b.element || a.element,
-            p.targetAll ?? b.targetAll, startFrame, b.dropChecks ?? a.dropChecks, elements, drain, tier);
+        targets, dispel: f => this.dispel(f, ev),
+        attack: (mods, elements, drain, overrideDamage) => {
+          mods.atkPct += value(a, `${tier}Atk`) + value(a, `${tier}AtkDown`);
+          this.attack(a, selected, ev, mods, p.hits ?? b.hits, element,
+            p.targetAll ?? b.targetAll, startFrame, b.dropChecks ?? a.dropChecks, { elements, drain, tier, overrideDamage });
           attacked = true;
+        },
+        randomAttack: (mods, strikes, delay, interval) => {
+          const foes = this.alive(foesOf);
+          const count = Math.trunc(strikes);
+          if (count < 1 || !foes.length) return;
+          const queued = Array.from({ length: count }, () => this.pick(foes)!);
+          const hits = p.hits ?? b.hits;
+          mods.atkPct += value(a, `${tier}Atk`) + value(a, `${tier}AtkDown`);
+          queued.forEach((f, i) => {
+            if (f.hp > 0) this.attack(a, f, ev, mods, hits, element, false,
+              startFrame + delay + i * interval, b.dropChecks ?? a.dropChecks, { tier, randomStrike: { index: i, count } });
+          });
+          attacked = true;
+        },
+        specialAttack: (damage, options) => {
+          const fighters = targets('enemy');
+          if (!fighters.length) return;
+          if (!attacked) ev.push({ t: 'attack', actor: a.key, target: fighters[0]!.key, burst: true });
+          attacked = true;
+          const hits = options?.frame === undefined ? p.hits ?? b.hits : [{ frame: options.frame, pct: 100 }];
+          for (const f of fighters) {
+            const base = damage(f);
+            const total = base > 0 && options?.barrier ? Math.trunc(base * (1 - this.absorbBarrier(f, base, true))) : base;
+            if (total <= 0) continue;
+            let dealt = 0;
+            for (const [i, h] of hits.entries()) {
+              if (f.hp <= 0) break;
+              const dmg = Math.trunc(total * h.pct / 100);
+              if (dmg <= 0) continue;
+              this.specialHit(a, f, dmg, ev, i, startFrame + h.frame + (options?.delay ?? 0), tier, options?.instantKill);
+              dealt += dmg;
+            }
+            if (mine) this.result.oneAttackDamage = Math.max(this.result.oneAttackDamage, dealt);
+          }
         },
       });
     }
@@ -870,6 +971,7 @@ export class Battle {
       ev.push({ t: 'poison', target: f.key, amount: loss });
     }
     if (f.hp > 0 && value(f, 'bcTurn')) fill(f, value(f, 'bcTurn'), 0, ev);
+    if (f.extraHits && --f.extraHits.turns <= 0) delete f.extraHits;
     for (const [id, turns] of Object.entries(f.ailments ?? {})) {
       if (turns <= 1) delete f.ailments![+id];
       else f.ailments![+id] = turns - 1;
@@ -880,6 +982,80 @@ export class Battle {
         if (permanent) f.effects![key] = permanent;
         else delete f.effects![key];
       }
+    }
+  }
+
+  private dispel(f: Fighter, ev: BattleEvent[]) {
+    for (const stat of stats) {
+      if (f.buffs[stat]) ev.push({ t: 'buff', target: f.key, stat, pct: 0, turns: 0 });
+      f.buffs[stat] = 0;
+    }
+    f.buffs.turns = 0;
+    delete f.buffTurns;
+    f.hot = f.passiveHot;
+    delete f.extraHits;
+    for (const key of Object.keys(f.effects ?? {}) as Effect[]) {
+      if (key.startsWith('down') || key.endsWith('Vulnerability') || key.endsWith('AtkDown')
+        || key === 'bcGain' || key === 'reraiseChance' || key === 'targetMark') continue;
+      const passive = f.passiveEffects?.[key];
+      if (passive) f.effects![key] = passive;
+      else delete f.effects![key];
+    }
+  }
+
+  private absorbBarrier(f: Fighter, damage: number, consume: boolean): number {
+    const barrier = f.barrier;
+    if (!barrier || barrier.hp <= 0) return 0;
+    const fraction = barrier.absorb / 100;
+    const cost = Math.max(1, damage * fraction);
+    const absorbed = fraction * Math.min(1, barrier.hp / cost);
+    if (consume) {
+      barrier.hp = Math.max(0, Math.trunc(barrier.hp - cost));
+      if (!barrier.hp) delete f.barrier;
+    }
+    return absorbed;
+  }
+
+  private reraise(f: Fighter, ev: BattleEvent[]): boolean {
+    const guaranteed = f.effects?.reraise;
+    const rolled = f.effects?.reraiseChance;
+    const effect = guaranteed ?? rolled;
+    if (!effect || (!guaranteed && !this.chance(effect.chance ?? 0))) return false;
+    delete f.effects!.reraise;
+    delete f.effects!.reraiseChance;
+    heal(f, Math.max(1, Math.trunc(f.maxHp * effect.value / 100)), ev);
+    return true;
+  }
+
+  private specialHit(a: Fighter, d: Fighter, dmg: number, ev: BattleEvent[], hitIndex: number, frame: number,
+    tier?: BurstDef['tier'], instantKill = false) {
+    d.hp = instantKill ? 0 : Math.max(0, d.hp - dmg);
+    ev.push({ t: 'hit', actor: a.key, target: d.key, dmg, crit: false, weak: false, hitIndex, frame });
+    if (a.side === 'player' && d.side === 'enemy') this.turnDamage += dmg;
+    if (d.hp <= 0 && (instantKill || !this.reraise(d, ev))) {
+      d.guarding = false;
+      ev.push(this.arena ? { t: 'death', target: d.key, tier } : { t: 'death', target: d.key });
+    }
+  }
+
+  private tickSlipDamage(targets: Fighter[], ev: BattleEvent[]) {
+    for (const target of this.alive(targets)) {
+      const effect = target.slipDamage;
+      if (!effect) continue;
+      const foes = target.side === 'player' ? this.enemies : this.party;
+      const source = foes.find(f => f.key === effect.source);
+      if (source) {
+        // calcSlipDamage uses the source's raw ATK twice and subtracts the full raw DEF.
+        const atk = Math.trunc(source.atk * (1 + effect.atkPct / 100)) + effect.atkAdd;
+        const element = effect.useElement ? elementMult(source.element, target.element) : 1;
+        const raw = (atk - target.def) * element * this.randf(RULES.varMin, RULES.varMax)
+          + Math.trunc(atk / this.randi(RULES.flatDivMin, RULES.flatDivMax));
+        const damage = Math.trunc(raw * (1 + effect.dmgPct / 100));
+        const mitigated = Math.max(1, Math.trunc(damage * (1 - value(target, 'slipMitigation') / 100)));
+        this.specialHit(source, target, mitigated, ev, 0, 0);
+        if (target.side === 'player') this.onPartyHealthChanged(ev);
+      }
+      if (--effect.turns <= 0) delete target.slipDamage;
     }
   }
 

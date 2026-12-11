@@ -1,10 +1,49 @@
 # Proc coverage
 
-The registry contains 45 active IDs. It handles 35 of the 40 most widely equipped IDs. Deferred in that group: 43, 44, 62, 26, 56. ID 6 covers its BC/HC-only variant. A nonzero item bonus disables the burst until quest item rolls are modeled. IDs 23 and 88 support spark damage with zero secondary fields. Nonzero secondary fields are unverified.
+The registry contains 68 active IDs. It handles 39 of the 40 most widely equipped IDs. Deferred in that group: 43. ID 6 covers its BC/HC-only variant. A nonzero item bonus disables the burst until quest item rolls are modeled. IDs 23 and 88 support spark damage with zero secondary fields. Nonzero secondary fields are unverified.
 
 Generated with `node --experimental-strip-types scripts/proc_coverage.mjs`. Ranked by distinct referencing unit IDs across tiers, then distinct skill definitions. Different evolutions count separately. Each category gives distinct skills / units. BB, SBB and UBB are assigned by the three UnitMst references. All skills includes unassigned definitions. Leader and extra counts include unequipped definitions. Repeated proc slots count once.
 
 Samples use English sgtext or APK text keys, literal descriptions, or the first level’s parameter group. Descriptions cover the entire skill. Registry support means a burst opcode handler exists in the quest engine. Leader passives use their own decoder. Extra skill conditions and UBB activation are outside the burst dispatcher.
+
+## Encounter coverage
+
+Mission counts join distinct monster skill IDs in the archived stage and script monster rows to SkillMst. The encounter rows count skills accepted by the level-1 burst builder. The all-master row counts opcode coverage across distinct SkillMst definitions and includes unused rows and unsupported parameter variants.
+
+| Scope | Before | After |
+|---|---:|---:|
+| Active registry IDs | 45 | 68 |
+| 40 most widely equipped IDs | 35 | 39 |
+| All active skill definitions, every opcode registered | 22,783 / 33,381 | 28,104 / 33,381 |
+| Ken Kaneki’s Centipede BB (850768) | 0 / 1 | 1 / 1 |
+| Solar Fervor Seria in Strategy mission 2100000 | 4 / 9 | 9 / 9 |
+| Trial missions 2000000–2000015 | 145 / 290 | 254 / 290 |
+| Strategy missions 2100000–2100007 | 69 / 176 | 162 / 176 |
+| Trial and Strategy, deduplicated | 200 / 430 | 384 / 430 |
+| Raid route encounters | 7 / 7 | 7 / 7 |
+
+The raid scan followed RaidMissionMst map IDs from 2000 onward through RaidPointMst and the server’s archive fallback order. It found 18 source missions on 42 maps. Raid boss parts in `RaidBattles.cpp::partMonster` use AI 1 and have no monster skill references. The original raid tables name boss parts and battle groups, but the available archive has no original boss-part skill lists to join.
+
+### Client traces for newly covered IDs
+
+| IDs | Client evidence and engine rule |
+|---|---|
+| 26 | `procCommand` 0x11095b0 stores buff 50. `setDamage` 0x1102f50–0x11030ac repeats each normal hit by the configured count and frame interval and uses the bonus damage percentage. `DamageData::update` reads extra-hit BC, HC and Zel modifiers at 0x103ca38, 0x103cb4c and 0x103cdb4. Nonzero item modifiers still disable the burst. |
+| 33 | 0x110aa14 rolls the removal chance and calls `clearUpBuffList`. The engine clears applicable timed buffs and restores any underlying passive grants. |
+| 44, 126 | 0x110bcc0 stores the first three fields, the element flag and a source-party slot in buff 71. `exitTurn` calls `getTurnSlipDamage` for the recipient. `calcSlipDamage` at 0x111c31c uses raw source ATK, flat ATK, full recipient DEF, optional element scaling and the 25–32 flat-term divisor. Proc 126’s buff 150 reduces slip damage in `atkSlipDamageCat` at 0x111c750. |
+| 49 | 0x110d2b8 rolls chance and schedules event 2. `updateBattleEvent` at 0x10fa8b4 either sets HP to zero or schedules damage equal to max HP, using the configured delay and damage frames. |
+| 92, 132 | 0x1113f24 retains the highest flat and percentage max-HP bonuses independently. 0x1114958 writes buffs 157/158 after independent critical and elemental vulnerability rolls. `calcAttack` adds their percentage points to the corresponding multipliers at 0x1119cc4 and 0x1119a54. |
+| 7, 56 | 0x1107fac and 0x110d698 grant guaranteed and chance-based reraise with a configured HP percentage. The lethal-hit branches in `DamageData::update` at 0x103c224–0x103c3dc perform the reraise check. The engine consumes the grant and skips the remaining hits on that target in the current attack. |
+| 13, 64 | `readySkill` 0x1104be8–0x1104c88 queues random targets with replacement and a delay and interval. Proc 13’s damage path divides noncritical damage by the strike count. Proc 64 at 0x1111588 adds capped ATK for consecutive uses of the same skill. |
+| 27, 28, 48 | 0x1109784 rolls max-HP damage with a regular-attack fallback. 0x110a104 uses fixed damage. 0x110d1dc rolls percentages of current and max HP and adds flat damage. |
+| 32, 127 | 0x110a9c8 sets the caster’s element override. Proc 127 sets buff 151, which matches the `target_mark` and `target_mark_off` AI search terms at 0x11336e4 and 0x113374c. |
+| 34, 71 | 0x110ab28 rolls chance, flat gauge points and percentage of capacity for immediate drain. Proc 71 writes a signed modifier to positive gauge gain, read by `incSkillGage` at 0x111a580. |
+| 50, 53, 57, 59 | 0x110d3ec stores reflection range and chance. 0x110db8c stores six ailment counter chances. 0x110d7e8 stores separate base and bonus BC/HC drop resistance. 0x1111334 sets the signed BB/SBB/UBB ATK modifiers. |
+| 62 | 0x110d940 replaces the existing elemental barrier. `elemBarrierDamage` at 0x11478b8 uses the barrier’s element matchup, DEF/3, absorption percentage and remaining HP before damage is split into hits. |
+
+The engine uses the existing synchronous combat model and hit, heal, death and gauge events. Client animation scheduling, PvP-specific reraise caps and stacking of multiple grants for the same effect remain outside these figures.
+
+Among the 46 Trial/Strategy skills still blocked, the most common missing opcodes are 37 (27 skills), 36 (10), 43 (5), 119 (3) and 84 (1). Proc 37 calls `MonsterParty::entryReinforcement` at 0x110b5c4. It needs runtime spawning of monster templates that the battle builder currently only places through opening wave groups. Proc 36 applies leader-skill suppression (buff 60, read by `BattleUnitPassive::isEnable` at 0x114e130), which needs the engine’s merged leader and personal passive grants to be resolved independently. Proc 119 writes buff 148, but its gameplay effect is unresolved. IDs 43 and 84 need the OD lifecycle. Trigger rules for 10007 and 70002 remain unverified. Kaneki’s SBB and UBB still require 70002, and his SBB also requires 89.
 
 ## Burst procs
 
@@ -38,38 +77,38 @@ Samples use English sgtext or APK text keys, literal descriptions, or the first 
 | 17 | 139 | 550 | 103 / 103 | 41 / 41 | 17 / 17 | Ailment resistance | BB 40443 · All status ailments removed and nullified for all allies for 3 turns |
 | 58 | 128 | 420 | 41 / 41 | 80 / 80 | 63 / 63 | Spark vulnerability | BB 40631 · 6 combo Thunder attack on all foes & probability of slight Spark damage boost for 2 turns |
 | 52 | 121 | 401 | 77 / 77 | 49 / 49 | 8 / 8 | BC efficacy | BB 10721 · 6 combo Fire attack on single foe & slightly boosts BB gauge fill rate for 3 turns |
-| 44 | 118 | 805 | 71 / 71 | 68 / 68 | 47 / 47 | End-of-turn attack. calcSlipDamage is identifiable, but the caster slot and element flag passed from buff 71 have not been verified against the skill rows. | BB 10922 · 6 combo Fire attack on all foes & additional attack at turn's end for 1 turn |
+| 44 | 118 | 805 | 71 / 71 | 68 / 68 | 47 / 47 | End-of-turn damage | BB 10922 · 6 combo Fire attack on all foes & additional attack at turn's end for 1 turn |
 | 4 | 117 | 473 | 41 / 41 | 67 / 67 | 24 / 24 | Fill BB gauge | BB 20494 · 11 combo massive Water attack on single enemy & fills own BB gauge to max |
 | 83 | 117 | 406 | 27 / 27 | 70 / 70 | 75 / 75 | Spark critical | BB 40755 · 16 combo Thunder, Light attack on all foes & probable Spark critical for 3 turns |
 | 88 | 115 | 195 | 23 / 23 | 82 / 82 | 34 / 34 | Self spark damage boost | UBB 260576 · 20 combo massive Dark attack on all foes & massively boosts own Spark damage for 1 turn |
 | 22 | 112 | 558 | 80 / 80 | 51 / 51 | 8 / 8 | Ignore defense | BB 10126 · 15 combo powerful Fire attack on all enemies & adds Def ignoring effect to attack for 2 turns |
-| 62 | 112 | 271 | 31 / 31 | 38 / 38 | 64 / 65 | Elemental barrier. Barrier DEF, absorption and overflow ordering unresolved. | SBB 130415 · 17 combo powerful Earth attack on all foes, 50% damage reduction for 1 turn & activates Earth barrier |
-| 26 | 109 | 639 | 64 / 64 | 59 / 59 | 74 / 74 | Extra normal hits. Repeat timing, damage distribution and extra drop checks unresolved. | BB 50285 · 17 combo Light attack on all foes & raises normal hit amount for 3 turns |
+| 62 | 112 | 271 | 31 / 31 | 38 / 38 | 64 / 65 | Elemental barrier | SBB 130415 · 17 combo powerful Earth attack on all foes, 50% damage reduction for 1 turn & activates Earth barrier |
+| 26 | 109 | 639 | 64 / 64 | 59 / 59 | 74 / 74 | Extra normal hits | BB 50285 · 17 combo Light attack on all foes & raises normal hit amount for 3 turns |
 | 51 | 106 | 391 | 66 / 66 | 59 / 59 | 14 / 14 | Add stat reductions to attacks | BB 10644 · 15 combo powerful Fire attack on all foes & 1 turn Atk reduction effect added to attack for 3 turns  |
 | 39 | 105 | 532 | 56 / 56 | 38 / 38 | 63 / 63 | Elemental mitigation | BB 20634 · 8 combo powerful Water attack on all foes, adds Fire, Water elements to attack for 3 turns & slightly reduces Fire, Earth elemental damage for 2 turns |
 | 40 | 104 | 489 | 61 / 61 | 39 / 39 | 39 / 39 | Add ailments to attacks | BB 10433 · 20 combo random powerful Fire attack on all foes & adds probable Injury, Paralysis effects to attack for 3 turns |
 | 93 | 101 | 241 | 65 / 66 | 41 / 41 | 29 / 29 | Critical, elemental and spark damage resistance | BB 30956 · 8 combo powerful Earth attack on all foes, negates critical, elemental damage for 1 turn & slight Spark damage reduction for 1 turn |
-| 56 | 89 | 173 | 50 / 50 | 10 / 10 | 59 / 59 | KO resistance. Consumption and interaction with revival on a lethal multi-hit attack unresolved. | BB 840367 · 21 combo powerful Thunder attack on all foes, negates all status ailments for 3 turns & adds probable resistance against 1 KO attack |
-| 13 | 85 | 597 | 64 / 64 | 41 / 41 | 15 / 15 | Random attack. Per-strike retargeting and distribution across repeated frames unresolved. | BB 30122 · 10 combo Earth elemental random attack on all enemies |
+| 56 | 89 | 173 | 50 / 50 | 10 / 10 | 59 / 59 | Chance to reraise | BB 840367 · 21 combo powerful Thunder attack on all foes, negates all status ailments for 3 turns & adds probable resistance against 1 KO attack |
+| 13 | 85 | 597 | 64 / 64 | 41 / 41 | 15 / 15 | Random-target attack | BB 30122 · 10 combo Earth elemental random attack on all enemies |
 | 84 | 76 | 218 | 40 / 40 | 26 / 26 | 34 / 34 | OD fill rate. Requires the party OD gauge and its fill sources. | UBB 240776 · 21 combo massive Thunder attack on all foes, enormously boosts Atk, Def for 3 turns & enormously boosts OD gauge fill rate |
 | 10007 | 76 | 218 | 54 / 54 | 15 / 15 | 47 / 47 | Triggered evasion. Evasion roll timing and attack exclusions unresolved. | BB 860338 · 22 combo Dark attack on all foes, adds probable evasion for 1 turn effect to all allies & adds probable 1 turn Atk, Def reduction effect to attack for 3 turns |
 | 66 | 70 | 173 | 28 / 28 | 21 / 22 | 56 / 57 | Revive | UBB 2860338 · 30 combo massive Dark attack on all foes, high probability of raising allies from KO & adds evasion for 2 turns effect to all allies |
-| 92 | 62 | 81 | 60 / 60 | 3 / 3 | 3 / 3 | Outside selected usage range. No verified handler. | BB 21046 · 14 combo Water attack on all foes, boosts own max HP, considerably boosts own Atk, Def, Rec for 3 turns, enormously boosts own critical hit rate for 3 turns & considerably own boosts Spark damage for 3 turns |
-| 64 | 61 | 190 | 5 / 5 | 58 / 58 | 0 / 0 | Outside selected usage range. No verified handler. | SBB 160835 · 16 combo powerful Dark attack on all foes (consecutive uses boost damage) & boosts BB gauge fill rate for 3 turns |
-| 126 | 57 | 160 | 34 / 35 | 18 / 18 | 36 / 37 | Outside selected usage range. No verified handler. | BB 51276 · 12 combo Light attack on all foes, negates critical and elemental damage for 1 turn, Spark damage reduction for 1 turn & slight additional damage reduction for 1 turn |
+| 92 | 62 | 81 | 60 / 60 | 3 / 3 | 3 / 3 | Increase own maximum HP | BB 21046 · 14 combo Water attack on all foes, boosts own max HP, considerably boosts own Atk, Def, Rec for 3 turns, enormously boosts own critical hit rate for 3 turns & considerably own boosts Spark damage for 3 turns |
+| 64 | 61 | 190 | 5 / 5 | 58 / 58 | 0 / 0 | Consecutive burst attack | SBB 160835 · 16 combo powerful Dark attack on all foes (consecutive uses boost damage) & boosts BB gauge fill rate for 3 turns |
+| 126 | 57 | 160 | 34 / 35 | 18 / 18 | 36 / 37 | End-of-turn damage resistance | BB 51276 · 12 combo Light attack on all foes, negates critical and elemental damage for 1 turn, Spark damage reduction for 1 turn & slight additional damage reduction for 1 turn |
 | 70002 | 57 | 117 | 22 / 22 | 26 / 26 | 38 / 38 | Outside selected usage range. No verified handler. | SBB 1750166 · 23 combo powerful Light attack on all foes, considerably boosts Atk for 3 turns, enormously boosts critical hit rate for 3 turns, low probability of activating BB/SBB/UBB twice for 1 turn & fills own BB gauge to max |
-| 132 | 57 | 89 | 14 / 14 | 43 / 43 | 14 / 14 | Outside selected usage range. No verified handler. | BB 21036 · 29 combo Water attack on all foes, additional 6 combo random powerful Water attack, inflicts probable Spark vulnerability for 2 turns & inflicts probable slight critical and elemental damage vulnerability for 1 turn |
+| 132 | 57 | 89 | 14 / 14 | 43 / 43 | 14 / 14 | Critical and elemental damage vulnerability | BB 21036 · 29 combo Water attack on all foes, additional 6 combo random powerful Water attack, inflicts probable Spark vulnerability for 2 turns & inflicts probable slight critical and elemental damage vulnerability for 1 turn |
 | 87 | 56 | 111 | 37 / 37 | 24 / 24 | 17 / 17 | Recover HP on spark | BB 40802 · 12 combo Thunder attack on all foes & Spark damage may slightly restore HP |
 | 73 | 55 | 183 | 43 / 43 | 10 / 10 | 8 / 8 | Stat reduction resistance | BB 40744 · Thunder attack on all foes, removes all status ailments, negates them for 3 turns & negates Atk, Def, Rec reductions for 1 turn |
 | 65 | 54 | 220 | 20 / 20 | 33 / 33 | 36 / 36 | Boost damage to ailed enemies | BB 60785 · 9 combo powerful Dark attack on all foes, probable Curse, Sick & boosts damage against status afflicted foes for 3 turns |
 | 10015 | 54 | 64 | 7 / 7 | 50 / 50 | 0 / 0 | Outside selected usage range. No verified handler. | BB 820547 · 18 combo Water attack on all foes, adds Def ignoring effect to own attack for 3 turns, slightly boosts Spark damage of Water types for 3 turns & probable huge 1 turn Atk, Def reduction |
 | 94 | 45 | 139 | 27 / 27 | 20 / 20 | 25 / 25 | Outside selected usage range. No verified handler. | BB 51112 · 6 combo Light attack on single foe & normal attacks hit all foes for 3 turns |
 | 10001 | 43 | 104 | 13 / 13 | 32 / 32 | 0 / 0 | Outside selected usage range. No verified handler. | BB 8501261 · 8 combo Dark attack on single enemy |
-| 27 | 40 | 969 | 14 / 14 | 28 / 28 | 16 / 16 | Outside selected usage range. No verified handler. | SBB 120495 · 20 combo powerful Water attack on all enemies (with probable additional 10% damage of foes' max HP) & reduces damage taken for 1 turn |
+| 27 | 40 | 969 | 14 / 14 | 28 / 28 | 16 / 16 | Chance of max-HP damage or regular attack | SBB 120495 · 20 combo powerful Water attack on all enemies (with probable additional 10% damage of foes' max HP) & reduces damage taken for 1 turn |
 | 113 | 39 | 82 | 18 / 18 | 14 / 14 | 21 / 21 | Outside selected usage range. No verified handler. | BB 850297 · Enormously boosts BB gauge for 3 turns, enormously boosts BB gauge when guarding for 3 turns, considerably boosts OD gauge fill rate at turn's end for 3 turns & slightly boosts OD gauge |
 | 14 | 38 | 219 | 23 / 23 | 26 / 26 | 7 / 7 | HP drain attack | BB 60283 · 6 combo powerful Dark attack on single enemy & partial HP drain |
 | 76 | 38 | 75 | 30 / 30 | 8 / 8 | 15 / 15 | Outside selected usage range. No verified handler. | BB 820287 · 15 combo powerful Water attack on all foes, greatly boosts Water types' Atk, Def, Rec for 3 turns, enormously boosts Water types' critical hit rate for 3 turns, & greatly restores HP & adds probability to perform 1 extra action to self within the same turn |
-| 53 | 37 | 160 | 21 / 21 | 19 / 19 | 13 / 13 | Outside selected usage range. No verified handler. | BB 10286 · 14 combo powerful Fire attack on all foes & probable random status ailment counter when attacked for 3 turns |
+| 53 | 37 | 160 | 21 / 21 | 19 / 19 | 13 / 13 | Counter with ailments | BB 10286 · 14 combo powerful Fire attack on all foes & probable random status ailment counter when attacked for 3 turns |
 | 86 | 35 | 130 | 26 / 26 | 19 / 19 | 2 / 2 | Absorb HP on attack | BB 61072 · 4 combo Dark attack on single foe & attacks may slightly absorb HP for 3 turns |
 | 10000 | 34 | 59 | 33 / 33 | 5 / 5 | 0 / 0 | Outside selected usage range. No verified handler. | BB 8310062 · 8 combo Fire elemental attack on all enemies, casts Taunt & massive boost to own Def for 1 turn |
 | 10019 | 33 | 644 | 28 / 28 | 8 / 8 | 17 / 17 | Outside selected usage range. No verified handler. | BB 830827 · 12 combo Earth attack on all foes (damage relative to remaining HP), boosts Def relative to Atk for 3 turns, boosts Atk, Def, Rec for 3 turns, damage taken may restore HP for 3 turns & may purge HP Barrier from all foes (PVP mode only) |
@@ -82,32 +121,32 @@ Samples use English sgtext or APK text keys, literal descriptions, or the first 
 | 130 | 20 | 41 | 17 / 17 | 4 / 4 | 4 / 4 | Outside selected usage range. No verified handler. | SBB 161167 · NA (Serial Code) |
 | 61 | 20 | 30 | 0 / 0 | 0 / 0 | 20 / 20 | Outside selected usage range. No verified handler. | UBB 250786 · 70 combo massive Light attack on all foes (uses all allies' BB gauge), adds Light barrier & fills BB gauge to max |
 | 10025 | 12 | 96 | 12 / 12 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | BB 810657 · 12 combo powerful Fire attack on all foes, probable KO resistance negation for 2 turns (PvP modes only), hugely boosts Atk, Def, Rec and enormously boosts critical hit rate for 3 turns, probable huge 2 turn Atk, Def reduction & reduces foes' BB gauge |
-| 34 | 11 | 567 | 11 / 11 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | BB 810657 · 12 combo powerful Fire attack on all foes, probable KO resistance negation for 2 turns (PvP modes only), hugely boosts Atk, Def, Rec and enormously boosts critical hit rate for 3 turns, probable huge 2 turn Atk, Def reduction & reduces foes' BB gauge |
+| 34 | 11 | 567 | 11 / 11 | 0 / 0 | 0 / 0 | Reduce BB gauge | BB 810657 · 12 combo powerful Fire attack on all foes, probable KO resistance negation for 2 turns (PvP modes only), hugely boosts Atk, Def, Rec and enormously boosts critical hit rate for 3 turns, probable huge 2 turn Atk, Def reduction & reduces foes' BB gauge |
 | 89 | 10 | 17 | 6 / 6 | 5 / 5 | 0 / 0 | Outside selected usage range. No verified handler. | BB 60097 · 30 combo powerful Dark attack on all foes, enormously boosts BB gauge, considerably boosts own Atk, Def, Rec for 3 turns, boosts own Spark damage for 3 turns & hugely boosts own Atk relative to max HP for 3 turns |
 | 10021 | 8 | 142 | 8 / 8 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | BB 810827 · 19 combo powerful Fire attack on all foes, adds low probability of resistance against 1 KO attack, damage taken may restore HP for 3 turns, 50% damage reduction for 3 turns & boosts damage reduction when guarding for 3 turns |
 | 10018 | 8 | 92 | 8 / 8 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | BB 810757 · 18 combo powerful Light attack on all foes, adds probable evasion to self for 3 turns, hugely boosts Atk, Def, Rec and enormously boosts critical hit rate for 3 turns, probable KO resistance negation for 2 turns (PvP modes only) & probability of purging Atk boost effects from all foes (PvP modes only) |
-| 71 | 7 | 100 | 7 / 7 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | BB 810557 · 15 combo powerful Fire attack on all foes, reduce foe's BB gauge fill rate for 3 turns, damage taken hugely boosts BB gauge for 3 turns, hugely restores HP for 3 turns & considerably boosts Atk, Def, Rec and enormously boosts critical hit rate of Fire types for 3 turns |
-| 28 | 6 | 280 | 6 / 6 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | BB 30413 · Fixed damage Earth attack on all foes & 50% damage reduction for 1 turn |
+| 71 | 7 | 100 | 7 / 7 | 0 / 0 | 0 / 0 | Change incoming BB fill | BB 810557 · 15 combo powerful Fire attack on all foes, reduce foe's BB gauge fill rate for 3 turns, damage taken hugely boosts BB gauge for 3 turns, hugely restores HP for 3 turns & considerably boosts Atk, Def, Rec and enormously boosts critical hit rate of Fire types for 3 turns |
+| 28 | 6 | 280 | 6 / 6 | 0 / 0 | 0 / 0 | Fixed damage attack | BB 30413 · Fixed damage Earth attack on all foes & 50% damage reduction for 1 turn |
 | 16 | 6 | 107 | 0 / 0 | 0 / 0 | 6 / 6 | Single element mitigation | UBB 220326 · 22 combo massive Water attack on all foes, hugely boosts critical damage for 3 turns & massively reduces Fire elemental damage for 2 turns |
-| 7 | 4 | 243 | 0 / 0 | 1 / 1 | 3 / 3 | Outside selected usage range. No verified handler. | SBB 140285 · Greatly recovers HP for all allies, boosts critical hit rate for 3 turns, and renders self able to withstand a KO |
+| 7 | 4 | 243 | 0 / 0 | 1 / 1 | 3 / 3 | Guaranteed reraise | SBB 140285 · Greatly recovers HP for all allies, boosts critical hit rate for 3 turns, and renders self able to withstand a KO |
 | 10022 | 3 | 138 | 3 / 3 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | BB 830188 · Powerful Earth attack on all foes, casts Taunt and hugely boosts own Def for 2 turns, greatly boosts Def relative to Atk for 3 turns, adds additional powerful attack at turn's end for 3 turns & reduces passive healing effectiveness for 1 turn (PvP modes only) |
 | 10023 | 3 | 118 | 3 / 3 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | BB 830188 · Powerful Earth attack on all foes, casts Taunt and hugely boosts own Def for 2 turns, greatly boosts Def relative to Atk for 3 turns, adds additional powerful attack at turn's end for 3 turns & reduces passive healing effectiveness for 1 turn (PvP modes only) |
 | 75 | 2 | 6 | 2 / 2 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | BB 20892 · 7 combo Water attack on all foes (BB Atk relative to number of Water types in party) & slightly boosts own Atk for 3 turns |
 | 11000 | 2 | 5 | 2 / 2 | 2 / 2 | 1 / 1 | Outside selected usage range. No verified handler. | UBB 2810317 · 2 combo massive Fire attack on all foes (damage increases as HP decreases), greatly boosts critical damage and Atk relative to HP for 3 turns & massively boosts own max HP |
 | 10 | 1 | 87 | 1 / 1 | 0 / 0 | 0 / 0 | Cure ailments | BB 8501431 · 22 combo powerful Earth attack to all enemies, negates all status ailments & adds chance of inflicting Paralysis and Poison |
-| 33 | 0 | 851 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 1001000 · Attack on all enemies |
-| 49 | 0 | 466 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 2002528 · 10 combo powerful Earth attack on all enemies & boost to HC drop rate for 3 turns |
+| 33 | 0 | 851 | 0 / 0 | 0 / 0 | 0 / 0 | Remove buffs | Skill 1001000 · Attack on all enemies |
+| 49 | 0 | 466 | 0 / 0 | 0 / 0 | 0 / 0 | Instant KO | Skill 2002528 · 10 combo powerful Earth attack on all enemies & boost to HC drop rate for 3 turns |
 | 37 | 0 | 458 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 2002549 · 13 combo powerful Thunder attack on all enemies & probable Weak effect |
-| 32 | 0 | 189 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8471140 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
+| 32 | 0 | 189 | 0 / 0 | 0 / 0 | 0 / 0 | Change caster element | Skill 8471140 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
 | 82 | 0 | 185 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8471003 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
 | 36 | 0 | 177 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 2001835 · 7 combo Dark elemental attack on all enemies |
-| 48 | 0 | 166 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 2003323 · 15 combo massive Light attack on single enemy |
+| 48 | 0 | 166 | 0 / 0 | 0 / 0 | 0 / 0 | Current and maximum HP damage | Skill 2003323 · 15 combo massive Light attack on single enemy |
 | 10002 | 0 | 122 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8401324 · 12 combo powerful Light attack on all foes, absorbs HP when attacking, damage taken may restore HP for 3 turns, probable slight HP absorption when attacking for 3 turns & activates Light barrier |
 | 10005 | 0 | 110 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 13380136 · params (100,1,0) |
-| 57 | 0 | 101 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8471034 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
+| 57 | 0 | 101 | 0 / 0 | 0 / 0 | 0 / 0 | BC and HC drop resistance | Skill 8471034 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
 | 10026 | 0 | 95 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 13380412 · params (100,14,999,0) |
-| 127 | 0 | 91 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8471104 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
-| 50 | 0 | 84 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8401321 · 17 combo powerful Thunder attack on all foes, considerably raises normal hit count for 3 turns, damage taken considerably boosts BB gauge for 3 turns & boosts OD gauge |
+| 127 | 0 | 91 | 0 / 0 | 0 / 0 | 0 / 0 | Mark a target for monster AI | Skill 8471104 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
+| 50 | 0 | 84 | 0 / 0 | 0 / 0 | 0 / 0 | Reflect damage | Skill 8401321 · 17 combo powerful Thunder attack on all foes, considerably raises normal hit count for 3 turns, damage taken considerably boosts BB gauge for 3 turns & boosts OD gauge |
 | 11001 | 0 | 78 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 3810338 · 40 combo grand dual attack on all foes (damage relative to remaining HP), boosts max HP, own max HP, BB Atk, Atk, Def, Rec, critical hit rate, critical damage, Spark damage, damage taken restores HP & activates own BB/SBB/UBB twice |
 | 10004 | 0 | 72 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8471083 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
 | 46 | 0 | 59 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8471138 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
@@ -117,7 +156,7 @@ Samples use English sgtext or APK text keys, literal descriptions, or the first 
 | 11003 | 0 | 49 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 3720237 · 70 combo grand dual attack on all foes (damage relative to remaining HP), boosts Atk, Def, Rec, Spark damage, all elemental damage, max HP, OD gauge, BB Atk  & activates BB/SBB/UBB twice |
 | 95 | 0 | 40 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 13380631 · params (0,0,0) |
 | 123 | 0 | 37 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8471112 · 34 combo massive Water attack on all foes, fully restores HP for 5 turns, enormously boosts Def for 5 turns, fills BB gauge to max & probability of activating BB/SBB/UBB twice for 5 turns |
-| 59 | 0 | 34 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 8470200 · 状態異常なりデバフなり＋BB威力低下 |
+| 59 | 0 | 34 | 0 / 0 | 0 / 0 | 0 / 0 | Burst ATK reduction | Skill 8470200 · 状態異常なりデバフなり＋BB威力低下 |
 | 10006 | 0 | 24 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 13380246 · params (100,1,0) |
 | 10027 | 0 | 20 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 2558904 · A binding spell that shorts out a spirit's essence, disabling them entirely. Effective only on fire cores. |
 | 119 | 0 | 15 | 0 / 0 | 0 / 0 | 0 / 0 | Outside selected usage range. No verified handler. | Skill 5001083 · params (0,50,100,3,0) |

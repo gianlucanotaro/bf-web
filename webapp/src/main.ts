@@ -18,7 +18,7 @@ import { summonBannerScene } from './screens/summon/banner.ts';
 import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
 import { summonRevealScene } from './screens/summon/reveal.ts';
 import { summonResultScene } from './screens/summon/result.ts';
-import { openLand, openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSpheres, openItems, openItemEdit, openItemBox, openItemSell, openItemMix, openSphereMix, openTown, openTownExt, openMusicHouse, openBazaar, openKeys, openDailyTasks, openJournal, openMenu, openAchievements, openMemoirs, openStory, openTrialParty, openLab, openVortexGate, openFrontier, openFrontierResult, openArena, openArenaResult, openArenaBattle, openArenaDeck, openColosseum, openColosseumFight, openColosseumResult, openInfo, openGiftBox, openGuild, openRaid, openStrategyParty, openRaidField, openRaidFight, openRaidResult, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
+import { openLand, openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSpheres, openItems, openItemEdit, openItemBox, openItemSell, openItemMix, openSphereMix, openTown, openTownExt, openMusicHouse, openBazaar, openKeys, openDailyTasks, openJournal, openMenu, openAchievements, openMemoirs, openStory, openTrialParty, openLab, openVortexGate, openFrontier, openFrontierResult, openArena, openArenaResult, openArenaBattle, openArenaDeck, openColosseum, openColosseumFight, openColosseumResult, openInfo, openGiftBox, openGuild, openRaid, openRaidLobby, openStrategyParty, openRaidField, openRaidFight, openRaidResult, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
 import { giftBoxScene } from './screens/gifts/scene.ts';
 import type { CampaignData } from './screens/gifts/loginCampaign.ts';
 import { squadPickScene, squadScene } from './screens/squad/scene.ts';
@@ -53,7 +53,8 @@ import { buildRaidBattle } from './battle/raid.ts';
 import { raidScene } from './screens/raid/scene.ts';
 import { raidFieldScene } from './screens/raid/fieldScene.ts';
 import { raidResultScene } from './screens/raid/resultScene.ts';
-import { raidRun } from './screens/raid/run.ts';
+import { raidRoom, raidRun } from './screens/raid/run.ts';
+import { raidLobbyScene } from './screens/raid/lobbyScene.ts';
 import { infoScene } from './screens/info/scene.ts';
 import { arenaDeckScene } from './screens/arena/deckScene.ts';
 import { arenaScene } from './screens/arena/scene.ts';
@@ -441,7 +442,16 @@ registerRoutes({
     if (!runId) throw new Error('The raid did not start.');
     raidRun.set({ ref: { ...room, runId }, missionId, masterId: me, quick: true, title });
     await openRaidField(r);
-  }, r => openRaidField(r)),
+  }, r => openRaidField(r), { open: async (r, ref) => { raidRoom.ref = ref; await openRaidLobby(r); } }),
+  raidLobby: () => raidLobbyScene(store, session.init.progression ?? [], raidOps, {
+    enterField: r => openRaidField(r),
+    collect: async (r, runId, title, room) => {
+      const reply = await raidOps.collect({ ...room, runId, quick: false });
+      raidRoom.ref = undefined;
+      await raidOps.refreshAccount().catch(() => undefined);
+      await openRaidResult(r, reply, title);
+    },
+  }),
   raidField: () => raidFieldScene(store, session.init.progression ?? [], raidOps, {
     battle: async (r, point, bossId) => { raidFight.args = { point, bossId }; await openRaidFight(r); },
     result: async (r, reply, title) => { await openRaidResult(r, reply, title); },

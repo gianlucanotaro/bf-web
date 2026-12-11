@@ -4,7 +4,7 @@
 
 ## Web client (primary deployment)
 
-Use the [web deployment kit](deploy/web/README.md) to run the browser client and game server on one VPS. Caddy serves the PWA and proxies the game API and downloads over HTTPS on one public hostname, with automatic Let's Encrypt certificates. The remaining instructions describe the legacy Android APK deployment.
+Use the [web deployment kit](deploy/web/README.md) to run the browser client and game server on one VPS. Caddy serves the PWA and proxies the game API and downloads over HTTPS on one public hostname, with automatic Let's Encrypt certificates. To sign players in with Authelia (one Authelia user = one game account, no client change), use [deploy/authelia](deploy/authelia/README.md). The remaining instructions describe the legacy Android APK deployment.
 
 ## Pieces
 | Piece | Where | Cost |

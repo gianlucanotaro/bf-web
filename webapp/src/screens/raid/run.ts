@@ -16,3 +16,6 @@ export const raidRun = {
     try { if (run) localStorage.setItem(KEY, JSON.stringify(run)); else localStorage.removeItem(KEY); } catch { /* storage blocked */ }
   },
 };
+
+/** The raid room the lobby scene shows (module state: the scene is rebuilt from a factory). */
+export const raidRoom: { ref?: import('../../game/services/raid.ts').RaidRoomRef } = {};

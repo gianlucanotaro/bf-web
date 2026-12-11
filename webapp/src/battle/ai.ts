@@ -153,7 +153,7 @@ export class MonsterAi {
   }
 }
 
-interface Candidate { hp: number; maxHp: number; atk: number; def: number; element: number; bc: number; cost: number; ailed: boolean }
+interface Candidate { hp: number; maxHp: number; atk: number; def: number; element: number; bc: number; cost: number; ailed: boolean; marked?: boolean }
 
 /** search_term: choose one target from the pool (BattleUnit::searchAiTarget). Returns an index or -1. */
 export function searchTarget(term: string, pool: readonly Candidate[], actorElement: number, random: () => number,
@@ -182,6 +182,8 @@ export function searchTarget(term: string, pool: readonly Candidate[], actorElem
     case 'bb_50pr_over': return filtered(c => c.cost > 0 && c.bc / c.cost >= 0.5);
     case 'bb_100pr': return filtered(c => c.cost > 0 && c.bc >= c.cost);
     case 'bad_status': return filtered(c => c.ailed);
+    case 'target_mark': return filtered(c => !!c.marked);
+    case 'target_mark_off': return filtered(c => !c.marked);
     case 'hp_25pr_under': return filtered(c => pct(c) < 25);
     case 'hp_50pr_under': return filtered(c => pct(c) < 50);
     case 'hp_75pr_under': return filtered(c => pct(c) < 75);

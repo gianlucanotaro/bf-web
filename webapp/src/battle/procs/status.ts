@@ -1,5 +1,5 @@
 import type { BattleEvent, Fighter } from '../engine.ts';
-import { proc, setEffect, stats, value } from './types.ts';
+import { gaugeCapacity, proc, setEffect, stats, value } from './types.ts';
 
 export function inflict(f: Fighter, id: number, pct: number, chance: (p: number) => boolean, ev: BattleEvent[]) {
   if (id < 1 || id > 6 || !pct || !chance(pct * (1 - value(f, `resist${id}`) / 100))) return;
@@ -11,6 +11,48 @@ function cureAilments(f: Fighter, ids: number[]) {
   for (const id of ids) if (f.ailments) delete f.ailments[id];
 }
 export const status = [
+  proc(32, 'Change caster element', 'element', (c, element) => {
+    c.actor.baseElement ??= c.actor.element;
+    if (element >= 1 && element <= 7) c.actor.element = element;
+    else if (c.actor.baseElement !== undefined) c.actor.element = c.actor.baseElement;
+  }),
+  proc(33, 'Remove buffs', 'chance displayFrames', (c, chance) => {
+    for (const f of c.targets('enemy')) if (c.chance(chance)) c.dispel(f);
+  }),
+  proc(34, 'Reduce BB gauge', 'pointsLow pointsHigh pctLow pctHigh chance displayFrames', (c, low, high, pctLow, pctHigh, chance) => {
+    for (const f of c.targets('enemy')) {
+      if (!c.chance(chance)) continue;
+      const points = c.random(low, high);
+      const pct = c.random(pctLow, pctHigh);
+      f.bc = Math.max(0, f.bc - (points + Math.trunc((gaugeCapacity(f) ?? 0) * pct)) / 100);
+      c.events.push({ t: 'bc', target: f.key, bc: f.bc });
+    }
+  }),
+  proc(132, 'Critical and elemental damage vulnerability',
+    'critPct elementPct critChance elementChance turns displayFrames', (c, crit, elem, critChance, elemChance, turns) => {
+      for (const f of c.targets('enemy')) {
+        if (crit && c.chance(critChance)) setEffect(f, 'critVulnerability', crit, turns);
+        if (elem && c.chance(elemChance)) setEffect(f, 'elemVulnerability', elem, turns);
+      }
+    }),
+  proc(53, 'Counter with ailments', 'poison weak sick injury curse paralysis turns displayFrames', (c, ...p) => {
+    for (const f of c.targets('ally')) for (let i = 0; i < 6; i++) {
+      if (p[i]) setEffect(f, `counterAilment${i + 1}`, p[i]!, p[6]!);
+    }
+  }),
+  proc(59, 'Burst ATK reduction', 'bbAtkPct sbbAtkPct ubbAtkPct turns displayFrames', (c, bb, sbb, ubb, turns) => {
+    for (const f of c.targets('enemy')) {
+      setEffect(f, 'bbAtkDown', bb, turns);
+      setEffect(f, 'sbbAtkDown', sbb, turns);
+      setEffect(f, 'ubbAtkDown', ubb, turns);
+    }
+  }),
+  proc(71, 'Change incoming BB fill', 'percent turns displayFrames', (c, pct, turns) => {
+    for (const f of c.targets('enemy')) setEffect(f, 'bcGain', pct, turns);
+  }),
+  proc(127, 'Mark a target for monster AI', 'turns displayFrames', (c, turns) => {
+    for (const f of c.targets('enemy')) setEffect(f, 'targetMark', 1, turns);
+  }),
   proc(9, 'Element-filtered stat reduction', 'element stat1 percent1 chance1 stat2 percent2 chance2 turns displayFrames', (c, elem, ...p) => {
     for (const f of c.targets('enemy')) {
       if (elem && f.element !== elem) continue;

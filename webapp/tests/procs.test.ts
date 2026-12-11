@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Battle, rng, type BattleEvent, type BurstDef, type Fighter } from '../src/battle/engine.ts';
 import { PROC_REGISTRY } from '../src/battle/procs/index.ts';
+import { makeBurst } from '../src/battle/setup.ts';
+import { MonsterAi, searchTarget } from '../src/battle/ai.ts';
 
 type Slot = BurstDef['procs'][number];
 const slot = (id: number, ...params: number[]): Slot => ({ id, params });
@@ -315,6 +317,217 @@ check([68, 69], 'guard mitigation and guard-triggered fill', () => {
   battle.act(ally.key, 'guard');
   assert.equal(ally.bc, 4);
   assert.equal(battle.calcAttack(foe, ally, 1, false), 1);
+});
+
+check([92, 132], 'Centipede raises only the caster’s max HP and inflicts both vulnerabilities', () => {
+  const { caster, ally, foe, battle, cast } = fixture([
+    slot(132, 15, 15, 100, 100, 3, 0),
+    { ...slot(92, 0, 35, 0), targetType: 3 },
+  ]);
+  cast();
+  assert.deepEqual([caster.hp, caster.maxHp, ally.maxHp], [10000, 13500, 10000]);
+  assert.deepEqual([foe.effects?.critVulnerability?.value, foe.effects?.elemVulnerability?.value], [15, 15]);
+  const control = fixture([]);
+  foe.element = control.foe.element = 3;
+  const expected = (rolls: () => number, bonus: number) =>
+    Math.floor(370 * (1.5 + bonus) * (1.5 + rolls() * .1 + bonus) + 400 / (25 + Math.floor(rolls() * 8)));
+  const rolls = rng(42);
+  rolls(); rolls(); // Separate vulnerability rolls on cast.
+  assert.equal(battle.calcAttack(ally, foe, 1, true), expected(rolls, .15));
+  assert.equal(control.battle.calcAttack(control.ally, control.foe, 1, true), expected(rng(42), 0));
+  for (let i = 0; i < 3; i++) battle.endPlayerPhase();
+  assert.equal(foe.effects?.critVulnerability, undefined);
+});
+
+check([26], 'Seria’s extra hits repeat each normal frame with their own damage and delay', () => {
+  const { ally, foe, battle, cast } = fixture([slot(26, 2, 3, 50, 90, 100, 0, 100, 1, 50)], {}, { dropChecks: 1 });
+  foe.zel = 300;
+  foe.zelDrops = 3;
+  cast();
+  const events = battle.act(ally.key);
+  const hits = events.filter(e => e.t === 'hit');
+  assert.deepEqual(hits.map(h => h.frame), [0, 3, 6]);
+  assert.equal(hits[1]!.dmg, Math.floor(hits[0]!.dmg * 1.5));
+  assert.equal(hits[2]!.dmg, hits[1]!.dmg);
+  assert.equal(foe.hp, 10000 - hits.reduce((sum, h) => sum + h.dmg, 0));
+  assert.ok(events.filter(e => e.t === 'crystal' && e.kind === 'bc').length >= 2);
+  assert.ok(events.filter(e => e.t === 'crystal' && e.kind === 'hc').length >= 2);
+  assert.ok(battle.result.zel >= 200);
+  battle.endPlayerPhase();
+  assert.equal(ally.extraHits, undefined);
+});
+
+check([33, 49], 'Seria can strip buffs and apply delayed lethal damage to the selected target', () => {
+  const { foe, cast, battle } = fixture([
+    { ...slot(33, 100, 0), targetAll: false },
+    { ...slot(49, 100, 150, 1), targetAll: false },
+  ]);
+  foe.buffs = { atk: 50, def: 80, rec: 0, turns: 3 };
+  foe.ailments = { 5: 2 };
+  const passive = { value: 10, turns: Infinity };
+  foe.effects = { mitigation: { value: 50, turns: 3 } };
+  foe.passiveEffects = { mitigation: passive };
+  const other = fighter('other', { side: 'enemy' });
+  battle.enemies.push(other);
+  const events = cast();
+  assert.equal(foe.buffs.turns, 0);
+  assert.equal(foe.effects.mitigation, passive);
+  assert.equal(foe.ailments[5], 2);
+  assert.deepEqual([hit(events).dmg, hit(events).frame, foe.hp, other.hp], [10000, 150, 0, 10000]);
+  assert.deepEqual(events.find(e => e.t === 'death'), { t: 'death', target: foe.key });
+});
+
+check([44], 'end-of-turn damage uses source ATK, full defender DEF and elemental matchup', () => {
+  const { foe, battle, cast } = fixture([slot(44, 200, 100, 0, 100, 1, 2, 110)]);
+  foe.element = 3;
+  cast();
+  assert.equal(foe.hp, 10000);
+  const rolls = rng(42);
+  rolls(); // Slip application chance.
+  const expected = () => {
+    rolls(); // Enemy action count.
+    return Math.trunc((1300 - 90) * 1.5 * (.9 + .1 * rolls()) + Math.trunc(1300 / (25 + Math.floor(rolls() * 8))));
+  };
+  assert.equal(hit(battle.endPlayerPhase()).dmg, expected());
+  assert.equal(hit(battle.endPlayerPhase()).dmg, expected());
+  assert.equal(foe.slipDamage, undefined);
+  assert.ok(!battle.endPlayerPhase().some(e => e.t === 'hit'));
+});
+
+check([27, 28, 48], 'HP-based and fixed attacks use their own formula and hit splits', () => {
+  const { cast } = fixture([
+    slot(27, 20, 20, 100),
+    { ...slot(28, 600), hits: [{ frame: 1, pct: 40 }, { frame: 2, pct: 60 }] },
+    slot(48, 10, 10, 5, 5, 100, 100, 1),
+  ]);
+  assert.deepEqual(cast().filter(e => e.t === 'hit').map(h => h.dmg), [2000, 240, 360, 1340]);
+});
+
+check([34, 71], 'gauge reduction and reduced incoming fill', () => {
+  const { ally, cast, battle } = fixture([
+    { ...slot(34, 100, 100, 20, 20, 100), targetType: 1 },
+    { ...slot(71, -50, 3), targetType: 1 },
+    slot(4, 400, 0),
+  ], {}, { bc: 20 });
+  assert.deepEqual(cast().filter(e => e.t === 'bc' && e.target === ally.key).map(e => e.bc), [15, 17]);
+  battle.endPlayerPhase();
+  const item = { id: 55, name: 'Fill', cost: 0, hits: oneHit, element: 1, targetAll: false, procs: [slot(4, 400)] };
+  battle.useItem(55, item, ally.key);
+  assert.equal(ally.bc, 19);
+});
+
+check([7, 56], 'reraise restores HP once and a later lethal action can KO the target', () => {
+  for (const proc of [slot(7, 20, 0), slot(56, 100, 20, 2, 0)]) {
+    const { foe, cast, battle } = fixture([{ ...proc, targetType: 2 }, slot(28, 15000)]);
+    const events = cast();
+    assert.deepEqual(events.find(e => e.t === 'heal'), { t: 'heal', target: foe.key, amount: 2000 });
+    assert.equal(foe.hp, 2000);
+    battle.useItem(28, { id: 28, cost: 0, name: 'Hit', element: 1, targetAll: true, hits: oneHit, procs: [slot(28, 15000)] });
+    assert.equal(foe.hp, 0);
+  }
+});
+
+check([50, 53, 59], 'reflect, ailment counters and burst ATK reductions affect their combat paths', () => {
+  const { caster, foe, cast } = fixture([
+    { ...slot(50, 25, 25, 100, 2), targetType: 2 },
+    { ...slot(53, 100, 0, 0, 0, 0, 0, 2), targetType: 2 },
+    { ...slot(59, -100, 0, 0, 2), targetType: 3 },
+    slot(1, 100, 0, -10, 0, -100, 0),
+  ]);
+  const events = cast();
+  const attack = hit(events);
+  assert.ok(attack.dmg > 340 && attack.dmg < 388);
+  assert.equal(caster.hp, 10000 - Math.trunc(attack.dmg / 4));
+  assert.equal(caster.ailments?.[1], 3);
+  assert.equal(foe.hp, 10000 - attack.dmg);
+});
+
+check([62, 126, 127], 'barriers absorb up to remaining capacity, slip damage is reduced, and markers expire', () => {
+  const { battle, foe, ally, cast } = fixture([
+    { ...slot(62, 1, 300, 0, 100, 0), targetType: 2 },
+    { ...slot(126, 50, 2), targetType: 2 },
+    slot(127, 2, 0), slot(28, 500), slot(44, 0, 0, 0, 100, 0, 1),
+  ]);
+  assert.equal(hit(cast()).dmg, 200);
+  assert.equal(foe.barrier, undefined);
+  assert.equal(foe.effects?.targetMark?.value, 1);
+  const candidates = [ally, foe].map(f => ({
+    ...f, cost: 0, ailed: false, marked: !!f.effects?.targetMark,
+  }));
+  assert.equal(searchTarget('target_mark', candidates, 1, () => 0), 1);
+  assert.equal(searchTarget('target_mark_off', candidates, 1, () => 0), 0);
+  assert.equal(foe.effects?.slipMitigation?.value, 50);
+  const rolls = rng(42);
+  rolls(); rolls(); // Slip application and enemy action count.
+  const slip = (ally.atk - foe.def) * (.9 + .1 * rolls()) + Math.trunc(ally.atk / (25 + Math.floor(rolls() * 8)));
+  assert.equal(hit(battle.endPlayerPhase()).dmg, Math.floor(slip / 2));
+  battle.endPlayerPhase();
+  assert.equal(foe.effects?.targetMark, undefined);
+});
+
+check([13, 32], 'random strikes use a preselected target list and the caster can change element', () => {
+  const { caster, foe, cast, battle } = fixture([
+    { ...slot(32, 2), targetType: 3 },
+    { ...slot(13, 50, 0, 100, 0, -100, 3, 5, 4), hits: [{ frame: 2, pct: 100 }] },
+  ]);
+  caster.burst!.useCasterElement = true;
+  foe.element = 1;
+  battle.enemies.push(fighter('second', { side: 'enemy', element: 1 }));
+  const events = cast();
+  const hits = events.filter(e => e.t === 'hit');
+  assert.equal(caster.element, 2);
+  assert.deepEqual(hits.map(h => h.frame), [7, 11, 15]);
+  assert.deepEqual(hits.map(h => h.target), ['second', 'e', 'second']);
+  assert.ok(hits.every(h => h.weak && !h.crit));
+  assert.equal(events.filter(e => e.t === 'attack').length, 1);
+});
+
+check([57], 'target crystal resistance scales the base and buffed drop chances independently', () => {
+  const { foe, battle, cast } = fixture([
+    { ...slot(57, 100, 100, 100, 100, 1), targetType: 2 },
+    slot(6, 100, 100, 0, 1), slot(1, 0, 0, 0, 100, 100, 0),
+  ], { dropChecks: 3 });
+  assert.ok(!cast().some(e => e.t === 'crystal'));
+  battle.endPlayerPhase();
+  assert.equal(foe.effects?.bcBaseDropResist, undefined);
+});
+
+test('Kaneki Centipede and Seria Resonant Blaze run through master-row setup', () => {
+  const kaneki = makeBurst({
+    id: 850768, skill_name: 'Centipede', process_id: '47@9@58@132@19@92',
+    target_type: '2@2@2@2@3@3', target_area: '2@2@2@2@1@1', element: 6, damage_frame: '0:100',
+  }, '1:1500:200,450,0,200,0,0,0,0@0,1,-60,40,2,-60,40,3,0@40,100,3,0@15,15,100,100,3,0@5000,1,0@0,35,0@0', 1, 6, 'Kaneki');
+  const seria = makeBurst({
+    id: 5000824, skill_name: 'Resonant Blaze', process_id: '1@9@33@49',
+    target_type: '2@2@2@2', target_area: '1@1@1@1', element: 1, damage_frame: '0:100@0:100@0:100@0:100',
+  }, '1:2500:600,100,0,0,0,0@0,1,-100,100,0,0,0,3,50@100,0@100,150,1@0', 1, 1, 'Seria');
+  assert.ok(kaneki && seria);
+  const caster = fighter('kaneki', { unitId: 850768, bc: 15, burst: kaneki });
+  const monster = fighter('seria', { side: 'enemy', maxHp: 50000, hp: 50000, atk: 30, skills: [seria],
+    ai: new MonsterAi([{ p: 1, c: 100, t: 2, s: 'random', pc: [], sc: [['skill', 1]], a: ['skill', [], 1] }]) });
+  const battle = new Battle([caster], [[monster]], 42);
+  battle.act(caster.key, 'burst');
+  assert.equal(caster.maxHp, 13500);
+  assert.equal(monster.effects?.critVulnerability?.value, 15);
+  const events = battle.endPlayerPhase();
+  assert.ok(events.some(e => e.t === 'hit' && e.actor === monster.key && e.frame === 150));
+  assert.equal(caster.hp, 0);
+});
+
+check([64], 'consecutive uses of the same skill add ATK until another action resets the streak', () => {
+  const { caster, battle, cast } = fixture([slot(64, 100, 100, 1, 0, -10, 0, -100, 0)]);
+  const fire = () => {
+    caster.bc = 20;
+    const dmg = hit(cast()).dmg;
+    battle.endPlayerPhase();
+    return dmg;
+  };
+  const first = fire(), second = fire(), third = fire();
+  battle.act(caster.key, 'guard');
+  battle.endPlayerPhase();
+  const afterGuard = fire();
+  assert.ok(first < second && first < third);
+  assert.ok(afterGuard < second && afterGuard < third);
 });
 
 test('every registered ID has a formula case', () => {

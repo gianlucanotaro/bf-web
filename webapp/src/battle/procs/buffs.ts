@@ -60,6 +60,15 @@ export const buffs = [
     });
   }),
   simple(19, 'Gradual BB fill', 'points', 'bcTurn'),
+  proc(57, 'BC and HC drop resistance', 'bcBase bcBonus hcBase hcBonus turns displayFrames',
+    (c, bcBase, bcBonus, hcBase, hcBonus, turns) => {
+      for (const f of c.targets('ally')) {
+        setEffect(f, 'bcBaseDropResist', bcBase, turns);
+        setEffect(f, 'bcBonusDropResist', bcBonus, turns);
+        setEffect(f, 'hcBaseDropResist', hcBase, turns);
+        setEffect(f, 'hcBonusDropResist', hcBonus, turns);
+      }
+    }),
   reactive(20, 'BB fill when attacked', 'bcHit', 'points'),
   simple(22, 'Ignore defense', 'chance', 'pierce'),
   spark(23, 'Spark damage boost', 'sparkDamage'),
@@ -82,6 +91,15 @@ export const buffs = [
   }),
   simple(52, 'BC efficacy', 'percent', 'bcEfficacy'),
   simple(54, 'Critical damage boost', 'multiplier', 'critDamage'),
+  reactive(50, 'Reflect damage', 'reflectDamage', 'damagePct'),
+  proc(62, 'Elemental barrier', 'element hp defense absorbPct displayFrames',
+    (c, element, hp, def, absorb) => {
+      for (const f of c.targets('ally')) {
+        if (element >= 1 && element <= 6 && hp > 0) f.barrier = { element, hp, def, absorb };
+        else delete f.barrier;
+      }
+    }),
+  simple(126, 'End-of-turn damage resistance', 'percent', 'slipMitigation'),
   proc(55, 'Elemental weakness damage boost', 'element1 element2 element3 element4 element5 element6 multiplier turns displayFrames', (c, ...p) => {
     for (const f of c.targets('ally')) for (const e of p.slice(0, 6)) if (e) setEffect(f, `weakBonus${e}`, p[6]!, p[7]!);
   }),

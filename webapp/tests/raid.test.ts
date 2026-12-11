@@ -186,3 +186,39 @@ test('raid battle retries preserve event ids and do not replay a local enemy pha
   await controller.finish();
   assert.equal(closed, 1);
 });
+
+test('killing the body ends the encounter with living side parts and an unacted ally', async () => {
+  setLocalTables();
+  const initial = openingBattle();
+  const opening: RaidBattleOpenResp = {
+    ...initial,
+    party: [...initial.party, { ...initial.party[0]!, user_unit_id: '101', member_type: 1, disp_order: 1 }],
+    units: [...initial.units!, { ...initial.units![0]!, user_unit_id: 101 }],
+    boss_parts: initial.boss_parts!.map(row => row.body_flg === 1 ? { ...row, now_hp: '1' } : row),
+    bosses: initial.bosses.map(row => ({ ...row, now_hp: '1' })),
+  };
+  const won: RaidBattleOpenResp = {
+    ...opening, room_mission: [{ ...opening.room_mission[0], result: 2 }],
+    bosses: opening.bosses.map(row => ({ ...row, now_hp: '0' })),
+  };
+  let writes = 0;
+  const controller = await buildRaidBattle({
+    async updateBattle({ events }) {
+      writes++;
+      assert.deepEqual(events, [{ event_id: '9', type: 1, params: '1:20:1' }]);
+      return { ...won, acks: [{ event_id: '9' }] };
+    },
+    async restartBattle() { assert.fail('Closing the encounter should not restart it'); },
+    async endBattle() { return won; },
+  }, run, 'u1', opening, { seed: 42 });
+
+  controller.start();
+  const [actor, ally] = controller.battle.party;
+  assert.ok(controller.battle.canAct(ally!));
+  const events = controller.act(actor!.key, 'attack', 'w0e0');
+  assert.ok(events.some(event => event.t === 'end' && event.win));
+  assert.equal(controller.battle.enemies[1]?.hp, 40_000);
+  assert.equal(controller.battle.over, true);
+  assert.equal((await controller.finish()).field.room_mission[0].result, 2);
+  assert.equal(writes, 1);
+});

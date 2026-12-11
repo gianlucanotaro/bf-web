@@ -1,0 +1,52 @@
+# Authelia mode (AUTH_MODE=authelia): the game and the identity shim only. No bundled Caddy and no published ports:
+# YOUR reverse proxy (already behind Authelia) serves /opt/bf/web/dist and /opt/bf/web/webdata and sends the game API paths to identity-shim:8080.
+# It reaches the shim through the Docker network named in PROXY_NETWORK (the network your proxy container is on).
+name: bf-web
+
+services:
+  game:
+    image: bf-server:prod
+    pull_policy: never
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - bf-data:/data
+      - ./config.json:/app/config.json:ro
+      - /opt/bf/balance:/app/balance:ro
+      - type: bind
+        source: /opt/bf/assets
+        target: /app/game_content
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9960"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  identity-shim:
+    image: bf-identity-shim:local
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      - game
+    environment:
+      UPSTREAM: http://game:9960
+      SHIM_SECRET: "${SHIM_SECRET:?set SHIM_SECRET in .env}"
+      LEGACY_MAP: /data/legacy.json
+    volumes:
+      - ./authelia/legacy.json:/data/legacy.json:ro
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    name: "${PROXY_NETWORK:?set PROXY_NETWORK in .env to the Docker network your reverse proxy is on}"
+    external: true
+
+volumes:
+  bf-data:

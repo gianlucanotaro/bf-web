@@ -1,0 +1,12 @@
+# Add next to your existing game + proxy services. The shim has NO published ports: only the proxy reaches it.
+services:
+  identity-shim:
+    build: ./deploy/authelia
+    restart: unless-stopped
+    environment:
+      UPSTREAM: http://game:9960
+      SHIM_SECRET: ${SHIM_SECRET:?set a long random secret}   # openssl rand -hex 32
+      LEGACY_MAP: /data/legacy.json                           # optional: keep accounts made before Authelia
+    volumes:
+      - ./deploy/authelia/legacy.json:/data/legacy.json:ro
+    networks: [default]   # the same private network as the game and the proxy

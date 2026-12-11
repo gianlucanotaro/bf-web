@@ -194,6 +194,8 @@ function raidController(
   enemies: ReadonlyMap<string, { fighter: Fighter; monsterId: string }>, body: string | undefined,
   opening: RaidBattleOpenResp, nextEvent: bigint,
 ) {
+  const bodyFighter = [...enemies.values()].find(row => row.monsterId === body)?.fighter;
+  const bodyDefeated = () => bodyFighter?.hp === 0;
   const pending = new Map<string, RaidEventInput>();
   const kills = new Map<string, number>();
   const itemCounts = new Map<number, number>();
@@ -231,6 +233,7 @@ function raidController(
       if (event.t === 'spark') maxSparks = Math.max(maxSparks, ++turnSparks);
       if (event.t === 'turn') turnSparks = 0;
     }
+    if (bodyDefeated()) events.push(...battle.settle(true));
     return events;
   }
 
@@ -239,15 +242,15 @@ function raidController(
     const mission = snapshot.room_mission[0];
     const boss = body && snapshot.bosses.find(row => row.mission_boss_id === ref.bossId);
     const defeated = (boss && boss.now_hp === '0') || mission.result === 2;
-    const terminal = defeated || mission.result === 3 || mission.result === 4;
+    const failed = mission.result === 3 || mission.result === 4;
     const newest = new Map(parts?.map(part => [part.monster_id, part.now_hp]));
     for (const { fighter, monsterId } of enemies.values()) {
       // When Restart omits a side part from the encounter, it has broken.
       const newHp = monsterId === body && boss ? boss.now_hp : parts && (newest.get(monsterId) ?? '0');
-      if (terminal && defeated) fighter.hp = 0;
+      if (defeated) fighter.hp = 0;
       else if (newHp !== undefined) fighter.hp = hp(newHp, 'shared boss HP');
     }
-    return terminal ? battle.settle(Boolean(defeated)) : [];
+    return defeated || failed ? battle.settle(Boolean(defeated)) : [];
   }
 
   async function sync(events: BattleEvent[], refreshParts: boolean) {
@@ -306,15 +309,14 @@ function raidController(
     }
   });
 
-  const canPlay = () => !closed && !busy && !turnEvents && !closingSummary && !battle.over
-    && (!body || [...enemies.values()].some(row => row.monsterId === body && row.fighter.hp > 0));
+  const canPlay = () => !closed && !busy && !turnEvents && !closingSummary && !battle.over;
   return {
     battle,
     ref,
     get field() { return field; },
     get busy() { return busy; },
     get closed() { return closed; },
-    start: () => battle.start(),
+    start: () => bodyDefeated() ? battle.settle(true) : battle.start(),
     act: (key: string, action: Action, target?: string, startFrame?: number) =>
       canPlay() ? record(() => battle.act(key, action, target, startFrame)) : [],
     itemCount: (itemId: number) => itemCounts.get(itemId) ?? 0,

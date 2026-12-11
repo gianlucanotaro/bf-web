@@ -1,12 +1,17 @@
 import type {
-  RaidChatLog, RaidFieldResp, RaidMissionEndResp, RaidRoomInfo, RaidRoomResp, RaidUserInfo, RaidUserInfoResp,
-  RaidWorldInfo,
+  FriendInfo, RaidChatLog, RaidFieldResp, RaidMissionEndResp, RaidMissionUserInfo, RaidRoomFriendGetResp,
+  RaidRoomInfo, RaidRoomResp, RaidUserBagInfo, RaidUserInfo, RaidUserInfoResp, RaidUserPartyDeckInfo, RaidWorldInfo,
 } from '../../api/generated.ts';
+import type { ItemRow } from '../../battle/items.ts';
+import { applyRaidFieldItem } from '../../battle/raid.ts';
 import { loadTable } from '../../data/tables.ts';
 import type { RaidRoomRef } from '../../game/services/raid.ts';
 
 export const RAID_POLL_MS = 4_000;
 export const RAID_FIELD_CHAT_POLL_MS = 5_000;
+export const RAID_BAG_CAPACITY = 50;
+const RAID_HEART_CAPACITY = 3;
+const RAID_REFILL_COST = 1;
 
 export interface RaidMissionMaster {
   id: number; name: string; rc_id: number; map_id: number; time_limit: number;
@@ -15,7 +20,17 @@ export interface RaidMissionMaster {
 export interface RaidWorldMaster { id: number; name: string; interval_sec: number }
 export interface RaidPointMaster { map_id: number; point_id: number; name: string; point_type: number; pos_x: number; pos_y: number }
 export interface RaidRouteMaster { mission_id: number; unk1: number; unk2: number }
-export interface RaidHarvestMaster { mission_id: number; point_id: number; count: number }
+export interface RaidHarvestMaster { mission_id: number; point_id: number; count: number; item_info: string }
+export interface RaidItemMaster extends ItemRow { max_stack: number }
+export interface RaidRecipeMaster { id: number; item_id: number; materials: string; required_material_amount: number }
+
+export async function loadRaidItemMasters() {
+  const [items, recipes] = await Promise.all([
+    loadTable<RaidItemMaster>('F_ITEM_MST', 'ItemMst'),
+    loadTable<RaidRecipeMaster>('F_RECIPE_MST', 'ReceipeMst'),
+  ]);
+  return { items: new Map(items.map(item => [item.id, item])), recipes };
+}
 
 export async function loadRaidMasters() {
   const [worlds, missions, points, routes, harvests, playstyles, maps, bosses, encounters] = await Promise.all([
@@ -110,8 +125,111 @@ export function raidField(reply: RaidFieldResp, userId: string, receivedAt: numb
   return {
     mission, self, state, seconds, encounter: encounter || undefined,
     party: reply.party.filter(row => row.user_id === userId),
-    bag: (reply.bag ?? []).filter(row => row.item_id && row.item_num > 0),
+    bag: activeBagRows(reply.bag),
     harvests: counts(self?.search_info ?? ''),
+  };
+}
+
+function activeBagRows(rows: readonly RaidUserBagInfo[] = []) {
+  return rows.filter(row => Number.isSafeInteger(Number(row.item_id)) && Number(row.item_id) > 0 && row.item_num > 0);
+}
+
+function bagTotals(rows: readonly RaidUserBagInfo[] | undefined) {
+  const totals = new Map<number, number>();
+  for (const row of activeBagRows(rows)) {
+    const id = Number(row.item_id);
+    totals.set(id, (totals.get(id) ?? 0) + row.item_num);
+  }
+  return totals;
+}
+
+export function raidBag(rows: readonly RaidUserBagInfo[] | undefined, items: ReadonlyMap<number, RaidItemMaster>) {
+  const stacks = activeBagRows(rows).sort((a, b) => a.frame_id - b.frame_id).map(row => {
+    const item = items.get(Number(row.item_id));
+    const maxStack = item ? Math.max(1, item.max_stack) : undefined;
+    return { ...row, item, maxStack, full: maxStack !== undefined && row.item_num >= maxStack };
+  });
+  return { stacks, used: stacks.length, capacity: RAID_BAG_CAPACITY, free: Math.max(0, RAID_BAG_CAPACITY - stacks.length) };
+}
+
+/** Compare complete owner bag snapshots. Frames may change when the server reuses slots. */
+export function raidBagFinds(previous: readonly RaidUserBagInfo[] | undefined, current: readonly RaidUserBagInfo[] | undefined) {
+  const before = bagTotals(previous);
+  return [...bagTotals(current)].flatMap(([itemId, count]) => {
+    const gained = count - (before.get(itemId) ?? 0);
+    return gained > 0 ? [{ itemId, count: gained }] : [];
+  });
+}
+
+function raidMaterialCosts(csv: string) {
+  const costs = new Map<number, number>();
+  for (const entry of csv.split(',')) {
+    if (!entry) continue;
+    if (!/^\d+:\d+$/.test(entry)) return undefined;
+    const [id = 0, count = 0] = entry.split(':').map(Number);
+    if (id <= 0 || count <= 0 || id > 0x7fffffff || count > 0x7fffffff) return undefined;
+    costs.set(id, (costs.get(id) ?? 0) + count);
+  }
+  return costs;
+}
+
+/** Availability describes the next craft from this snapshot. RaidItemMix produces one item per craft. */
+export function raidMixRecipes(
+  masters: Awaited<ReturnType<typeof loadRaidItemMasters>>, permitted: ReadonlySet<number>,
+  bag: readonly RaidUserBagInfo[] | undefined,
+) {
+  const stock = bagTotals(bag);
+  const bagFull = activeBagRows(bag).length >= RAID_BAG_CAPACITY;
+  return [...masters.recipes].sort((a, b) => a.id - b.id).flatMap(recipe => {
+    if (!permitted.has(recipe.id) || recipe.required_material_amount > 0) return [];
+    const product = masters.items.get(recipe.item_id);
+    if (!product || (product.item_type !== 1 && product.item_type !== 2)) return [];
+    const costs = raidMaterialCosts(recipe.materials);
+    if (!costs?.size) return [];
+    const materials = [...costs].map(([itemId, need]) => ({
+      itemId, need, have: stock.get(itemId) ?? 0, item: masters.items.get(itemId),
+    }));
+    const available = !bagFull && materials.every(row => row.have >= row.need);
+    return [{ recipe, product, count: 1, materials, bagFull, available }];
+  });
+}
+
+/** A unit is eligible if the field effect can change its state on any roll. */
+export function raidFieldItemTargets(
+  party: readonly RaidUserPartyDeckInfo[],
+  item: Pick<ItemRow, 'target_area' | 'skill_type' | 'passive_skill_info'>,
+  skillTiers?: ReadonlyMap<number, 1 | 2>,
+) {
+  const scope = Number(item.target_area) === 2 ? 'party' : 'unit';
+  const targets = party.filter(row => applyRaidFieldItem([row], item, {
+    targetSlot: row.disp_order, skillTiers, random: () => 1 - Number.EPSILON,
+  })).sort((a, b) => a.disp_order - b.disp_order);
+  return { scope, targets, available: targets.length > 0 };
+}
+
+/** Keep selectable friends. Favorites come first, then most recent logins, with server order for ties. */
+export function raidHelpers(
+  reply: RaidRoomFriendGetResp, userId: string, blocked: ReadonlySet<string> = new Set(),
+): FriendInfo[] {
+  return reply.friends.filter(row => row.friend_type === 1 && row.user_id && row.user_id !== '0'
+    && row.user_id !== userId && row.unit_id > 0 && !blocked.has(row.user_id))
+    .sort((a, b) => b.favorite - a.favorite || b.last_login_date - a.last_login_date);
+}
+
+export function raidPurchaseStates(
+  user: Pick<RaidUserInfo, 'aube' | 'aube_max' | 'rest_timer'>, gems: number,
+  run?: { result: number; self?: Pick<RaidMissionUserInfo, 'player_rest'> },
+) {
+  const make = (type: 100 | 101, current: number, max: number, restores: number, active: boolean) => {
+    const state = !active ? 'unavailable' : current >= max ? 'full'
+      : gems < RAID_REFILL_COST ? 'insufficient-gems' : 'available';
+    return { type, current, max, restores, cost: restores > 0 ? RAID_REFILL_COST : 0, state } as const;
+  };
+  const hearts = run?.self?.player_rest ?? 0;
+  const inRun = run?.result === 1 && run.self !== undefined;
+  return {
+    orbs: { ...make(100, user.aube, user.aube_max, Math.max(0, user.aube_max - user.aube), true), restTimer: user.rest_timer },
+    hearts: make(101, hearts, RAID_HEART_CAPACITY, Number(inRun && hearts < RAID_HEART_CAPACITY), inRun),
   };
 }
 

@@ -63,6 +63,7 @@ interface Routes {
   strategyParty: (mission: { id: number; title: string; background: string }) => Scene;
   info: (kind: InfoKind) => Scene;
   raid: () => Scene;
+  raidLobby: () => Scene;
   raidField: () => Scene;
   raidFight: () => Scene;
   raidResult: (reply: RaidMissionEndResp, title: string) => Scene;
@@ -386,4 +387,8 @@ export function openInfo(router: Router, kind: InfoKind): Promise<void> {
 /** A Strategy Zone mission: choose the field and reserve squads first; the battle replaces this screen. */
 export function openStrategyParty(router: Router, mission: { id: number; title: string; background: string }): Promise<void> {
   return router.push(() => routes.strategyParty(mission));
+}
+
+export function openRaidLobby(router: Router): Promise<void> {
+  return router.push(routes.raidLobby);
 }

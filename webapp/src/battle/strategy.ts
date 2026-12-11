@@ -1,6 +1,6 @@
 import { applyPartyPassives, Battle, BattleSetupError, disableUnsupportedBurst, validateFighter,
   type BattleEvent, type Fighter, type LeaderPassive } from './engine.ts';
-import { fill, gaugeCapacity, heal, type Effect, type TimedEffect } from './procs/types.ts';
+import { boostMaxHp, fill, gaugeCapacity, heal, type Effect, type TimedEffect } from './procs/types.ts';
 import { buildParty, type RosterUnit } from './setup.ts';
 import { resolveExtraPassives } from './extra.ts';
 
@@ -149,6 +149,9 @@ export class StrategyBattle extends Battle {
       from.fighter.effects = { ...from.fighter.passiveEffects };
       from.fighter.hot = from.fighter.passiveHot;
       from.fighter.ailments = undefined;
+      delete from.fighter.extraHits;
+      delete from.fighter.slipDamage;
+      delete from.fighter.barrier;
       from.fighter.guarding = false;
     }
     this.refreshPassives();
@@ -200,6 +203,7 @@ export class StrategyBattle extends Battle {
       const temporary = Object.fromEntries(Object.entries(f.effects ?? {}).filter(([key, effect]) =>
         effect !== f.passiveEffects?.[key as Effect])) as Partial<Record<Effect, TimedEffect>>;
       const oldMax = f.maxHp;
+      const maxHpBoost = f.maxHpBoost;
       const hot = f.hot === f.passiveHot ? undefined : f.hot;
       f.ls = undefined;
       f.effects = undefined;
@@ -207,12 +211,14 @@ export class StrategyBattle extends Battle {
       f.hot = undefined;
       f.passiveHot = undefined;
       f.baseMaxHp = undefined;
+      delete f.maxHpBoost;
       f.maxHp = maxHp;
       f.extraPassives = [...(extraPassives ?? []), ...grants[i]!];
       if (f.burst && bbCost !== undefined) f.burst = { ...f.burst, cost: bbCost };
       if (f.sbb && sbbCost !== undefined) f.sbb = { ...f.sbb, cost: sbbCost };
       const hp = f.hp;
       applyPartyPassives([f], passives, this.party);
+      if (maxHpBoost) boostMaxHp(f, maxHpBoost.flat, maxHpBoost.pct);
       f.hp = hp <= 0 ? 0 : Math.max(1, Math.min(f.maxHp, hp + f.maxHp - oldMax));
       f.bc = Math.min(f.bc, gaugeCapacity(f) ?? Infinity);
       if (Object.keys(temporary).length) f.effects = Object.assign(f.effects ?? {}, temporary);

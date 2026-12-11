@@ -51,6 +51,10 @@ cp "$ROOT/deploy/config.json" "$OUT/config.template.json"
 # Starter pack (server balance overlay): presents queued when a new player finishes the tutorial.
 mkdir -p "$OUT/balance/server"
 cp "$ROOT/deploy/web/balance/server/starter.json" "$OUT/balance/server/starter.json"
+# Authelia mode (AUTH_MODE=authelia): compose file, identity shim and the proxy examples.
+mkdir -p "$OUT/authelia"
+cp "$ROOT/deploy/web/compose.authelia.yaml" "$OUT/"
+cp "$ROOT/deploy/authelia/shim.mjs" "$ROOT/deploy/authelia/Dockerfile" "$ROOT/deploy/authelia/README.md" "$ROOT/deploy/authelia/Caddyfile.example" "$ROOT/deploy/authelia/nginx.example.conf" "$ROOT/deploy/authelia/legacy.example.json" "$OUT/authelia/"
 chmod +x "$OUT/install.sh" "$OUT/fetch_assets.sh"
 git -C "$ROOT" rev-parse --short HEAD > "$OUT/VERSION" 2>/dev/null || date +%Y%m%d > "$OUT/VERSION"
 

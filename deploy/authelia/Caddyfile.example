@@ -1,0 +1,28 @@
+# Caddy with Authelia forward auth. Replace the hosts. The web client is served by Caddy; the game API goes through the shim.
+bf.example.net {
+	# Authelia decides who may enter; its Remote-* answers are copied onto the request (and anything the browser sent is dropped first).
+	forward_auth authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+	}
+
+	# The game API, downloads and login: through the shim.
+	@game path /whoami /dls /accounts/* /bf/* /content/* /mst/* //content/* //mst/*
+	handle @game {
+		reverse_proxy identity-shim:8080
+	}
+
+	# Table data the web client downloads (installer: /opt/bf/web/webdata).
+	handle_path /data/* {
+		root * /opt/bf/web/webdata
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	# The installable web client (installer: /opt/bf/web/dist).
+	handle {
+		root * /opt/bf/web/dist
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -113,6 +113,34 @@ Each phone/browser gets its own account automatically. The game keeps your accou
 
 ---
 
+## Using Authelia instead of the shared password
+
+If the server already runs a reverse proxy protected by [Authelia](https://www.authelia.com/), use that for login instead of the shared password. Each Authelia user gets their own game account, the same on every phone. Nothing changes in the web app or the game server: a tiny identity shim (`authelia/shim.mjs` in the release) swaps the browser's random device id for one derived from the signed-in user. Details, limits and the proxy examples are in `deploy/authelia/README.md` (copied to `/opt/bf/web/authelia/`).
+
+**1. Install in Authelia mode** (instead of step 3). Find the Docker network your proxy container is on (`docker network ls`, `docker inspect <proxy-container>`), then:
+
+```sh
+ssh $SERVER 'AUTH_MODE=authelia WEB_HOST=bf.example.com PROXY_NETWORK=<proxy-network> /opt/bf/release/install.sh'
+```
+
+This starts only the game server and the identity shim (no bundled Caddy, nothing published on ports 80/443), copies the web app to `/opt/bf/web/dist` and the table data to `/opt/bf/web/webdata`, and creates a secret in `/opt/bf/web/.env` (`SHIM_SECRET`). **Keep that secret**: changing it gives every user a new account. Back up `/opt/bf/web/.env` with the saves.
+
+**2. Add the site to your proxy.** Copy the matching example from `/opt/bf/web/authelia/` (`Caddyfile.example` or `nginx.example.conf`; for Traefik use the same routes with Authelia's forward-auth middleware) and change the host names. The routes are:
+
+| Path | Goes to |
+|---|---|
+| `/whoami`, `/dls`, `/accounts/*`, `/bf/*`, `/content/*`, `/mst/*`, `//content/*`, `//mst/*` | `identity-shim:8080` (through Authelia) |
+| `/data/*` | the folder `/opt/bf/web/webdata` |
+| everything else | the folder `/opt/bf/web/dist` (single-page app: unknown paths serve `index.html`) |
+
+If your proxy runs in a container, mount `/opt/bf/web/dist` and `/opt/bf/web/webdata` into it at the paths in the example, with read-only access. The whole host must be behind Authelia, and the proxy **must overwrite the `Remote-*` headers** with Authelia's answers (the examples do). Anyone who can reach the shim directly could otherwise sign in as any user. The `bf-web` network of the game is private: do not publish the game port.
+
+**3. Check.** Signed in through the proxy, `https://bf.example.com/whoami` returns `{"user":"<your Authelia username>"}`. Then open the site and play. A second device signed in as the same user opens the same account.
+
+**4. Existing players.** Accounts made before Authelia used a random device id stored in the browser (`bf.deviceId` in the browser's local storage). To keep an account, add `"<authelia username>": "<that device id>"` to `/opt/bf/web/authelia/legacy.json`, then `cd /opt/bf/web && docker compose restart identity-shim`. People without an entry get a new account.
+
+**Updating** works as before (steps in "Updating"); pass `AUTH_MODE=authelia PROXY_NETWORK=...` again, or leave them out and the installer reads them from `/opt/bf/web/.env`.
+
 ## Updating
 
 After new commits on the Mac:

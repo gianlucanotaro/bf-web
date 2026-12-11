@@ -15,9 +15,10 @@ import { scrollList } from '../../ui/widgets/list.ts';
 import { el, STAGE_H } from '../../ui/stage.ts';
 import { footerWith } from '../home.ts';
 import { raidRun } from './run.ts';
-import { loadRaidMasters, raidEntry, raidMissions, raidWorlds } from './viewModel.ts';
+import { loadRaidMasters, parseRaidRoomCode, raidEntry, raidMissions, raidWorlds } from './viewModel.ts';
 
-export function raidScene(store: Store, progression: HeaderProgression, raid: RaidService, enter: (router: Router, missionId: string, title: string) => Promise<void>, resume: (router: Router) => Promise<void>): Scene {
+export function raidScene(store: Store, progression: HeaderProgression, raid: RaidService, enter: (router: Router, missionId: string, title: string) => Promise<void>, resume: (router: Router) => Promise<void>,
+  rooms: { open(router: Router, ref: { worldId: string; roomId: string }): Promise<void> } = { open: async () => undefined }): Scene {
   return {
     assets: [...chromeAssets, ...subHeaderAssets, imageAsset('common/base.jpg')],
     bgm: music.home,
@@ -76,14 +77,42 @@ export function raidScene(store: Store, progression: HeaderProgression, raid: Ra
           }, 'linear-gradient(#d33,#811)');
         }
         if (entry.kind === 'room') {
-          textLabel(body, { x: 20, y: 170, w: 280, h: 30 }, 'You are in a raid room. Rooms are not available in this client yet; leave it to start a solo raid.', { size: 11, wrap: true });
-          return void button(80, 230, 160, 32, 'Leave room', async () => { await raid.leaveRoom(entry.ref); await load(); }, 'linear-gradient(#d33,#811)');
+          textLabel(body, { x: 20, y: 170, w: 280, h: 30 }, 'You are in a raid room.', { size: 12, align: 'center', color: '#ffe9b0' });
+          button(80, 214, 160, 34, 'Open the room', () => rooms.open(router, entry.ref));
+          return void button(80, 260, 160, 28, 'Leave room', async () => { await raid.leaveRoom(entry.ref); await load(); }, 'linear-gradient(#d33,#811)');
         }
         const missions = raidMissions(info, masters.missions);
+        const joinCode = async (code: string, password?: string) => {
+          const ref = parseRaidRoomCode(code);
+          if (!ref) throw new Error('Enter a room code like 1:123.');
+          await raid.joinRoom({ ...ref, ...(password ? { password } : {}) });
+          await rooms.open(router, ref);
+        };
+        button(8, 160, 96, 22, 'Create room', async () => {
+          const world = (await raid.worlds()).worlds.find(w => w.open_flg === 1);
+          if (!world) throw new Error('No raid world is open right now.');
+          const made = await raid.createRoom(world.world_id, { allowKick: true });
+          await rooms.open(router, { worldId: world.world_id, roomId: made.rooms[0]!.room_id });
+        }, 'linear-gradient(#35c,#127)');
+        button(112, 160, 96, 22, 'Find rooms', async () => {
+          const world = (await raid.worlds()).worlds.find(w => w.open_flg === 1);
+          if (!world) throw new Error('No raid world is open right now.');
+          const found = await raid.searchRooms({ world_id: world.world_id });
+          if (!found.length) return void await alertDialog(root, 'No open rooms right now. Create one!', { signal });
+          const pick = found[0]!;
+          if (!await confirmDialog(root, `Join ${pick.master_user_name}'s room${pick.password_flg === 1 ? ' (password protected: use a room code)' : ''}?`, { signal })) return;
+          if (pick.password_flg === 1) return void await alertDialog(root, 'This room needs a password. Ask the host for the code and password.', { signal });
+          await raid.joinRoom({ worldId: pick.world_id, roomId: pick.room_id });
+          await rooms.open(router, { worldId: pick.world_id, roomId: pick.room_id });
+        }, 'linear-gradient(#35c,#127)');
+        button(216, 160, 96, 22, 'Room code', async () => {
+          const code = window.prompt('Room code (world:room)');
+          if (code) await joinCode(code, window.prompt('Password (leave empty if none)') || undefined);
+        }, 'linear-gradient(#35c,#127)');
         const orbs = info.user[0].aube ?? 0;
-        textLabel(body, { x: 10, y: 160, w: 300, h: 14 }, `Raid orbs ${orbs} · RC ${info.user[0].rc}`, { size: 11, align: 'center', color: '#ffe9b0' });
+        textLabel(body, { x: 10, y: 188, w: 300, h: 12 }, `Raid orbs ${orbs} · RC ${info.user[0].rc} · Solo quick start:`, { size: 10, align: 'center', color: '#ffe9b0' });
         if (!missions.length) return void textLabel(body, { x: 20, y: 250, w: 280, h: 14 }, 'No raid quests are available yet.', { size: 11, align: 'center' });
-        scrollList(body, { x: 0, y: 182, w: 320, h: STAGE_H - 78 - 182 }, missions, (m, _i, box) => {
+        scrollList(body, { x: 0, y: 204, w: 320, h: STAGE_H - 78 - 204 }, missions, (m, _i, box) => {
           const c = el('div', { x: box.x, y: box.y, w: 320, h: 62 });
           c.setAttribute('role', 'button'); c.setAttribute('aria-label', m.master?.name ?? `Quest ${m.id}`);
           Object.assign(c.style, { cursor: 'pointer' });

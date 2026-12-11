@@ -143,6 +143,7 @@ export function makeBurst(s: SkillMst, levelInfo: string, level: number, fallbac
         hits: parseHits(frames[k]),
       })),
       hits: parseHits(frames[0]), targetAll: areas[0] === '2', element: s.element || fallbackElement,
+      useCasterElement: !s.element,
       // An explicit 0 means the BB drops no BC (§3); only an absent value falls back to the unit's count.
       dropChecks: dc,
     };
@@ -210,10 +211,12 @@ export function buildWaves(start: MissionWaves): Fighter[][] {
         const x = coord(px, 200), y = coord(py, 300);
         const minAct = actCount(m.min_act_count, 'min_act_count', ids) ?? 1;
         const maxAct = actCount(m.max_act_count, 'max_act_count', ids) ?? minAct;
+        const hpDamageResist = num(m.damage_resist?.split(',')[0]);
         if (maxAct < minAct) throw new BattleSetupError(`${ids}: act count range ${minAct}..${maxAct}`);
         const fighter: Fighter = {
           key: `w${w}e${i}`, side: 'enemy', unitId: m.unit_id, name: m.base_name, element: m.element,
           maxHp: m.hp, hp: m.hp, atk: m.atk, def: m.def, rec: 0, hits: parseHits(m.damage_frame),
+          ...(Number.isFinite(hpDamageResist) && { hpDamageResist }),
           dropChecks: m.drop_check_count, bc: 0, buffs: { atk: 0, def: 0, rec: 0, crit: 0, turns: 0 },
           ...(m.unit_id === 0 && m.anm_cgg && m.img_a ? { art: { cgg: m.anm_cgg, img: m.img_a, cgs: String(m.anm_cgg).replace(/^monster_cgg_/, '').replace(/\.csv$/, '') } } : {}),
           zel: m.max_zel_drop, karma: m.max_karma_drop,
