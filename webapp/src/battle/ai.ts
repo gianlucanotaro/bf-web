@@ -5,6 +5,7 @@
 // scripts/gen_ai_table.py (compact rows: p priority, c percent, t act_target, s search term, sc self conditions,
 // pc party conditions, a [type, flag_changes, counts_as_action]).
 import { elementMult } from './engine.ts';
+import type { AIMst } from '../api/generated.ts';
 
 export interface AiRow {
   p: number; c: number; t: number; s: string;
@@ -13,6 +14,31 @@ export interface AiRow {
   a: [string, number[], number];
 }
 export type AiTable = Record<string, AiRow[]>;
+
+/** Decode the condition and action lists sent in a battle's AIMst envelope. */
+export function decodeAiRows(rows: readonly AIMst[]): AiTable {
+  const table: AiTable = {};
+  for (const row of rows) {
+    const [party = '', self = ''] = row.conditions.split('#');
+    const pc: AiRow['pc'] = [];
+    for (const entry of party.split('@').filter(Boolean)) {
+      const [target, param, type] = entry.split(':');
+      if (type && type !== 'non') pc.push([type, Number(target), param ?? null]);
+    }
+    const sc: AiRow['sc'] = [];
+    for (const entry of self.split('@').filter(Boolean)) {
+      const split = entry.indexOf(':');
+      if (split >= 0) sc.push([entry.slice(0, split), entry.slice(split + 1)]);
+    }
+    const [type = '', flags = '', counts = '1'] = row.action.split('@');
+    (table[row.ai_id] ??= []).push({
+      p: row.priority, c: row.percent, t: row.act_target, s: row.search_term, pc, sc,
+      a: [type, flags.split(',').filter(Boolean).map(Number), Number(counts)],
+    });
+  }
+  for (const records of Object.values(table)) records.sort((a, b) => a.p - b.p);
+  return table;
+}
 
 const MAX_ACTIONS_PER_TURN = 64; // a free row that never stops would hang the client
 const LAST_ACTION_TERMS = ['bb_use', 'sbb_use', 'ubb_use', 'skill_use'];
@@ -32,6 +58,7 @@ export interface AiEnv {
   opposing: ReadonlySet<string>;
   /** A skill slot is usable (MonsterUnit::isSkillFree). */
   skillFree?(slot: number): boolean;
+  targetAvailable?(row: AiRow): boolean;
   random(): number;
 }
 
@@ -96,15 +123,20 @@ export class MonsterAi {
 
   /** One enemy turn: the decisions to carry out, in order. `budget` is the planned number of actions. */
   turn(turn: number, budget: number, env: AiEnv): AiDecision[] {
+    return Array.from(this.decisions(turn, budget, env));
+  }
+
+  /** Arena can resolve an action before choosing again when a row leaves the budget intact. */
+  *decisions(turn: number, budget: number, env: AiEnv): Generator<AiDecision> {
     this.thisTurn = new Map();
     this.actions = 0;
-    const out: AiDecision[] = [];
     let guard = 0;
     while (this.actions < budget && guard++ < MAX_ACTIONS_PER_TURN) {
-      const chosen = this.rows.find(row => this.passes(row, turn, env) && env.random() * 100 < row.c);
+      const chosen = this.rows.find(row => this.passes(row, turn, env)
+        && (env.targetAvailable?.(row) ?? true) && env.random() * 100 < row.c);
       if (!chosen) {
-        out.push({ type: 'attack', pool: 2, term: 'random' });
         this.actions++;
+        yield { type: 'attack', pool: 2, term: 'random' };
         continue;
       }
       const [type, flagChanges, counts] = chosen.a;
@@ -113,19 +145,19 @@ export class MonsterAi {
       this.total.set(chosen.p, (this.total.get(chosen.p) ?? 0) + 1);
       this.thisTurn.set(chosen.p, (this.thisTurn.get(chosen.p) ?? 0) + 1);
       this.lastTurn.set(chosen.p, turn);
-      out.push({ type: type as AiDecision['type'], skill: type === 'skill' ? this.selectedSkill : undefined, pool: chosen.t, term: chosen.s });
       for (const [flag, value] of deferred) this.flags[flag - 1] = value;
       if (counts) this.actions++;
       if (type === 'turn_end') this.actions = budget;
+      yield { type: type as AiDecision['type'], skill: type === 'skill' ? this.selectedSkill : undefined, pool: chosen.t, term: chosen.s };
     }
-    return out;
   }
 }
 
 interface Candidate { hp: number; maxHp: number; atk: number; def: number; element: number; bc: number; cost: number; ailed: boolean }
 
 /** search_term: choose one target from the pool (BattleUnit::searchAiTarget). Returns an index or -1. */
-export function searchTarget(term: string, pool: readonly Candidate[], actorElement: number, random: () => number): number {
+export function searchTarget(term: string, pool: readonly Candidate[], actorElement: number, random: () => number,
+  fallback = true): number {
   if (!pool.length) return -1;
   const all = pool.map((_, i) => i);
   const pick = (ids: number[]) => ids[Math.floor(random() * ids.length)]!;
@@ -135,7 +167,10 @@ export function searchTarget(term: string, pool: readonly Candidate[], actorElem
     return pick(all.filter(i => v[i] === extreme));
   };
   const pct = (c: Candidate) => (c.maxHp ? (c.hp / c.maxHp) * 100 : 0);
-  const filtered = (ok: (c: Candidate) => boolean) => { const ids = all.filter(i => ok(pool[i]!)); return ids.length ? pick(ids) : pick(all); };
+  const filtered = (ok: (c: Candidate) => boolean) => {
+    const ids = all.filter(i => ok(pool[i]!));
+    return ids.length ? pick(ids) : fallback ? pick(all) : -1;
+  };
   switch (term) {
     case 'hp_min': return best(c => c.hp, false);
     case 'hp_max': return best(c => c.hp, true);

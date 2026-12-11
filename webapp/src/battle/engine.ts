@@ -9,7 +9,8 @@
 import { MonsterAi, searchTarget } from './ai.ts';
 import { decodePassive } from './passives.ts';
 import { PROC_REGISTRY } from './procs/index.ts';
-import { fill, heal, setEffect, stats, value, type Effect, type TimedEffect } from './procs/types.ts';
+import { fill, gaugeCapacity, heal, setEffect, stats, value, type Effect, type TimedEffect } from './procs/types.ts';
+import type { ExtraPassiveSource } from './extra.ts';
 import { inflict } from './procs/status.ts';
 
 export type Element = 1 | 2 | 3 | 4 | 5 | 6;
@@ -76,6 +77,8 @@ export class BattleSetupError extends Error {
 }
 
 export interface Fighter {
+  /** Monsters without a unit model (raid bosses): their own cgg / sheet / cgs files under content/monster. */
+  art?: { cgg: string; img: string; cgs: string };
   key: string; side: 'player' | 'enemy'; unitId: number; name: string; element: number;
   /** Fixed screen slot (0..5) when it differs from the party order: the friend's helper unit is slot 5. */
   slot?: number;
@@ -83,6 +86,8 @@ export interface Fighter {
   hits: Hit[]; dropChecks: number;
   /** BB gauge in BC (100 gauge points = 1 BC, §3). */
   bc: number; burst?: BurstDef;
+  /** SBB segment, charged after the BB segment. */
+  sbb?: BurstDef;
   /** Current buff % per stat; `turns` is the longest remaining duration (kept for display). */
   buffs: { atk: number; def: number; rec: number; turns: number; crit?: number };
   /** Remaining turns per stat buff; each stat expires on its own (§2 proc 5). */
@@ -90,6 +95,9 @@ export interface Fighter {
   /** Stat percentages from the party's leader skills and this fighter's eligible extra passives. */
   ls?: { atk: number; def: number; rec: number; crit: number };
   extraPassives?: LeaderPassive[];
+  extraPassiveSource?: ExtraPassiveSource;
+  /** Own leader skill, resolved for modes that can change the leader in battle. */
+  leaderPassives?: LeaderPassive[];
   hot?: { lo: number; hi: number; recPct: number; turns: number };
   baseMaxHp?: number;
   maxHpBoost?: { flat: number; pct: number };
@@ -99,19 +107,21 @@ export interface Fighter {
   passiveHot?: Fighter['hot'];
   ailments?: Record<number, number>;
   guarding?: boolean;
-  // Enemy-only (MonsterMst, §4/§7). `ai` / `skills` / `actRate` come from the monster's ai_id and monster_skill_id (setup.ts).
+  // AI applies to both Arena squads. Monster skills and actRate are from MonsterMst (§4/§7).
   ai?: MonsterAi; skills?: BurstDef[]; actRate?: number;
   zel?: number; karma?: number; zelDrops?: number; karmaDrops?: number;
   minAct?: number; maxAct?: number;
   pos?: { x: number; y: number };
 }
 
-export type Action = 'attack' | 'burst' | 'guard';
+export type Action = 'attack' | 'burst' | 'sbb' | 'guard';
 
 export type BattleEvent =
   | { t: 'wave'; wave: number; enemies: Fighter[] }
   /** The active squad was wiped and the next one stepped in (Trials: three squads); `party` is the new squad. */
   | { t: 'squad'; index: number; party: Fighter[] }
+  | { t: 'strategySwap'; outgoing: string; incoming: string; slot: number }
+  | { t: 'strategyLeaders'; leader?: string; helper?: string }
   | { t: 'turn'; turn: number }
   | { t: 'attack'; actor: string; target: string; burst?: boolean }
   | { t: 'hit'; actor: string; target: string; dmg: number; crit: boolean; weak: boolean; resisted?: boolean; spark?: boolean; hitIndex: number; frame?: number }
@@ -123,7 +133,9 @@ export type BattleEvent =
   | { t: 'buff'; target: string; stat: 'atk' | 'def' | 'rec' | 'crit'; pct: number; turns: number }
   | { t: 'bc'; target: string; bc: number }
   | { t: 'crystal'; kind: 'bc' | 'hc'; from: string; to: string; amount: number }
-  | { t: 'death'; target: string }
+  | { t: 'death'; target: string; tier?: BurstDef['tier']; weak?: boolean }
+  | { t: 'skill'; actor: string; tier: NonNullable<BurstDef['tier']> }
+  | { t: 'overkill'; actor: string; target: string; hits: number }
   | { t: 'drops'; zel: number; karma: number; bc: number; hc: number; from?: string }
   | { t: 'enemyPhase' }
   | { t: 'end'; win: boolean };
@@ -164,8 +176,8 @@ const NO_MODS: ActionMods = { atkPct: 0, atkAdd: 0, critPct: 0, bcPct: 0, hcPct:
 export const SKIPPED_PROCS = new Set<number>();
 
 /** Apply shared leader bonuses and resolved extra skills together, so HP is scaled and rounded once. */
-export function applyPartyPassives(party: Fighter[], shared: LeaderPassive[]) {
-  const elementCount = new Set(party.map((m) => m.element).filter(Boolean)).size;
+export function applyPartyPassives(party: Fighter[], shared: LeaderPassive[], lineup = party) {
+  const elementCount = new Set(lineup.map((m) => m.element).filter(Boolean)).size;
   for (const f of party) {
     if (f.ls) continue;
     const passives = f.extraPassives ? shared.concat(f.extraPassives) : shared;
@@ -191,7 +203,11 @@ export function applyPartyPassives(party: Fighter[], shared: LeaderPassive[]) {
         f.hot = { ...p.hot };
         if (p.hot.turns === Infinity) f.passiveHot = f.hot;
       }
-      if (p.bcCostPct && f.burst) f.burst.cost = Math.max(0, f.burst.cost * (1 - p.bcCostPct / 100));
+      if (p.bcCostPct) {
+        for (const burst of [f.burst, f.sbb]) {
+          if (burst) burst.cost = Math.max(0, burst.cost * (1 - p.bcCostPct / 100));
+        }
+      }
     }
   }
 }
@@ -259,9 +275,9 @@ export function disableUnsupportedBurst(b: BurstDef, who: string): boolean {
 }
 
 /** Throw a BattleSetupError unless the burst's cost, hits and implemented-proc params are finite and in range. */
-export function validateBurst(b: BurstDef, who = `burst ${b.id}`) {
+export function validateBurst(b: BurstDef, who = `burst ${b.id}`, allowFree = false) {
   const bad = (field: string, v: unknown) => { throw new BattleSetupError(`${who}: invalid ${field} ${String(v)}`); };
-  if (!Number.isFinite(b.cost) || b.cost <= 0) bad('cost', b.cost);
+  if (!Number.isFinite(b.cost) || b.cost < 0 || (!allowFree && b.cost === 0)) bad('cost', b.cost);
   if (b.dropChecks !== undefined && (!Number.isFinite(b.dropChecks) || b.dropChecks < 0)) bad('drop checks', b.dropChecks);
   for (const h of b.hits) if (!Number.isFinite(h.frame) || !Number.isFinite(h.pct)) bad('hit', `${h.frame}:${h.pct}`);
   for (const p of b.procs) {
@@ -272,7 +288,7 @@ export function validateBurst(b: BurstDef, who = `burst ${b.id}`) {
 }
 
 /** Throw a BattleSetupError unless every numeric field the engine computes with is finite and in range. */
-export function validateFighter(f: Fighter) {
+export function validateFighter(f: Fighter, allowFreeBurst = false) {
   const bad = (field: string, v: unknown) => { throw new BattleSetupError(`${f.key}: invalid ${field} ${String(v)}`); };
   for (const k of ['maxHp', 'hp', 'atk', 'def', 'rec', 'bc', 'dropChecks'] as const) {
     if (!Number.isFinite(f[k]) || f[k] < 0) bad(k, f[k]);
@@ -284,7 +300,9 @@ export function validateFighter(f: Fighter) {
   }
   if (f.minAct !== undefined && f.maxAct !== undefined && f.maxAct < f.minAct) bad('act range', `${f.minAct}..${f.maxAct}`);
   if (f.ls) for (const [k, v] of Object.entries(f.ls)) if (!Number.isFinite(v)) bad(`leader ${k}`, v);
-  if (f.burst) validateBurst(f.burst, `${f.key} burst ${f.burst.id}`);
+  for (const burst of [f.burst, f.sbb]) {
+    if (burst) validateBurst(burst, `${f.key} burst ${burst.id}`, allowFreeBurst);
+  }
 }
 
 export class Battle {
@@ -304,16 +322,24 @@ export class Battle {
   private hitLog = new Map<string, { actor: string; frame: number }[]>();
   /** Original zel/karma drop counts per enemy, so each payout slice stays max / count (§4). */
   private dropCounts = new WeakMap<Fighter, { zel: number; karma: number }>();
+  private readonly arena: boolean;
+  private readonly firstSide: Fighter['side'];
 
   /** Throws BattleSetupError on malformed fighters (non-finite stats, burst cost or params). */
-  constructor(party: Fighter[], waves: Fighter[][], seed = Date.now(), leader?: LeaderSkill) {
+  constructor(party: Fighter[], waves: Fighter[][], seed = Date.now(), leader?: LeaderSkill, mode: 'quest' | 'arena' = 'quest',
+    firstSide: Fighter['side'] = 'player') {
     this.party = party;
     this.waves = waves;
     this.rand = rng(seed);
+    this.arena = mode === 'arena';
+    this.firstSide = firstSide;
+    if (this.arena) this.phase = firstSide;
     applyPartyPassives(this.party, leader?.passives ?? (leader ? [leader] : []));
+    if (this.arena) applyPartyPassives(this.enemies, []);
     for (const f of [...party, ...waves.flat()]) {
       if (f.burst && disableUnsupportedBurst(f.burst, f.key)) f.burst = undefined;
-      validateFighter(f);
+      if (f.sbb && disableUnsupportedBurst(f.sbb, f.key)) f.sbb = undefined;
+      validateFighter(f, this.arena);
     }
     for (const e of waves.flat()) this.dropCounts.set(e, { zel: e.zelDrops ?? 0, karma: e.karmaDrops ?? 0 });
     // Waves with no living enemies are skipped (they would otherwise stall the battle).
@@ -335,8 +361,15 @@ export class Battle {
   // ---------- queries ----------
   get enemies(): Fighter[] { return this.waves[this.wave] ?? []; }
   alive(list: Fighter[]) { return list.filter((f) => f.hp > 0); }
-  get over(): boolean { return this.phase === 'over' || this.alive(this.party).length === 0 || this.wave >= this.waves.length; }
+  protected canReplaceWipedParty(): boolean { return false; }
+  protected onTurnCompleted(_events: BattleEvent[]): void {}
+  protected onPartyHealthChanged(_events: BattleEvent[]): void {}
+  get over(): boolean {
+    return this.phase === 'over' || this.wave >= this.waves.length
+      || (!this.alive(this.party).length && !this.canReplaceWipedParty());
+  }
   canBurst(f: Fighter): boolean { return !!f.burst && !f.ailments?.[5] && f.hp > 0 && f.bc >= f.burst.cost; }
+  canSbb(f: Fighter): boolean { return !!f.sbb && !f.ailments?.[5] && f.hp > 0 && f.bc >= gaugeCapacity(f)!; }
   canAct(f: Fighter): boolean { return this.phase === 'player' && !f.ailments?.[6] && f.side === 'player' && f.hp > 0 && !this.acted.has(f.key); }
   /** True once every living party member has acted this turn. */
   get allActed(): boolean { return this.alive(this.party).every((p) => !this.canAct(p)); }
@@ -352,10 +385,17 @@ export class Battle {
     return [{ t: 'wave', wave: this.wave, enemies: this.enemies }, { t: 'turn', turn: this.turn }];
   }
 
+  /** A shared raid encounter can resolve while this player's battle is open. */
+  settle(win: boolean): BattleEvent[] {
+    const events: BattleEvent[] = [];
+    if (this.phase !== 'over' || this.result.win !== win) this.finish(win, events);
+    return events;
+  }
+
   /** Emit the 'end' event once if the battle is decided but not yet finalized. */
   private finishIfDecided(ev: BattleEvent[]): boolean {
     if (this.phase === 'over') return false;
-    if (!this.alive(this.party).length && !this.nextSquad(ev)) { this.finish(false, ev); return true; }
+    if (!this.alive(this.party).length && !this.canReplaceWipedParty() && !this.nextSquad(ev)) { this.finish(false, ev); return true; }
     if (this.wave >= this.waves.length) { this.finish(true, ev); return true; }
     return false;
   }
@@ -422,6 +462,7 @@ export class Battle {
   /** One unit acts immediately (§7). Returns the events; does not start the enemy phase. */
   act(key: string, action: Action = 'attack', targetKey?: string, startFrame = 0): BattleEvent[] {
     const ev: BattleEvent[] = [];
+    if (this.arena) return ev;
     if (this.finishIfDecided(ev)) return ev;
     const a = this.party.find((p) => p.key === key);
     if (!a || !this.canAct(a) || !this.alive(this.enemies).length) return ev;
@@ -431,6 +472,9 @@ export class Battle {
       ev.push({ t: 'guard', target: key });
       const gain = a.effects?.guardFill;
       if (gain) fill(a, gain.value, gain.percentFill ?? 0, ev);
+    } else if (action === 'sbb' && this.canSbb(a)) {
+      this.lastAction.set(key, 'sbb_use');
+      this.burst(a, ev, startFrame, targetKey, a.sbb);
     } else if (action === 'burst' && this.canBurst(a)) {
       this.lastAction.set(key, 'bb_use');
       this.burst(a, ev, startFrame, targetKey);
@@ -447,7 +491,8 @@ export class Battle {
   /** Enemy phase (§7), then a new player turn. */
   endPlayerPhase(): BattleEvent[] {
     const ev: BattleEvent[] = [];
-    if (this.finishIfDecided(ev) || this.over || this.phase !== 'player') return ev;
+    if (this.arena) return ev;
+    if (this.finishIfDecided(ev) || this.over || this.phase !== 'player' || !this.alive(this.party).length) return ev;
     this.phase = 'enemy';
     ev.push({ t: 'enemyPhase' });
     for (const e of this.alive(this.enemies)) {
@@ -461,7 +506,8 @@ export class Battle {
         this.attack(e, undefined, ev, NO_MODS, e.hits, e.element, false, 0, 0);
       }
     }
-    if (!this.alive(this.party).length && !this.nextSquad(ev)) { this.finish(false, ev); return ev; }
+    this.onTurnCompleted(ev);
+    if (this.finishIfDecided(ev)) return ev;
     this.newTurn(ev);
     return ev;
   }
@@ -498,6 +544,75 @@ export class Battle {
     }
   }
 
+  /** Run one Arena side turn. The Arena controller applies the clock and settles the result. */
+  stepArenaTurn(): BattleEvent[] {
+    const ev: BattleEvent[] = [];
+    if (!this.arena || this.finishIfDecided(ev) || this.phase === 'over') return ev;
+    const player = this.phase === 'player';
+    const allies = player ? this.party : this.enemies;
+    const foes = player ? this.enemies : this.party;
+    this.hitLog.clear();
+    this.turnDamage = 0;
+    if (!player) ev.push({ t: 'enemyPhase' });
+    if (this.turn > 1) {
+      for (const f of allies) this.tickRecovery(f, ev);
+      for (const f of allies) this.tickEffects(f, ev);
+    }
+    const opposing = new Set(foes.flatMap(f => this.lastAction.get(f.key) ?? []));
+    if (['bb_use', 'sbb_use', 'ubb_use'].some(term => opposing.has(term))) opposing.add('skill_use');
+    for (const f of allies) this.lastAction.delete(f.key);
+    for (const f of this.alive(allies)) {
+      if (f.hp <= 0 || f.ailments?.[6] || !this.alive(foes).length) continue;
+      this.arenaAiTurn(f, allies, foes, opposing, ev);
+    }
+    this.result.maxTurnDamage = Math.max(this.result.maxTurnDamage, this.turnDamage);
+    if (!this.alive(this.party).length) this.finish(false, ev);
+    else if (!this.alive(this.enemies).length) this.finish(true, ev);
+    else {
+      this.phase = player ? 'enemy' : 'player';
+      if (this.phase === this.firstSide) ev.push({ t: 'turn', turn: ++this.turn });
+    }
+    return ev;
+  }
+
+  private arenaAiTurn(actor: Fighter, allies: Fighter[], foes: Fighter[], opposing: ReadonlySet<string>, ev: BattleEvent[]) {
+    const targetIn = (pool: number, term: string, random: () => number) => {
+      const units = this.alive(pool === 1 ? allies : foes);
+      const candidates = units.map(f => ({
+        hp: f.hp, maxHp: f.maxHp, atk: this.totalAtk(f), def: this.totalDef(f), element: f.element,
+        bc: f.bc, cost: f.burst?.cost ?? f.sbb?.cost ?? 0, ailed: Object.keys(f.ailments ?? {}).length > 0,
+      }));
+      return units[searchTarget(term, candidates, actor.element, random, false)];
+    };
+    const decisions = actor.ai?.decisions(this.turn, 1, {
+      get hpPct() { return actor.hp / actor.maxHp * 100; },
+      opposing,
+      skillFree: slot => ((slot === 0 || slot === 2) && this.canSbb(actor))
+        || ((slot === 0 || slot === 1) && this.canBurst(actor)),
+      random: this.rand,
+      targetAvailable: row => !['attack', 'skill'].includes(row.a[0]) || !!targetIn(row.t, row.s, () => 0),
+    }) ?? [{ type: 'attack', pool: 2, term: 'random' }];
+    for (const d of decisions) {
+      if (!this.alive(foes).length) break;
+      if (d.type === 'guard') {
+        actor.guarding = true;
+        ev.push({ t: 'guard', target: actor.key });
+        const gain = actor.effects?.guardFill;
+        if (gain) fill(actor, gain.value, gain.percentFill ?? 0, ev);
+      } else if (d.type === 'skill' && this.canSbb(actor)) {
+        this.lastAction.set(actor.key, 'sbb_use');
+        this.burst(actor, ev, 0, undefined, actor.sbb);
+      } else if (d.type === 'skill' && this.canBurst(actor)) {
+        this.lastAction.set(actor.key, 'bb_use');
+        this.burst(actor, ev, 0);
+      } else if (d.type === 'attack' || d.type === 'skill') {
+        this.lastAction.set(actor.key, 'attack');
+        const target = d.pool === 1 ? undefined : targetIn(d.pool, d.term, this.rand);
+        this.attack(actor, target, ev, NO_MODS, actor.hits, actor.element, false, 0, actor.dropChecks);
+      }
+    }
+  }
+
   /** Convenience: run the given orders, then the enemy phase. */
   playTurn(orders: { key: string; action: Action; target?: string }[]): BattleEvent[] {
     const ev: BattleEvent[] = [];
@@ -521,7 +636,7 @@ export class Battle {
 
   // ---------- internals ----------
   private attack(a: Fighter, target: Fighter | undefined, ev: BattleEvent[], mods: ActionMods, hits: Hit[], element: number,
-    targetAll: boolean, startFrame: number, dropChecks: number, elements: number[] = [], drain?: [number, number]) {
+    targetAll: boolean, startFrame: number, dropChecks: number, elements: number[] = [], drain?: [number, number], tier?: BurstDef['tier']) {
     const foes = this.alive(a.side === 'player' ? this.enemies : this.party);
     const targets = targetAll ? foes : [target && target.hp > 0 ? target : this.pick(foes)].filter((x): x is Fighter => !!x);
     if (!targets.length) return;
@@ -530,29 +645,31 @@ export class Battle {
     const attackElements = [element, ...elements.filter(Boolean)];
     for (let e = 1; e <= 6; e++) if (value(a, `element${e}`)) attackElements.push(e);
     let actionDamage = 0;
+    const reflections: { actor: Fighter; damage: number }[] = [];
     for (const d of targets) {
       const effective = attackElements.reduce((best, e) => elementMult(e, d.element) > elementMult(best, d.element) ? e : best);
       const total = this.calcAttack(a, d, effective, crit, mods);
       const weak = elementMult(effective, d.element) > 1;
       const resisted = elementMult(effective, d.element) < 1;
       let dealt = 0;
+      let overkillHits = 0;
       hits.forEach((h, i) => {
-        if (d.hp <= 0) return;
+        if (d.hp <= 0) { overkillHits++; return; }
         const frame = startFrame + h.frame;
         let dmg = Math.max(1, Math.floor((total * h.pct) / 100));
-        const spark = a.side === 'player' && this.isSpark(a.key, d.key, frame);
+        const spark = (this.arena || a.side === 'player') && this.isSpark(a.key, d.key, frame);
         if (spark) {
           const bonus = value(a, 'sparkDamage') + value(a, 'selfSpark') + value(d, 'sparkVulnerability') + this.trigger(a, 'sparkCrit');
           const mult = RULES.sparkMult - 0.5 * value(d, 'sparkBaseResist') / 100 + bonus * (1 - value(d, 'sparkBuffResist') / 100) / 100;
           dmg = Math.floor(dmg * Math.max(1, mult));
-          this.result.sparks++;
+          if (a.side === 'player') this.result.sparks++;
           ev.push({ t: 'spark', actor: a.key, target: d.key, frame });
         }
         d.hp = Math.max(0, d.hp - dmg);
         dealt += dmg;
         this.turnDamage += a.side === 'player' ? dmg : 0;
         ev.push({ t: 'hit', actor: a.key, target: d.key, dmg, crit, weak, resisted, spark, hitIndex: i, frame });
-        if (a.side === 'player') this.hitDrops(a, d, dropChecks, mods, spark, ev);
+        if (this.arena || a.side === 'player') this.hitDrops(a, d, dropChecks, mods, spark, ev);
         if (spark) {
           const bc = this.trigger(a, 'bcSpark'), hp = this.trigger(a, 'healSpark');
           if (bc) fill(a, bc, 0, ev);
@@ -560,6 +677,9 @@ export class Battle {
         }
       });
       if (d.hp > 0) {
+        const reflected = Math.floor(dealt * this.trigger(d, 'reflectDamage') / 100);
+        if (reflected) reflections.push({ actor: d, damage: reflected });
+        for (let id = 1; id <= 6; id++) inflict(a, id, value(d, `counterAilment${id}`), pct => this.chance(pct), ev);
         const hp = this.trigger(d, 'healHit'), bc = this.trigger(d, 'bcHit');
         if (hp) heal(d, Math.floor(dealt * hp / 100), ev);
         if (bc) fill(d, bc, 0, ev);
@@ -574,11 +694,21 @@ export class Battle {
       }
       actionDamage += dealt;
       if (a.side === 'player') this.result.oneAttackDamage = Math.max(this.result.oneAttackDamage, dealt);
-      if (d.hp <= 0) { d.guarding = false; ev.push({ t: 'death', target: d.key }); }
+      if (d.hp <= 0) {
+        d.guarding = false;
+        ev.push(this.arena ? { t: 'death', target: d.key, tier, weak } : { t: 'death', target: d.key });
+        if (this.arena && overkillHits) ev.push({ t: 'overkill', actor: a.key, target: d.key, hits: overkillHits });
+      }
     }
     // exitAction uses the actor's entire damage log, including every AoE target.
     const absorb = (drain ? this.range(...drain) : 0) + this.trigger(a, 'drain');
     if (absorb) heal(a, Math.floor(actionDamage * absorb / 100), ev);
+    for (const { actor, damage } of reflections) {
+      // Native reflected damage clears DamageData's death flag.
+      a.hp = Math.max(1, a.hp - damage);
+      ev.push({ t: 'hit', actor: actor.key, target: a.key, dmg: damage, crit: false, weak: false, hitIndex: 0 });
+    }
+    if (a.side === 'enemy') this.onPartyHealthChanged(ev);
   }
 
   /** Spark (§5): another party unit hit the same target within the window this phase. */
@@ -593,36 +723,38 @@ export class Battle {
   /** Per-hit BC / HC / zel / karma drops (§3, §4). */
   private hitDrops(a: Fighter, d: Fighter, checks: number, mods: ActionMods, spark: boolean, ev: BattleEvent[]) {
     const x2 = spark ? 2 : 1;
+    const mine = a.side === 'player';
+    const allies = mine ? this.party : this.enemies;
     let bc = 0;
     for (let i = 0; i < checks; i++) if (this.chance((RULES.bcChance + mods.bcPct + value(a, 'bcDrop')) * x2)) bc++;
     for (let i = 0; i < bc; i++) {
-      const to = this.pick(this.alive(this.party));
+      const to = this.pick(this.alive(allies));
       if (!to) break;
       const gain = to.ailments?.[5] ? 0 : Math.max(0, 1 + value(to, 'bcEfficacy') / 100);
-      to.bc = to.burst ? Math.min(to.burst.cost, to.bc + gain) : to.bc + gain;
-      this.result.bcCollected++;
+      to.bc = Math.min(gaugeCapacity(to) ?? Infinity, to.bc + gain);
+      if (mine) this.result.bcCollected++;
       ev.push({ t: 'crystal', kind: 'bc', from: d.key, to: to.key, amount: 1 }, { t: 'bc', target: to.key, bc: to.bc });
     }
     let hc = 0;
     if (this.chance((RULES.hcChance + mods.hcPct + value(a, 'hcDrop')) * x2)) {
-      const hurt = this.alive(this.party).filter((p) => p.hp < p.maxHp);
-      const to = this.pick(hurt.length ? hurt : this.alive(this.party));
+      const hurt = this.alive(allies).filter((p) => p.hp < p.maxHp);
+      const to = this.pick(hurt.length ? hurt : this.alive(allies));
       if (to) {
         const amount = Math.max(1, Math.floor(this.totalRec(to) / this.randf(RULES.hcDivMin, RULES.hcDivMax) * Math.max(0, 1 + value(to, 'hcEfficacy') / 100)));
         to.hp = Math.min(to.maxHp, to.hp + amount);
         hc = 1;
-        this.result.hcCollected++;
+        if (mine) this.result.hcCollected++;
         ev.push({ t: 'crystal', kind: 'hc', from: d.key, to: to.key, amount: 1 }, { t: 'heal', target: to.key, amount });
       }
     }
     let zel = 0, karma = 0;
     // Each drop is max / original drop count (§4), so the total never exceeds the max.
     const counts = this.dropCounts.get(d) ?? { zel: d.zelDrops ?? 0, karma: d.karmaDrops ?? 0 };
-    if ((d.zelDrops ?? 0) > 0 && this.chance(RULES.zelChance * x2)) {
+    if (!this.arena && (d.zelDrops ?? 0) > 0 && this.chance(RULES.zelChance * x2)) {
       zel = Math.floor((d.zel ?? 0) / Math.max(1, counts.zel));
       d.zelDrops!--;
     }
-    if ((d.karmaDrops ?? 0) > 0 && this.chance(RULES.karmaChance * x2)) {
+    if (!this.arena && (d.karmaDrops ?? 0) > 0 && this.chance(RULES.karmaChance * x2)) {
       karma = Math.floor((d.karma ?? 0) / Math.max(1, counts.karma));
       d.karmaDrops!--;
     }
@@ -638,10 +770,12 @@ export class Battle {
     const mine = a.side === 'player';
     const alliesOf = mine ? this.party : this.enemies;
     const foesOf = mine ? this.enemies : this.party;
-    if (!skill) {
-      a.bc -= b.cost;
-      this.result.burstsUsed++;
+    const tier = b === a.sbb ? 'sbb' : b.tier ?? 'bb';
+    if (!skill || (mine && !item) || (this.arena && !item)) {
+      a.bc -= tier === 'sbb' && b === a.sbb ? gaugeCapacity(a)! : b.cost;
+      if (mine) this.result.burstsUsed++;
       ev.push({ t: 'bc', target: a.key, bc: a.bc });
+      if (this.arena) ev.push({ t: 'skill', actor: a.key, tier });
     }
     let attacked = item;
     const announce = () => {
@@ -665,14 +799,15 @@ export class Battle {
           return target ? [target] : [];
         },
         attack: (mods, elements, drain) => {
-          mods.atkPct += value(a, `${b.tier ?? 'bb'}Atk`);
+          mods.atkPct += value(a, `${tier}Atk`);
           this.attack(a, selected, ev, mods, p.hits ?? b.hits, b.element || a.element,
-            p.targetAll ?? b.targetAll, startFrame, b.dropChecks ?? a.dropChecks, elements, drain);
+            p.targetAll ?? b.targetAll, startFrame, b.dropChecks ?? a.dropChecks, elements, drain, tier);
           attacked = true;
         },
       });
     }
     if (!attacked) ev.push({ t: 'attack', actor: a.key, target: a.key, burst: true });
+    this.onPartyHealthChanged(ev);
   }
 
   /**
@@ -680,7 +815,7 @@ export class Battle {
    * (or all allies) without spending gauge or the unit's action. Returns [] when it cannot be used.
    */
   useItem(itemId: number, def: BurstDef, targetKey?: string): BattleEvent[] {
-    if (this.over) return [];
+    if (this.arena || this.over || !this.alive(this.party).length) return [];
     const target = this.party.find(f => f.key === targetKey) ?? this.alive(this.party)[0];
     if (!target) return [];
     const ev: BattleEvent[] = [];
@@ -705,43 +840,47 @@ export class Battle {
     this.acted.clear();
     this.hitLog.clear();
     this.turnDamage = 0;
-    for (const p of this.party) {
-      p.guarding = false;
-      if (p.buffs.turns > 0) {
-        const bt = this.buffTurns(p);
-        for (const k of ['atk', 'def', 'rec', 'crit'] as const) {
-          if (bt[k] > 0 && --bt[k] === 0) p.buffs[k] = 0;
-        }
-        p.buffs.turns = Math.max(bt.atk, bt.def, bt.rec, bt.crit);
-      }
-      if (p.hot && p.hp > 0) {
-        const amount = this.randi(p.hot.lo, p.hot.hi) + Math.floor((this.totalRec(p) * (1 + p.hot.recPct / 100)) / 10);
-        p.hp = Math.min(p.maxHp, p.hp + amount);
-        ev.push({ t: 'heal', target: p.key, amount });
-        if (--p.hot.turns <= 0) p.hot = p.passiveHot;
-      }
-    }
-    for (const f of [...this.party, ...this.enemies]) {
-      f.guarding = false;
-      if (f.hp > 0 && f.ailments?.[1]) {
-        const loss = Math.min(f.hp - 1, Math.floor(f.maxHp / 10));
-        f.hp -= loss;
-        ev.push({ t: 'poison', target: f.key, amount: loss });
-      }
-      if (f.hp > 0 && value(f, 'bcTurn')) fill(f, value(f, 'bcTurn'), 0, ev);
-      for (const [id, turns] of Object.entries(f.ailments ?? {})) {
-        if (turns <= 1) delete f.ailments![+id];
-        else f.ailments![+id] = turns - 1;
-      }
-      for (const key of Object.keys(f.effects ?? {}) as Effect[]) {
-        if (--f.effects![key]!.turns <= 0) {
-          const permanent = f.passiveEffects?.[key];
-          if (permanent) f.effects![key] = permanent;
-          else delete f.effects![key];
-        }
-      }
-    }
+    for (const p of this.party) this.tickRecovery(p, ev);
+    for (const f of [...this.party, ...this.enemies]) this.tickEffects(f, ev);
     ev.push({ t: 'turn', turn: this.turn });
+  }
+
+  private tickRecovery(f: Fighter, ev: BattleEvent[]) {
+    f.guarding = false;
+    if (f.buffs.turns > 0) {
+      const bt = this.buffTurns(f);
+      for (const k of ['atk', 'def', 'rec', 'crit'] as const) {
+        if (bt[k] > 0 && --bt[k] === 0) f.buffs[k] = 0;
+      }
+      f.buffs.turns = Math.max(bt.atk, bt.def, bt.rec, bt.crit);
+    }
+    if (f.hot && f.hp > 0) {
+      const amount = this.randi(f.hot.lo, f.hot.hi) + Math.floor((this.totalRec(f) * (1 + f.hot.recPct / 100)) / 10);
+      f.hp = Math.min(f.maxHp, f.hp + amount);
+      ev.push({ t: 'heal', target: f.key, amount });
+      if (--f.hot.turns <= 0) f.hot = f.passiveHot;
+    }
+  }
+
+  private tickEffects(f: Fighter, ev: BattleEvent[]) {
+    f.guarding = false;
+    if (f.hp > 0 && f.ailments?.[1]) {
+      const loss = Math.min(f.hp - 1, Math.floor(f.maxHp / 10));
+      f.hp -= loss;
+      ev.push({ t: 'poison', target: f.key, amount: loss });
+    }
+    if (f.hp > 0 && value(f, 'bcTurn')) fill(f, value(f, 'bcTurn'), 0, ev);
+    for (const [id, turns] of Object.entries(f.ailments ?? {})) {
+      if (turns <= 1) delete f.ailments![+id];
+      else f.ailments![+id] = turns - 1;
+    }
+    for (const key of Object.keys(f.effects ?? {}) as Effect[]) {
+      if (--f.effects![key]!.turns <= 0) {
+        const permanent = f.passiveEffects?.[key];
+        if (permanent) f.effects![key] = permanent;
+        else delete f.effects![key];
+      }
+    }
   }
 
   private nextWaveIfCleared(ev: BattleEvent[]): boolean {
@@ -750,6 +889,7 @@ export class Battle {
     // Skip waves that have no living enemies.
     while (this.wave < this.waves.length && !this.alive(this.enemies).length) this.wave++;
     if (this.wave >= this.waves.length) { this.finish(true, ev); return true; }
+    this.onTurnCompleted(ev);
     ev.push({ t: 'wave', wave: this.wave, enemies: this.enemies });
     this.newTurn(ev);
     return true;

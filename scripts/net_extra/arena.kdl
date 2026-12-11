@@ -1,0 +1,40 @@
+// The boot handler can acknowledge a retire with an empty body.
+json ArenaRetireResp {
+    field arena_info type="[UserArenaInfo]" {
+        key "8jBJ7uKR"
+        optional #true
+    }
+}
+
+// ArenaBattleEndRequest::createBody at 0x139e898. The server reads these
+// directly in DailyChallenges.cpp::progressFromArenaEnd.
+extend ArenaBattleEndEntry {
+    field perfect type="str" {
+        key "s92RgSwp"
+        optional #true
+    }
+    field overkill_count type="str" {
+        key "Wnc6A31E"
+        optional #true
+    }
+    field bb_knockdown_count type="str" {
+        key "XRoD9Hg7"
+        optional #true
+    }
+    field bb_kill_count type="str" {
+        key "GRCVD1i8"
+        optional #true
+    }
+    field sbb_kill_count type="str" {
+        key "Uy15wSJd"
+        optional #true
+    }
+    field ubb_kill_count type="str" {
+        key "EfwspXXo"
+        optional #true
+    }
+    field defeated_unit_ids type="str" {
+        key "sQ2aMk8B"
+        optional #true
+    }
+}

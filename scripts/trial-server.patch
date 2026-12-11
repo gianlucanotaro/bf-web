@@ -1,0 +1,134 @@
+diff --git a/server/gimuserver/gme/handlers/Mission.cpp b/server/gimuserver/gme/handlers/Mission.cpp
+index 6113686..882bc21 100644
+--- a/server/gimuserver/gme/handlers/Mission.cpp
++++ b/server/gimuserver/gme/handlers/Mission.cpp
+@@ -318,6 +318,18 @@ std::vector<std::pair<uint32_t, uint32_t>> parseItemDrops(const std::string& ite
+ 	return items;
+ }
+ 
++// A free Research Lab replay requires a real prior clear by this player.
++// Sandbox permits and client request fields do not count as clear history.
++drogon::Task<bool> isLabReplay(const db::Database database, const gme::UserIdentity& identity, int32_t missionId)
++{
++	if (!gme::isResearchLabMission(missionId))
++		co_return false;
++	const auto rows = co_await database->execSqlCoro(
++		"SELECT 1 FROM user_campaign_missions WHERE user_id = $1 AND mission_id = $2 AND state = 2;",
++		identity.userId, std::to_string(missionId));
++	co_return !rows.empty();
++}
++
+ std::string encodeUnitDrops(
+ 	const std::vector<UserUnitInfo>& unitDrops,
+ 	const std::vector<bool>& newFlags)
+@@ -819,6 +831,7 @@ HANDLEF(MissionEnd)
+ 			// Parsed before anything is paid: a malformed log fails the whole
+ 			// result inside this transaction rather than being half-applied.
+ 			const auto usedItems = gme::parseUseItemLog(req.battle_result.use_item_log);
++			const auto labReplay = co_await isLabReplay(transaction, identity, static_cast<int32_t>(missionId));
+ 
+ 			// HONOR for the Summoner Helper this run borrowed.  MissionStart
+ 			// recorded who it was; the amount is the one the card promised
+@@ -836,7 +849,7 @@ HANDLEF(MissionEnd)
+ 			const auto helperWasFriend =
+ 				co_await gme::isFriend(transaction, identity, helperUserId);
+ 			const auto honorEarned =
+-				missionLost ? 0 : gme::honorForMission(helperUserId, helperWasFriend);
++				(missionLost || labReplay) ? 0 : gme::honorForMission(helperUserId, helperWasFriend);
+ 			// CHAPTER 3 pays that helper in Summoner Training Points instead
+ 			// ("In Brave Frontier's Chapter 3, you will not gain Honor Points"):
+ 			// the same amount goes to user_summoner in the Summoner block below
+@@ -845,7 +858,7 @@ HANDLEF(MissionEnd)
+ 			const auto honorToBalance = chapter3Quest ? 0 : honorEarned;
+ 			// The lender's Honor (gme::creditHelperLender) follows the same
+ 			// rule: no Honor is earned in Chapter 3, on either side.
+-			if (!missionLost && !chapter3Quest && gme::borrowedHelper(helperUserId))
++			if (!missionLost && !labReplay && !chapter3Quest && gme::borrowedHelper(helperUserId))
+ 			{
+ 				lenderToCredit = helperUserId;
+ 				lenderIsFriend = helperWasFriend;
+@@ -856,18 +869,10 @@ HANDLEF(MissionEnd)
+ 			// mission pays no archive Zel, Karma or EXP; its first-clear
+ 			// rewards are already once-only below.  Read before the clear is
+ 			// recorded.
+-			const auto labReplay = !missionLost
+-				&& gme::isResearchLabMission(static_cast<int32_t>(missionId))
+-				&& !(co_await transaction->execSqlCoro(
+-					"SELECT 1 FROM user_campaign_missions"
+-					" WHERE user_id = $1 AND mission_id = $2 AND state = 2;",
+-					identity.userId,
+-					std::to_string(missionId))).empty();
+-
+ 			// A reported loss earns none of the archive clear rewards.
+ 			const auto payClear = !missionLost && !labReplay;
+-			const auto rewardZel = req.battle_result.zel + (payClear ? missionRecord->zel : 0);
+-			const auto rewardKarma = req.battle_result.karma + (payClear ? missionRecord->karma : 0);
++			const auto rewardZel = labReplay ? 0 : req.battle_result.zel + (payClear ? missionRecord->zel : 0);
++			const auto rewardKarma = labReplay ? 0 : req.battle_result.karma + (payClear ? missionRecord->karma : 0);
+ 			// Nothing is earned at the level cap ("prevent the user from gaining
+ 			// any more experience"): the result shows no EXP obtained, and the
+ 			// stored progress stays at 0 (levelUp below).
+@@ -1130,7 +1135,7 @@ HANDLEF(MissionEnd)
+ 				// a game day, or the first of the featured week.  The reply
+ 				// carries the new balances so the result screen and the Bazaar
+ 				// are current without waiting for the next login.
+-				if (co_await gme::payFeaturedEventTokens(transaction, identity, missionId, clearedAt))
++				if (!labReplay && (co_await gme::payFeaturedEventTokens(transaction, identity, missionId, clearedAt)))
+ 					resp.event_token_info = co_await gme::loadEventTokens(transaction, identity);
+ 
+ 				// DAILY TASKS.  Both quest codes are fed from here because this
+@@ -1321,7 +1326,7 @@ HANDLEF(MissionEnd)
+ 			auto loginInfo = std::move((co_await gme::getLoginInfo(transaction, identity)).nonEmpty());
+ 			auto teamInfo = std::move((co_await gme::getTeamInfo(transaction, identity)).nonEmpty());
+ 
+-			auto droppedUnits = parseUnitDrops(req.battle_result.unit_rewards);
++			auto droppedUnits = parseUnitDrops(labReplay ? std::string{} : req.battle_result.unit_rewards);
+ 
+ 			// We need to track which units are already seen by the player.
+ 			std::vector<bool> newFlags;
+@@ -1372,7 +1377,7 @@ HANDLEF(MissionEnd)
+ 			// just carry stat params in ItemMst.  The client already renders
+ 			// the obtained-item cards from its own battle-result state, so we
+ 			// only need to persist ownership here.
+-			for (const auto& [itemId, qty] : parseItemDrops(req.battle_result.item_rewards))
++			for (const auto& [itemId, qty] : parseItemDrops(labReplay ? std::string{} : req.battle_result.item_rewards))
+ 			{
+ 				const auto stack = co_await transaction->execSqlCoro(
+ 					"SELECT item_num FROM user_items WHERE user_id = $1 AND item_id = $2;",
+@@ -1995,7 +2000,8 @@ HANDLEF(MissionStart)
+ 			co_return HandleResult::refuseToRetry(kNoHunterOrbs, "Frontier Hunter start with no Hunter Orbs");
+ 	}
+ 
+-	if (!usingTemplate && missionRecord->energy_cost > 0)
++	if (!usingTemplate && missionRecord->energy_cost > 0
++		&& !(co_await isLabReplay(theDb(), identity, static_cast<int32_t>(req.start_info.mission_id))))
+ 	{
+ 		(co_await gme::UserEnergy::consume(
+ 			theDb(),
+diff --git a/server/gimuserver/gme/handlers/TrialDeck.cpp b/server/gimuserver/gme/handlers/TrialDeck.cpp
+index f037d26..e614e85 100644
+--- a/server/gimuserver/gme/handlers/TrialDeck.cpp
++++ b/server/gimuserver/gme/handlers/TrialDeck.cpp
+@@ -171,8 +171,9 @@ HANDLEF(TrialDeckGet)
+ 
+ 	const auto rows = co_await theDb()->execSqlCoro(
+ 		"SELECT t.deck_num, t.user_unit_id, t.member_type, t.disp_order FROM user_trial_decks t"
+-		" JOIN user_units u ON u.user_unit_id = t.user_unit_id AND u.user_id = t.user_id"
+-		" WHERE t.user_id = $1 ORDER BY t.deck_num, t.disp_order;",
++		" LEFT JOIN user_units u ON u.user_unit_id = t.user_unit_id AND u.user_id = t.user_id"
++		" WHERE t.user_id = $1 AND (u.user_unit_id IS NOT NULL OR (t.deck_num = 10 AND t.user_unit_id = -1))"
++		" ORDER BY t.deck_num, t.disp_order;",
+ 		identity.userId);
+ 
+ 	TrialDeckResp resp{};
+@@ -250,7 +251,9 @@ HANDLEF(TrialDeckEdit)
+ 			const auto unit = parseInt(member.user_unit_id);
+ 			const auto memberType = parseInt(member.member_type);
+ 			const auto dispOrder = parseInt(member.disp_order);
+-			if (!deckNum || !trialDeckGroup(*deckNum) || !unit || !owned.contains(*unit)
++			// The Battle Hall's Summoner is the virtual -1 slot, outside user_units.
++			const bool summoner = deckNum == 10 && unit == -1;
++			if (!deckNum || !trialDeckGroup(*deckNum) || !unit || (!summoner && !owned.contains(*unit))
+ 				|| !memberType || *memberType < 0 || *memberType > 2
+ 				|| !dispOrder || *dispOrder < 0 || *dispOrder >= kMaxTrialSlots)
+ 			{

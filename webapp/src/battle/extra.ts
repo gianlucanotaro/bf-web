@@ -91,15 +91,15 @@ export function checkExtraCondition(condition: ExtraCondition, ctx: ExtraContext
   return condition.match === 'all' ? condition.clauses.every(matches) : condition.clauses.some(matches);
 }
 
-interface Member extends Omit<ExtraContext, 'categories'> {
+export interface ExtraPassiveSource extends Omit<ExtraContext, 'categories'> {
   category?: number;
   unitType: number;
   skills: readonly ExtraPassiveSkillRow[];
 }
 
 /** Resolve the native self and party lists once in deck order, including the helper. */
-export function resolveExtraPassives(members: readonly Member[]): LeaderPassive[][] {
-  const categories = members.flatMap(m => m.category === undefined ? [] : [m.category]);
+export function resolveExtraPassives(members: readonly ExtraPassiveSource[], activeCount = members.length): LeaderPassive[][] {
+  const categories = members.slice(0, activeCount).flatMap(m => m.category === undefined ? [] : [m.category]);
   const grants = members.map((): LeaderPassive[] => []);
   const grantedTypes = new Set<number>();
   for (const [index, member] of members.entries()) {
@@ -113,7 +113,7 @@ export function resolveExtraPassives(members: readonly Member[]): LeaderPassive[
       }
       const { passives, conditions } = decodeExtraSkill(row);
       for (const [i, p] of passives.entries()) {
-        if (p.target === 'party' && row.skill_type === 3 && priorType) continue;
+        if (p.target === 'party' && (index >= activeCount || (row.skill_type === 3 && priorType))) continue;
         if (!checkExtraCondition(conditions[i]!, ctx)) continue;
         if (p.target === 'self') grants[index]!.push(p.effect);
         else for (const list of grants) list.push(p.effect);

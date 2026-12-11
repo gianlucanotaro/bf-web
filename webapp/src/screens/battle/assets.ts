@@ -1,5 +1,5 @@
 import { assets, unitPaths } from '../../gfx/assets.ts';
-import { loadUnitAnimation } from '../../gfx/unitAnimator.ts';
+import { animationKey, loadMonsterAnimation, loadUnitAnimation } from '../../gfx/unitAnimator.ts';
 import type { Fighter } from '../../battle/engine.ts';
 // Static MissionBattle art and layout (work/re/BATTLE_UI_SPEC.md).
 // Unit and wave assets depend on the party and MissionStart reply.
@@ -42,7 +42,9 @@ export const battleAssets = (background: string) => [
 // pins only the sheets that actually load, including split or borrowed sheets.
 export async function preloadBattleAssets(party: Fighter[], waves: Fighter[][], signal: AbortSignal) {
   const lease = assets.scope(signal);
-  const unitIds = new Set([...party, ...waves.flat()].map(fighter => String(fighter.unitId)));
+  const everyone = [...party, ...waves.flat()];
+  const unitIds = new Set(everyone.filter(fighter => !fighter.art).map(fighter => String(fighter.unitId)));
+  const monsters = new Map(everyone.filter(fighter => fighter.art).map(fighter => [animationKey(fighter), fighter.art!]));
   try {
     const [, animations] = await Promise.all([
       lease.load(party.map(fighter => ({ ...imageAsset(unitPaths.battle(String(fighter.unitId))), optional: true }))),
@@ -53,7 +55,14 @@ export async function preloadBattleAssets(party: Fighter[], waves: Fighter[][], 
           return undefined;
         });
         return [id, data] as const;
-      })),
+      })).then(async rows => [...rows, ...await Promise.all([...monsters].map(async ([key, art]) => {
+        const data = await loadMonsterAnimation(art, lease).catch(error => {
+          signal.throwIfAborted();
+          console.warn('monster anim', key, error);
+          return undefined;
+        });
+        return [key, data] as const;
+      }))]),
     ]);
     signal.throwIfAborted();
     return { lease, animations: new Map(animations) };

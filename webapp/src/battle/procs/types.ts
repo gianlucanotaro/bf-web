@@ -4,7 +4,7 @@ export type Stat = 'atk' | 'def' | 'rec' | 'crit';
 export const stats = ['atk', 'def', 'rec', 'crit'] as const;
 export type Effect = 'mitigation' | 'pierce' | 'critDamage' | 'sparkDamage' | 'selfSpark' | 'sparkVulnerability'
   | 'bcDrop' | 'hcDrop' | 'hcEfficacy' | 'chanceMitigation' | 'itemDrop' | 'bcEfficacy' | 'bcTurn' | 'bbAtk' | 'sbbAtk' | 'ubbAtk' | 'guardMitigation' | 'guardFill'
-  | 'bcHit' | 'healHit' | 'drain' | 'healSpark' | 'bcSpark' | 'sparkCrit' | 'ailedDamage'
+  | 'reflectDamage' | `counterAilment${number}` | 'bcHit' | 'healHit' | 'drain' | 'healSpark' | 'bcSpark' | 'sparkCrit' | 'ailedDamage'
   | `resist${number}` | `inflict${number}` | `element${number}` | `weakBonus${number}` | `mitigate${number}`
   | 'critBaseResist' | 'critBuffResist' | 'elemBaseResist' | 'elemBuffResist' | 'sparkBaseResist' | 'sparkBuffResist'
   | `self${Stat}` | `attackDown${Stat}` | `down${Stat}` | `convert${Stat}`;
@@ -47,9 +47,14 @@ export function heal(f: Fighter, amount: number, events: BattleEvent[]) {
   f.hp = Math.min(f.maxHp, f.hp + amount);
   events.push({ t: 'heal', target: f.key, amount });
 }
+/** BB and SBB charge in sequence. Each skill cost is the size of its own segment. */
+export function gaugeCapacity(f: Fighter): number | undefined {
+  return f.sbb ? (f.burst?.cost ?? 0) + f.sbb.cost : f.burst?.cost;
+}
+
 export function fill(f: Fighter, points: number, pct: number, events: BattleEvent[]) {
   if (f.ailments?.[5]) return;
-  const cost = f.burst?.cost ?? 0;
-  f.bc = Math.max(0, Math.min(f.burst ? cost : Infinity, f.bc + (points + Math.trunc(cost * pct)) / 100));
+  const capacity = gaugeCapacity(f);
+  f.bc = Math.max(0, Math.min(capacity ?? Infinity, f.bc + (points + Math.trunc((capacity ?? 0) * pct)) / 100));
   events.push({ t: 'bc', target: f.key, bc: f.bc });
 }

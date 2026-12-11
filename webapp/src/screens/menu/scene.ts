@@ -22,7 +22,7 @@ const TILES: readonly (readonly [id: string, art: string, target: keyof MenuTarg
 ];
 export interface MenuTargets {
   player(r: Router): void; dailyTasks(r: Router): void; official(r: Router): void; unitDict(r: Router): void; itemDict(r: Router): void;
-  config(r: Router): void; help(r: Router): void; credit(r: Router): void; achievements(r: Router): void; memoirs(r: Router): void; frontier(r: Router): void;
+  config(r: Router): void; help(r: Router): void; credit(r: Router): void; achievements(r: Router): void; memoirs(r: Router): void; frontier(r: Router): void; guild(r: Router): void; raid(r: Router): void;
 }
 
 export const menuScene = (store: Store, progression: HeaderProgression, go: MenuTargets): Scene => ({
@@ -45,6 +45,8 @@ export const menuScene = (store: Store, progression: HeaderProgression, go: Menu
     // Not in the original menu layout: the story replay gallery gets a plain button under the tiles.
     artButton(root, { x: 30, y: STAGE_H - 57 - 44, w: 120, h: 30 }, { text: 'Memoirs' }, () => go.memoirs(router)).el.setAttribute('aria-label', 'memoirs');
     artButton(root, { x: 170, y: STAGE_H - 57 - 44, w: 120, h: 30 }, { text: 'Frontier' }, () => go.frontier(router)).el.setAttribute('aria-label', 'frontier');
+    artButton(root, { x: 30, y: STAGE_H - 57 - 80, w: 120, h: 30 }, { text: 'Guild' }, () => go.guild(router)).el.setAttribute('aria-label', 'guild');
+    artButton(root, { x: 170, y: STAGE_H - 57 - 80, w: 120, h: 30 }, { text: 'Raid' }, () => go.raid(router)).el.setAttribute('aria-label', 'raid');
     await Promise.all([sceneHeader(ctx, store, progression), footerWith(root, router)]);
   },
 });

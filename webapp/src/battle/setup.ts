@@ -4,15 +4,15 @@ import { loadTable } from '../data/tables.ts';
 import type { UserUnitInfo } from '../api/generated.ts';
 import type { UserUnit } from '../game/session.ts';
 import { MonsterAi, type AiTable } from './ai.ts';
-import { applyPartyPassives, BattleSetupError, disableUnsupportedBurst, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter, type LeaderSkill } from './engine.ts';
+import { applyPartyPassives, BattleSetupError, disableUnsupportedBurst, num, parseHits, parseLeaderSkill, validateBurst, type BurstDef, type Fighter, type LeaderPassive, type LeaderSkill } from './engine.ts';
 import { resolveExtraPassives, type ExtraPassiveSkillRow } from './extra.ts';
 import type { MissionWaves } from './protocol.ts';
 
-interface UnitMst { id: number; unit_name: string; element: number; damage_frame: string; drop_check_count: number; skill_id: number; leader_skill_id?: number; extra_skill_id?: number; extra_passive_skill_id?: number; category?: number }
+export interface UnitMst { id: number; unit_name: string; element: number; damage_frame: string; drop_check_count: number; skill_id: number; leader_skill_id?: number; extra_skill_id?: number; extra_passive_skill_id?: number; category?: number; ai_id?: number }
 interface SkillMst { id: number; skill_name: string; process_id: string; target_area: string; target_type?: string; damage_frame: string; element: number; drop_check_cnt?: number }
 interface SkillLevelMst { skill_id: number; level_info: string }
 interface LeaderSkillMst { leader_skill_id: number; process_id: string; process_param: string }
-type RosterUnit = UserUnit & Partial<Pick<UserUnitInfo, 'extra_passive_skill_id' | 'extra_passive_skill_id2' | 'equipitem_id' | 'equipitem_id2'>>;
+export type RosterUnit = UserUnit & Partial<Pick<UserUnitInfo, 'extra_passive_skill_id' | 'extra_passive_skill_id2' | 'equipitem_id' | 'equipitem_id2'>>;
 
 /**
  * level_info "lv:cost:p1,p2,..@q1,..|lv:...": cost in gauge points, 100 per BC (§3). The cost is kept exact
@@ -29,10 +29,6 @@ export function levelEntry(levelInfo: string, lv: number) {
   return { cost: rawCost / 100, params };
 }
 
-/**
- * Party in deck order. The first unit is the leader; its leader skill (§6) is applied here,
- * so callers that construct `new Battle(party, waves)` get it without extra arguments.
- */
 export interface SphereRow { id: number; sphere_type: number; item_type: number; skill_type: string; passive_skill_info: string }
 
 /** An equipped sphere as a condition-free extra skill (skill type 2 skips the SBB-level gate). */
@@ -41,7 +37,11 @@ export function sphereSkill(item: SphereRow | undefined): ExtraPassiveSkillRow[]
   return [{ id: -item.id, skill_type: 2, term_param: String(item.skill_type).split('@').map(() => '').join('@'), process_id: String(item.skill_type), process_param: String(item.passive_skill_info ?? '') }];
 }
 
-export async function buildParty(units: RosterUnit[], friend?: RosterUnit, keyPrefix = ''): Promise<Fighter[]> {
+/** Build fighters in deck order and apply the selected leader skill. The leader defaults to the first unit. */
+export async function buildParty(units: readonly RosterUnit[], friend?: RosterUnit, keyPrefix = '',
+  { includeSbb = false, leaderIndex = 0, extraPassives, deferPassives = false }: {
+    includeSbb?: boolean; leaderIndex?: number; extraPassives?: (index: number) => LeaderPassive[]; deferPassives?: boolean;
+  } = {}): Promise<Fighter[]> {
   const [umst, smst, slv, lsmst] = await Promise.all([
     loadTable<UnitMst>('F_UNIT_MST', 'UnitMst'),
     loadTable<SkillMst>('F_SKILL_MST', 'SkillMst'),
@@ -60,10 +60,14 @@ export async function buildParty(units: RosterUnit[], friend?: RosterUnit, keyPr
     const skillId = Number(u.bb_id || m?.skill_id || 0);
     const s = S.get(skillId);
     const burst = s ? makeBurst(s, L.get(skillId)?.level_info ?? '', u.bb_lvl || 1, m?.element ?? 0, `unit ${u.unit_id}`) : undefined;
+    const sbbId = Number(u.sbb_id);
+    const extra = includeSbb && u.sbb_lvl > 0 ? S.get(sbbId) : undefined;
+    const sbb = extra ? makeBurst(extra, L.get(sbbId)?.level_info ?? '', u.sbb_lvl, m?.element ?? 0, `unit ${u.unit_id}`) : undefined;
+    if (sbb) sbb.tier = 'sbb';
     return {
       key: isFriend ? `${keyPrefix}p5` : `${keyPrefix}p${i}`, slot: isFriend ? 5 : undefined, side: 'player', unitId: u.unit_id, name: m?.unit_name ?? `Unit ${u.unit_id}`, element: m?.element ?? 0,
       maxHp: hp, hp, atk: u.base_atk + u.add_atk + u.ext_atk, def: u.base_def + u.add_def + u.ext_def, rec: u.base_rec + u.add_rec + u.ext_rec,
-      hits: parseHits(m?.damage_frame), dropChecks: m?.drop_check_count ?? 1, bc: 0, burst,
+      hits: parseHits(m?.damage_frame), dropChecks: m?.drop_check_count ?? 1, bc: 0, burst, ...(sbb && { sbb }),
       buffs: { atk: 0, def: 0, rec: 0, crit: 0, turns: 0 },
     } satisfies Fighter;
   });
@@ -78,7 +82,7 @@ export async function buildParty(units: RosterUnit[], friend?: RosterUnit, keyPr
     const extras = new Map(rows.map(row => [row.id, row]));
     const kinds = new Map(items.map(item => [item.id, item.sphere_type]));
     const itemById = new Map(items.map(item => [item.id, item]));
-    const grants = resolveExtraPassives(roster.map((u, i) => {
+    const sources = roster.map((u, i) => {
       const master = U.get(u.unit_id);
       const hasSbb = Number(u.sbb_id) > 0 || (master?.extra_skill_id ?? 0) > 0;
       const sphereIds = [u.equipitem_id ?? 0, u.equipitem_id2 ?? 0].filter(id => id > 0);
@@ -88,8 +92,18 @@ export async function buildParty(units: RosterUnit[], friend?: RosterUnit, keyPr
         // A sphere's effect is an extra-skill style process list ("id,target@..." + "params@...") with no condition.
         skills: [...skillIds[i]!.flatMap(id => extras.get(id ?? 0) ?? []), ...sphereIds.flatMap(id => sphereSkill(itemById.get(id)))],
       };
-    }));
-    for (const [i, grant] of grants.entries()) if (grant.length) party[i]!.extraPassives = grant;
+    });
+    if (deferPassives) {
+      for (const [i, source] of sources.entries()) party[i]!.extraPassiveSource = source;
+    } else {
+      const grants = resolveExtraPassives(sources);
+      for (const [i, grant] of grants.entries()) if (grant.length) party[i]!.extraPassives = grant;
+    }
+  }
+  if (extraPassives) {
+    for (const [index, fighter] of party.entries()) {
+      fighter.extraPassives = [...(fighter.extraPassives ?? []), ...extraPassives(index)];
+    }
   }
   // The squad leader's skill and the friend leader's skill both apply; percentages add (§6).
   const skillOf = (u: UserUnit | undefined): LeaderSkill | undefined => {
@@ -98,7 +112,14 @@ export async function buildParty(units: RosterUnit[], friend?: RosterUnit, keyPr
     const row = lsmst.find((l) => l.leader_skill_id === id);
     return row ? parseLeaderSkill(row.process_id, row.process_param) : undefined;
   };
-  const skills = [skillOf(units[0]), skillOf(friend)].filter((x): x is LeaderSkill => x !== undefined);
+  if (deferPassives) {
+    for (const [i, unit] of roster.entries()) {
+      const skill = skillOf(unit);
+      if (skill) party[i]!.leaderPassives = skill.passives ?? [skill];
+    }
+    return party;
+  }
+  const skills = [skillOf(own[leaderIndex]), skillOf(friend)].filter((x): x is LeaderSkill => x !== undefined);
   // Without a roster leader skill, Battle can still receive one explicitly and combine it with the extras.
   if (skills.length) applyPartyPassives(party, skills.flatMap(k => k.passives ?? [k]));
   return party;
@@ -194,6 +215,7 @@ export function buildWaves(start: MissionWaves): Fighter[][] {
           key: `w${w}e${i}`, side: 'enemy', unitId: m.unit_id, name: m.base_name, element: m.element,
           maxHp: m.hp, hp: m.hp, atk: m.atk, def: m.def, rec: 0, hits: parseHits(m.damage_frame),
           dropChecks: m.drop_check_count, bc: 0, buffs: { atk: 0, def: 0, rec: 0, crit: 0, turns: 0 },
+          ...(m.unit_id === 0 && m.anm_cgg && m.img_a ? { art: { cgg: m.anm_cgg, img: m.img_a, cgs: String(m.anm_cgg).replace(/^monster_cgg_/, '').replace(/\.csv$/, '') } } : {}),
           zel: m.max_zel_drop, karma: m.max_karma_drop,
           zelDrops: m.zel_drop_count ?? 1, karmaDrops: m.karma_drop_count ?? 1,
           minAct, maxAct,

@@ -1,0 +1,133 @@
+// GuildBoardInfoRequest::createBody at 0x1c4e4dc. The Board scene sends an
+// empty node. Only a page >= 2 is serialized, and the server ignores it.
+json GuildBoardQuery {
+    field page type="i32::str" {
+        key "fKefnKcx"
+        optional #true
+    }
+}
+
+json GuildBoardInfoReq {
+    field login_info type="[LoginInfoReq]::size(1)" {
+        key "IKqx1Cn9"
+    }
+    field board type="[GuildBoardQuery]::size(1)" {
+        key "adf38ba1"
+    }
+}
+
+// GuildJoin and GuildInviteManage can return {} or the caller's guild,
+// roster and exchange. The separate GuildInfo request sends the full hub.
+json GuildMembershipChangeResp {
+    field guild type="[GuildInfo]" {
+        key "IkdSufj5"
+        optional #true
+    }
+    field members type="[GuildMemberInfo]" {
+        key "csIuech30"
+        optional #true
+    }
+    field exchange_mst type="[GuildPointExchangeMst]" {
+        key "baD81eqw"
+        optional #true
+    }
+    field exchange_stock type="[GuildExchangeStock]" {
+        key "nMe3ai17"
+        optional #true
+    }
+}
+
+// The following request bodies are binary-confirmed. GuildUnimplemented
+// returns an empty acknowledgement for all of them on this server.
+json GuildPreviousRankingNode {
+    field ranking_type type="i32::str" {
+        key "C6W4Vpow"
+    }
+    field guild_id type="i32::str" {
+        key "sD73jd20"
+    }
+}
+
+// GuildPreviousRankingRequest::createBody at 0x1c63f38.
+json GuildPreviousRankingReq {
+    field login_info type="[LoginInfoReq]::size(1)" {
+        key "IKqx1Cn9"
+    }
+    field history type="[GuildPreviousRankingNode]::size(1)" {
+        key "LoLJTlaG"
+    }
+}
+
+str-enum GuildResearchCategory {
+    variant GuildSkill { value "GUILD_SKILL"; }
+    variant ActiveSkill { value "ACTIVE_SKILL"; }
+    variant GuardianSummon { value "GUARDIAN_SUMMON"; }
+}
+
+json GuildUpgradeNode {
+    field category type="GuildResearchCategory" {
+        key "h6UL9A1B"
+    }
+}
+
+// GuildUpgradeRequest::createBody at 0x1c682dc.
+json GuildUpgradeReq {
+    field login_info type="[LoginInfoReq]::size(1)" {
+        key "IKqx1Cn9"
+    }
+    field research type="[GuildUpgradeNode]::size(1)" {
+        key "ac38ao1b"
+    }
+}
+
+json GuildUpgradeContNode {
+    field skill_id type="i32::str" {
+        key "ibY38bDn"
+    }
+    field currency_type type="i32::str" {
+        key "1ZF3zLrC"
+    }
+    field bonus type="i32::str" {
+        key "jHwRSRfL"
+    }
+    field category type="GuildResearchCategory" {
+        key "h6UL9A1B"
+    }
+}
+
+// GuildUpgradeContRequest::createBody at 0x1c68168. GuildResearchDetailScene
+// stores (currency, bonus): Zel 1, Karma 2; regular 0, bonus 1.
+json GuildUpgradeContReq {
+    field login_info type="[LoginInfoReq]::size(1)" {
+        key "IKqx1Cn9"
+    }
+    field research type="[GuildUpgradeContNode]::size(1)" {
+        key "ac38ao1b"
+    }
+}
+
+str-enum GuildGuardianResearchCategory {
+    variant GuardianSummon { value "GUARDIAN_SUMMON"; }
+}
+
+json GuildGuardianSummonContributeNode {
+    field currency_type type="i32::str" {
+        key "1ZF3zLrC"
+    }
+    field bonus type="i32::str" {
+        key "jHwRSRfL"
+    }
+    field category type="GuildGuardianResearchCategory" {
+        key "h6UL9A1B"
+    }
+}
+
+// GuildGuardianSummonContributeRequest::createBody at 0x1c531a8.
+json GuildGuardianSummonContributeReq {
+    field login_info type="[LoginInfoReq]::size(1)" {
+        key "IKqx1Cn9"
+    }
+    field research type="[GuildGuardianSummonContributeNode]::size(1)" {
+        key "ac38ao1b"
+    }
+}

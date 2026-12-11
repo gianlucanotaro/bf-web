@@ -1,0 +1,349 @@
+// Ordinary raid requests and raw reply groups omitted by the server KDL.
+// Evidence: server/docs/features/RAIDS_{SPEC,ROUND2_CORE,ROUND2_MULTIPLAYER,ROUND2_CAMP_ITEMS}.md
+// and gimuserver/gme/handlers/Raid*.cpp. Battle open/restart can return just the field
+// if the run resolved while the scene was opening. RaidMissionExit has room and solo variants.
+
+json RaidRoomInput {
+    field world_id type="str" { key "43hMuY2I"; optional #true; }
+    field room_id type="str" { key "8VYd6xSX"; optional #true; }
+    field master_user_id type="str" { key "8ZK3w0Np"; optional #true; }
+    field mission_id type="str" { key "j28VNcUW"; optional #true; }
+    field password type="str" { key "4WSu1irc"; optional #true; }
+    field ope_type type="i32::int" { key "mnZ5K4Ii"; optional #true; }
+    field playstyle_id type="str" { key "NQR1Vd3t"; optional #true; }
+    field comment type="str" { key "WDUyI85C"; optional #true; }
+    field min_rc type="i32::int" { key "wYmg52xp"; optional #true; }
+    field min_lv type="str" { key "0TfXnP3m"; optional #true; }
+    field apply_password type="i32::int" { key "nXCf2FE9"; optional #true; }
+    field kick_flg type="i32::int" { key "j3sGA1zt"; optional #true; }
+    field midway_joinable_flg type="i32::int" { key "1Txpza2u"; optional #true; }
+    field quick_matching_flg type="i32::int" { key "KQA1oWj7"; optional #true; }
+    field search_type type="i32::int" { key "ouU5H7qm"; optional #true; }
+}
+
+json RaidRunInput {
+    field run_id type="str" { key "ja39HMLq"; }
+}
+
+json RaidChatCursor {
+    field log_id type="i64::int" { key "NLKce95n"; }
+}
+
+json RaidMemberInput {
+    field user_id type="str" { key "h7eY3sAK"; }
+    field ready type="i32::int" { key "uX87tAZB"; optional #true; }
+}
+
+json RaidStampInput {
+    field chat_type type="str" { key "8Fj06n3K"; }
+    field content type="str" { key "3kQUaGx0"; }
+}
+
+json RaidBlockInput {
+    field target_id type="str" { key "KpTZlmkh"; }
+    field op type="i32::int" { key "mnZ5K4Ii"; }
+}
+
+json RaidFieldInput {
+    field now_point type="i32::str" { key "pjX27bKB"; optional #true; }
+    field search_info type="str" { key "zHs17TE2"; optional #true; }
+}
+
+json RaidBattleInput {
+    field run_id type="str" { key "ja39HMLq"; }
+    field boss_id type="str" { key "SP29fLtH"; }
+    field point_num type="i32::str" { key "qbJcuC60"; }
+}
+
+json RaidBattleIdentity {
+    field serial type="str" { key "1kisc6IF"; }
+    field boss_id type="str" { key "SP29fLtH"; optional #true; }
+    field dead_count type="i32::int" { key "x69GYheC"; optional #true; }
+}
+
+json RaidEventInput {
+    field event_id type="str" { key "o96QPNZn"; }
+    field type type="i32::int" { key "NH65Wj0f"; }
+    field params type="str" { key "xIB0C8PN"; }
+}
+
+json RaidBattleSummary {
+    field state type="i32::int" { key "M4NAYyc6"; }
+    field kills type="str" { key "6RxkwBv7"; optional #true; }
+    field drops type="str" { key "4T0Q2Bh5"; optional #true; }
+    field battle_crystals type="i32::int" { key "hoG2ieT5"; optional #true; }
+    field heart_crystals type="i32::int" { key "6PLsn8xo"; optional #true; }
+    field max_turn_damage type="i64::str" { key "5NRJQ1LU"; optional #true; }
+    field max_sparks type="i32::int" { key "XP06YWdT"; optional #true; }
+    field sparks type="i32::int" { key "U8uZLA34"; optional #true; }
+    field skills type="i32::int" { key "rZQJF5G9"; optional #true; }
+    field damage type="i64::str" { key "kqI45VU1"; optional #true; }
+    field escapes type="i32::int" { key "E5S7XgR6"; optional #true; }
+    field overkills type="i32::int" { key "Wnc6A31E"; optional #true; }
+}
+
+json RaidStartInfo {
+    field user_id type="str" { key "h7eY3sAK"; }
+    field mission_id type="str" { key "j28VNcUW"; }
+}
+
+json RaidQuickFlag {
+    field quick_start type="i32::str" { key "GWfpjED4"; }
+}
+
+json RaidUseItemInput {
+    field item_id type="str" { key "kixHbe54"; }
+    field user_id type="str" { key "sx9S4gZF"; }
+    field target_or_count type="i32::int" { key "H6k1LIxC"; }
+    field from_bag type="i32::int" { key "Y5k8LJs9"; }
+}
+
+json RaidMixInput {
+    field recipes type="str" { key "4HqhTf3a"; }
+}
+
+json RaidDeleteInput {
+    field frame_id type="i32::int" { key "n6E8iMf3"; }
+    field item_num type="i32::int" { key "wgV86x1q"; }
+}
+
+json RaidShopInput {
+    field type type="i32::int" { key "60IsqxDt"; }
+    field cost type="i32::int" { key "03UGMHxF"; }
+}
+
+json RaidHelperInput {
+    field user_id type="str" { key "h7eY3sAK"; }
+    field user_unit_id type="str" { key "edy7fq3L"; optional #true; }
+}
+
+json RaidRoomPartyRow {
+    field user_id type="str" { key "h7eY3sAK"; }
+    field user_unit_id type="str" { key "edy7fq3L"; }
+    field unit_id type="str" { key "pn16CNah"; }
+    field img_type type="i32::str" { key "2pAyFjmZ"; }
+    field deck_number type="i32::str" { key "zsiAn9P1"; }
+    field member_type type="i32::str" { key "gr48vsdJ"; }
+    field disp_order type="i32::str" { key "XuJL4pc5"; }
+    field unit_lv type="i32::str" { key "4A6LzBxr"; }
+    field base_hp type="i64::str" { key "e7DK0FQT"; }
+    field add_hp type="i64::str" { key "cuIWp89g"; }
+    field ext_hp type="i64::str" { key "TokWs1B3"; }
+    field sphere_1 type="str" { key "Ge8Yo32T"; }
+    field sphere_2 type="str" { key "mZA7fH2v"; }
+    field unit_type_id type="str" { key "nBTx56W9"; }
+    field friend_id type="str" { key "98WfKiyA"; }
+}
+
+json RaidPartyInput {
+    field user_id type="str" { key "h7eY3sAK"; }
+    field user_unit_id type="str" { key "edy7fq3L"; }
+    field unit_id type="str" { key "pn16CNah"; }
+    field unit_lv type="i32::str" { key "4A6LzBxr"; }
+    field member_type type="i32::str" { key "gr48vsdJ"; }
+    field disp_order type="i32::str" { key "XuJL4pc5"; }
+    field now_hp type="i64::str" { key "e7DK0FQT"; }
+    field bb_gauge type="i32::str" { key "gU2xtQ0V"; optional #true; }
+    field sb_gauge type="i32::str" { key "nIGZ1X9C"; optional #true; }
+    field hel type="i32::str" { key "PWXu25cg"; }
+    field friend_id type="str" { key "98WfKiyA"; }
+    field unit_type_id type="str" { key "nBTx56W9"; }
+    field img_type type="i32::str" { key "2pAyFjmZ"; }
+}
+
+json RaidRoomInputReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+}
+
+json RaidRoomPollReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field cursor type="[RaidChatCursor]::size(1)" { key "pw38qdui"; optional #true; }
+}
+
+json RaidQuickRoomReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field helper type="[FriendInfo]" { key "ZX7gzQ6s"; optional #true; }
+}
+
+json RaidHelperSelectReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field helper type="[RaidHelperInput]::size(1)" { key "ZX7gzQ6s"; }
+}
+
+json RaidMemberReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field member type="[RaidMemberInput]::size(1)" { key "uwH62EZy"; }
+}
+
+json RaidStampReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field cursor type="[RaidChatCursor]::size(1)" { key "pw38qdui"; optional #true; }
+    field stamp type="[RaidStampInput]::size(1)" { key "JQ6hW0Ma"; }
+}
+
+json RaidBlockReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field target type="[RaidBlockInput]::size(1)" { key "kKpAdqAu"; }
+}
+
+json RaidRunStartReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field party type="[RaidPartyInput]" { key "wc2DiMY1"; }
+}
+
+json RaidRunReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+}
+
+json RaidFieldPollReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+    field cursor type="[RaidChatCursor]::size(1)" { key "pw38qdui"; optional #true; }
+    field move type="[RaidFieldInput]::size(1)" { key "81B4TvEK"; optional #true; }
+}
+
+json RaidBattleOpenReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field plan type="[RaidBattleInput]::size(1)" { key "2cBk5WH8"; }
+    field start type="[RaidStartInfo]::size(1)" { key "9Q1Lq5FS"; }
+}
+
+json RaidBattleResumeReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+    field battle type="[RaidBattleIdentity]::size(1)" { key "yL3Yrf1M"; }
+}
+
+json RaidBattleProgressReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+    field battle type="[RaidBattleIdentity]::size(1)" { key "yL3Yrf1M"; optional #true; }
+    field events type="[RaidEventInput]" { key "QP4cwt7n"; optional #true; }
+    field party type="[RaidPartyInput]" { key "wc2DiMY1"; optional #true; }
+    field cursor type="[RaidChatCursor]::size(1)" { key "pw38qdui"; optional #true; }
+}
+
+json RaidBattleCloseReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+    field battle type="[RaidBattleIdentity]::size(1)" { key "yL3Yrf1M"; }
+    field events type="[RaidEventInput]" { key "QP4cwt7n"; optional #true; }
+    field party type="[RaidPartyInput]" { key "wc2DiMY1"; optional #true; }
+    field summary type="[RaidBattleSummary]::size(1)" { key "zS9s5bEI"; optional #true; }
+}
+
+json RaidRunCloseReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+    field quick type="[RaidQuickFlag]::size(1)" { key "GWfpjED4"; }
+}
+
+json RaidUseItemReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+    field item type="[RaidUseItemInput]::size(1)" { key "igAhC0R5"; }
+    field party type="[RaidPartyInput]" { key "wc2DiMY1"; optional #true; }
+}
+
+json RaidSetEditReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+    field item_set type="[UserEquipItemInfo]" { key "71U5wzhI"; }
+}
+
+json RaidBagMixReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+    field mix type="[RaidMixInput]::size(1)" { key "JTf2jY5o"; }
+}
+
+json RaidBagDeleteReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; }
+    field delete type="[RaidDeleteInput]::size(1)" { key "qa3iN58C"; }
+}
+
+json RaidRoomItemsReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field item_set type="[UserEquipItemInfo]" { key "Fihk73ZR"; }
+    field item_reserve type="[UserEquipItemInfo]" { key "GvV1w4yM"; }
+}
+
+json RaidPurchaseReq {
+    field login_info type="[LoginInfoReq]::size(1)" { key "IKqx1Cn9"; }
+    field room type="[RaidRoomInput]::size(1)" { key "8iBuZa3n"; optional #true; }
+    field run type="[RaidRunInput]::size(1)" { key "g97TWISb"; optional #true; }
+    field purchase type="[RaidShopInput]::size(1)" { key "32ibWjFG"; }
+}
+
+extend RaidRoomResp {
+    field room_party type="[RaidRoomPartyRow]" { key "9PS8BLiC"; optional #true; }
+    field helper type="[FriendInfo]" { key "ZX7gzQ6s"; optional #true; }
+}
+
+extend RaidQuickStartResp {
+    field helper type="[FriendInfo]" { key "ZX7gzQ6s"; optional #true; }
+}
+
+extend RaidFieldResp {
+    field units type="[UserUnitInfo]" { key "CEVQ4p7A"; optional #true; }
+    field helper type="[FriendInfo]" { key "ZX7gzQ6s"; optional #true; }
+}
+
+json RaidRunExitResp {
+    field rooms type="[RaidRoomInfo]" { key "8iBuZa3n"; optional #true; }
+    field members type="[RaidRoomUserInfo]" { key "uwH62EZy"; optional #true; }
+    field user type="[RaidUserInfo]" { key "1ry6BKoe"; optional #true; }
+    field permit type="[RaidPermitMissionInfo]" { key "2WqoMm4d"; optional #true; }
+    field clear type="[RaidClearMissionInfo]" { key "8LF2ohCY"; optional #true; }
+}
+
+json RaidRoomItemsResp {
+    field item_set type="[UserEquipItemInfo]" { key "Fihk73ZR"; optional #true; }
+    field item_reserve type="[UserEquipItemInfo]" { key "GvV1w4yM"; optional #true; }
+}
+
+json RaidBattleOpenResp {
+    field rooms type="[RaidRoomInfo]" { key "8iBuZa3n"; }
+    field members type="[RaidRoomUserInfo]" { key "uwH62EZy"; }
+    field room_mission type="[RaidRoomMissionInfo]::size(1)" { key "g97TWISb"; }
+    field mission_users type="[RaidMissionUserInfo]" { key "81B4TvEK"; }
+    field bosses type="[RaidMissionBossInfo]" { key "Ts2zJ6gj"; }
+    field party type="[RaidUserPartyDeckInfo]" { key "wc2DiMY1"; }
+    field bag type="[RaidUserBagInfo]" { key "UsDq1E6o"; optional #true; }
+    field acks type="[RaidEventAck]" { key "QP4cwt7n"; optional #true; }
+    field battle_status type="[RaidBattleStatus]" { key "yL3Yrf1M"; optional #true; }
+    field user type="[RaidUserInfo]" { key "1ry6BKoe"; optional #true; }
+    field chat type="[RaidChatLog]" { key "WCA9VhL3"; optional #true; }
+    field item_set type="[UserEquipItemInfo]" { key "Fihk73ZR"; optional #true; }
+    field units type="[UserUnitInfo]" { key "CEVQ4p7A"; optional #true; }
+    field helper type="[FriendInfo]" { key "ZX7gzQ6s"; optional #true; }
+    field battle_groups type="[BattleGroupMst]" { key "pj41dy9g"; optional #true; }
+    field battle_monster_groups type="[BattleMonsterGroupMst]" { key "75t0sx9z"; optional #true; }
+    field monsters type="[MonsterMst]" { key "U0v5IeJo"; optional #true; }
+    field monster_cgs type="[MonsterCgsMst]" { key "8hoyIF9Q"; optional #true; }
+    field ais type="[AIMst]" { key "89ausgc4"; optional #true; }
+    field mission_num type="[MissionNumInfo]::size(1)" { key "Kz7qfSs5"; optional #true; }
+    field battle_info type="[RaidMissionBattleInfo]::size(1)" { key "2cBk5WH8"; optional #true; }
+    field boss_parts type="[RaidBattleMonsterGroupInfo]" { key "Fx60pCaU"; optional #true; }
+    field battle_skills type="[SkillMst]" { key "8aiBoHg5"; optional #true; }
+}

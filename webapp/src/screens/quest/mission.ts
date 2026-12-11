@@ -12,7 +12,7 @@ import { relativeTo } from '../../ui/widgets/geometry.ts';
 import { textLabel } from '../../ui/widgets/label.ts';
 import { scrollList } from '../../ui/widgets/list.ts';
 import { footerWith } from '../home.ts';
-import { openHelperSelect, openHome, openTrialParty, type DungeonSelection } from '../routes.ts';
+import { openHelperSelect, openHome, openStrategyParty, openTrialParty, type DungeonSelection } from '../routes.ts';
 import { clearMark, homeLabel, homePlate, missionAssets, missionBackground, missionFrame, missionLayout, missionLight } from './assets.ts';
 
 export function missionScene(store: Store, progression: HeaderProgression, dungeon: DungeonSelection): () => Scene {
@@ -69,7 +69,8 @@ export function missionScene(store: Store, progression: HeaderProgression, dunge
             list.el.querySelector('[data-selected]')?.removeAttribute('data-selected');
             row.setAttribute('data-selected', '');
             selectedMission = mission.id;
-            if (dungeon.dungeon_type === 2) void openTrialParty(router, { id: mission.id, title: mission.name_key, background: dungeon.img });
+            if (dungeon.dungeon_type === 8) void openStrategyParty(router, { id: mission.id, title: mission.name_key, background: dungeon.img });
+            else if (dungeon.dungeon_type === 2) void openTrialParty(router, { id: mission.id, title: mission.name_key, background: dungeon.img });
             else void openHelperSelect(router, mission.id, mission.name_key, dungeon.img);
           };
           return row;

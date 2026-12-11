@@ -82,6 +82,18 @@
     },
     "PresentReceiptNode": {
       "present_id": true
+    },
+    "GuildBoardResp": {
+      "posts": true
+    },
+    "GuildJoinedListResp": {
+      "requests": true
+    },
+    "GuildMemberGuildInfoResp": {
+      "guild": true
+    },
+    "MessageInboxResp": {
+      "messages": true
     }
   },
   "classes": {
@@ -115,35 +127,51 @@
     },
     "ArenaBattleEndRequest": {
       "method": "arenaBattleEnd",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ArenaBattleEndReq",
+      "response": "ArenaBattleEndResp",
+      "evidence": "Verified against net/arena.kdl and the Arena handlers."
     },
     "ArenaBattleRestartRequest": {
       "method": "arenaBattleRestart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ArenaPlainReq",
+      "response": "ArenaBattleStartResp",
+      "evidence": "Verified against net/arena.kdl and the Arena handlers."
     },
     "ArenaBattleStartRequest": {
       "method": "arenaBattleStart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ArenaBattleStartReq",
+      "response": "ArenaBattleStartResp",
+      "evidence": "Verified against net/arena.kdl and the Arena handlers."
     },
     "ArenaFriendListRequest": {
       "method": "arenaFriendList",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ArenaPlainReq",
+      "response": "ArenaFriendListResp",
+      "evidence": "Verified against net/arena.kdl and the Arena handlers."
     },
     "ArenaInfoRequest": {
       "method": "arenaInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ArenaPlainReq",
+      "response": "ColosseumHubResp",
+      "evidence": "Verified against net/arena.kdl and net/colosseum.kdl (ArenaInfo uses the Colosseum hub response)."
     },
     "ArenaMatchingRequest": {
       "method": "arenaMatching",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ArenaMatchingReq",
+      "response": "ArenaMatchingResp",
+      "evidence": "Verified against net/arena.kdl and the Arena handlers."
     },
     "ArenaRetireRequest": {
       "method": "arenaRetire",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ArenaBattleEndReq",
+      "response": "ArenaRetireResp",
+      "evidence": "Verified against net/arena.kdl and scripts/net_extra/arena.kdl (the boot handler may return an empty acknowledgement)."
     },
     "ArenaStartRequest": {
       "method": "arenaStart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ArenaPlainReq",
+      "response": "ArenaStandingResp",
+      "evidence": "Verified against net/arena.kdl and the Arena handlers."
     },
     "BadgeInfoRequest": {
       "method": "badgeInfo",
@@ -297,31 +325,45 @@
     },
     "ColosseumBattleEndRequest": {
       "method": "colosseumBattleEnd",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ColosseumBattleEndReq",
+      "response": "ColosseumBattleEndResp",
+      "evidence": "Verified against net/colosseum.kdl and the Colosseum handlers."
     },
     "ColosseumBattleRestartRequest": {
       "method": "colosseumBattleRestart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ColosseumClassReq",
+      "response": "ColosseumBattleStartResp",
+      "evidence": "Verified against net/colosseum.kdl and the Colosseum handlers."
     },
     "ColosseumBattleStartRequest": {
       "method": "colosseumBattleStart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ColosseumBattleStartReq",
+      "response": "ColosseumBattleStartResp",
+      "evidence": "Verified against net/colosseum.kdl and the Colosseum handlers."
     },
     "ColosseumDeckEditRequest": {
       "method": "colosseumDeckEdit",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ColosseumDeckEditReq",
+      "response": "ColosseumDeckEditResp",
+      "evidence": "Verified against net/colosseum.kdl and the Colosseum handlers."
     },
     "ColosseumFriendListRequest": {
       "method": "colosseumFriendList",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ColosseumClassReq",
+      "response": "ColosseumFriendListResp",
+      "evidence": "Verified against net/colosseum.kdl and the Colosseum handlers."
     },
     "ColosseumGetRewardInfoRequest": {
       "method": "colosseumGetRewardInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ColosseumGetRewardInfoReq",
+      "response": "ColosseumRewardResp",
+      "evidence": "Verified against net/colosseum.kdl and the Colosseum handlers."
     },
     "ColosseumRewardReceiptRequest": {
       "method": "colosseumRewardReceipt",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ColosseumRewardReceiptReq",
+      "response": "ColosseumRewardResp",
+      "evidence": "Verified against net/colosseum.kdl and the Colosseum handlers."
     },
     "ControlCenterEnterRequest": {
       "method": "controlCenterEnter",
@@ -492,7 +534,7 @@
     "FrontierGateRestartRequest": {
       "method": "frontierGateRestart",
       "request": "FrontierGateRestartReq",
-      "response": "FrontierGateRunStateResp",
+      "response": "EmptyAck",
       "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "FrontierGateRetryRequest": {
@@ -504,7 +546,7 @@
     "FrontierGateSaveRequest": {
       "method": "frontierGateSave",
       "request": "FrontierGateSaveReq",
-      "response": "FrontierGateRunStateResp",
+      "response": "EmptyAck",
       "evidence": "Wire shape from packet-generator/assets/net/handlers.kdl and frontier_gate.kdl; calls post to /bf/gme/action.php by group id."
     },
     "FrontierGateStartRequest": {
@@ -574,11 +616,15 @@
     },
     "GuildBoardInfoRequest": {
       "method": "guildBoardInfo",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildBoardInfoReq",
+      "response": "GuildBoardResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildBoardPostRequest": {
       "method": "guildBoardPost",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildBoardPostReq",
+      "response": "GuildBoardResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildCampRequest": {
       "method": "guildCamp",
@@ -586,7 +632,9 @@
     },
     "GuildCreateRequest": {
       "method": "guildCreate",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildCreateReq",
+      "response": "GuildInfoResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildDeckActivateRequest": {
       "method": "guildDeckActivate",
@@ -598,35 +646,51 @@
     },
     "GuildGuardianSummonContributeRequest": {
       "method": "guildGuardianSummonContribute",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildGuardianSummonContributeReq",
+      "response": "EmptyAck",
+      "evidence": "libgame.so createBody; registered GuildUnimplemented handler returns {}."
     },
     "GuildInfoRequest": {
       "method": "guildInfo",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildInfoReq",
+      "response": "GuildInfoResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildInviteManageRequest": {
       "method": "guildInviteManage",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildInviteManageReq",
+      "response": "GuildMembershipChangeResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildJoinRequest": {
       "method": "guildJoin",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildJoinReq",
+      "response": "GuildMembershipChangeResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildJoinedListRequest": {
       "method": "guildJoinedList",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildInfoReq",
+      "response": "GuildJoinedListResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildMemberGuildInfoRequest": {
       "method": "guildMemberGuildInfo",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildMemberGuildInfoReq",
+      "response": "GuildMemberGuildInfoResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildMemberUpdateRequest": {
       "method": "guildMemberUpdate",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildMemberUpdateReq",
+      "response": "EmptyAck",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildPreviousRankingRequest": {
       "method": "guildPreviousRanking",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildPreviousRankingReq",
+      "response": "EmptyAck",
+      "evidence": "libgame.so createBody; registered GuildUnimplemented handler returns {}."
     },
     "GuildQuestClaimRequest": {
       "method": "guildQuestClaim",
@@ -722,19 +786,27 @@
     },
     "GuildRankingDetailRequest": {
       "method": "guildRankingDetail",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildRankingDetailReq",
+      "response": "GuildRankingDetailResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildRankingRequest": {
       "method": "guildRanking",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildRankingReq",
+      "response": "GuildRankingResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildRecomendedMemberRequest": {
       "method": "guildRecomendedMember",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildInfoReq",
+      "response": "GuildRecomendedMemberResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildResearchInfoRequest": {
       "method": "guildResearchInfo",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildInfoReq",
+      "response": "EmptyAck",
+      "evidence": "libgame.so createBody; registered GuildUnimplemented handler returns {}."
     },
     "GuildRoundBattleSummaryRequest": {
       "method": "guildRoundBattleSummary",
@@ -746,7 +818,9 @@
     },
     "GuildSearchRequest": {
       "method": "guildSearch",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildSearchReq",
+      "response": "GuildSearchResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildShopUseRequest": {
       "method": "guildShopUse",
@@ -754,19 +828,27 @@
     },
     "GuildTradeRequest": {
       "method": "guildTrade",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildTradeReq",
+      "response": "ExchangeResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildUpdateRequest": {
       "method": "guildUpdate",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildUpdateReq",
+      "response": "EmptyAck",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "GuildUpgradeContRequest": {
       "method": "guildUpgradeCont",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildUpgradeContReq",
+      "response": "EmptyAck",
+      "evidence": "libgame.so createBody; registered GuildUnimplemented handler returns {}."
     },
     "GuildUpgradeRequest": {
       "method": "guildUpgrade",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "GuildUpgradeReq",
+      "response": "EmptyAck",
+      "evidence": "libgame.so createBody; registered GuildUnimplemented handler returns {}."
     },
     "GuilldBattleMoveRequest": {
       "method": "guilldBattleMove",
@@ -778,7 +860,9 @@
     },
     "InboxMessageManageRequest": {
       "method": "inboxMessageManage",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "InboxMessageManageReq",
+      "response": "MessageInboxResp",
+      "evidence": "net/guild.kdl and the registered guild handler use the GME action route by group ID."
     },
     "InitializeRequest": {
       "method": "initialize",
@@ -911,151 +995,225 @@
     },
     "RaidAgreementRequest": {
       "method": "raidAgreement",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBareReq",
+      "response": "RaidUserInfoResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidCampRestEndRequest": {
       "method": "raidCampRestEnd",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRunReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidCampRestGetRequest": {
       "method": "raidCampRestGet",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRunReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidCampRestStartRequest": {
       "method": "raidCampRestStart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRunReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidEnterRequest": {
       "method": "raidEnter",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomInputReq",
+      "response": "RaidRoomResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidExitRequest": {
       "method": "raidExit",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomInputReq",
+      "response": "RaidUserInfoResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidFriendRemoveRequest": {
       "method": "raidFriendRemove",
-      "reason": "Request has no explicit route or verified schema join in this slice."
+      "request": "RaidRoomInputReq",
+      "response": "RaidRunExitResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidFrlendSelectRequest": {
       "method": "raidFrlendSelect",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidHelperSelectReq",
+      "response": "RaidRoomResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidGetChatLogRequest": {
       "method": "raidGetChatLog",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomPollReq",
+      "response": "RaidChatResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidGetPlayerInfoRequest": {
       "method": "raidGetPlayerInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBareReq",
+      "response": "RaidPlayerInfoResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidItemDeleteRequest": {
       "method": "raidItemDelete",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBagDeleteReq",
+      "response": "RaidItemsResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidItemEditRequest": {
       "method": "raidItemEdit",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidSetEditReq",
+      "response": "RaidItemsResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidItemMixRequest": {
       "method": "raidItemMix",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBagMixReq",
+      "response": "RaidItemsResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidLimitedUseItemRequest": {
       "method": "raidLimitedUseItem",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidUseItemReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionBattleEndRequest": {
       "method": "raidMissionBattleEnd",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBattleCloseReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionBattleRestartRequest": {
       "method": "raidMissionBattleRestart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBattleResumeReq",
+      "response": "RaidBattleOpenResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionBattleStartRequest": {
       "method": "raidMissionBattleStart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBattleOpenReq",
+      "response": "RaidBattleOpenResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionEndRequest": {
       "method": "raidMissionEnd",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRunCloseReq",
+      "response": "RaidMissionEndResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionExitRequest": {
       "method": "raidMissionExit",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRunCloseReq",
+      "response": "RaidRunExitResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionHarvestRequest": {
       "method": "raidMissionHarvest",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidFieldPollReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionInfoLightRequest": {
       "method": "raidMissionInfoLight",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRunReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionInfoRequest": {
       "method": "raidMissionInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidFieldPollReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionSelectRequest": {
       "method": "raidMissionSelect",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomInputReq",
+      "response": "RaidRoomResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionStartRequest": {
       "method": "raidMissionStart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRunStartReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidMissionUseItemRequest": {
       "method": "raidMissionUseItem",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidUseItemReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidQuickStartRequest": {
       "method": "raidQuickStart",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidQuickRoomReq",
+      "response": "RaidQuickStartResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidRoomDissolveRequest": {
       "method": "raidRoomDissolve",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomInputReq",
+      "response": "RaidUserInfoResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidRoomFriendGetRequest": {
       "method": "raidRoomFriendGet",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomInputReq",
+      "response": "RaidRoomFriendGetResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidRoomInfoRequest": {
       "method": "raidRoomInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomPollReq",
+      "response": "RaidRoomResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidRoomKickRequest": {
       "method": "raidRoomKick",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidMemberReq",
+      "response": "RaidRoomResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidRoomListRequest": {
       "method": "raidRoomList",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomInputReq",
+      "response": "RaidRoomListResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidRoonItemEditRequest": {
       "method": "raidRoonItemEdit",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomItemsReq",
+      "response": "RaidRoomItemsResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidSendChatRequest": {
       "method": "raidSendChat",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidStampReq",
+      "response": "RaidChatResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidShopUseRequest": {
       "method": "raidShopUse",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidPurchaseReq",
+      "response": "RaidShopUseResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidUpDataRoomInfoRequest": {
       "method": "raidUpDataRoomInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidRoomInputReq",
+      "response": "RaidRoomResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidUpDataUserReadyRequest": {
       "method": "raidUpDataUserReady",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidMemberReq",
+      "response": "RaidRoomResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidUpDateCashRequest": {
       "method": "raidUpDateCash",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBareReq",
+      "response": "EmptyAck",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidUpScenarioInfoRequest": {
       "method": "raidUpScenarioInfo",
@@ -1065,19 +1223,27 @@
     },
     "RaidUpdateBlackListRequest": {
       "method": "raidUpdateBlackList",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBlockReq",
+      "response": "RaidBlackListResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidUpdateProgressRequest": {
       "method": "raidUpdateProgress",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBattleProgressReq",
+      "response": "RaidFieldResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidUserInfoRequest": {
       "method": "raidUserInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBareReq",
+      "response": "RaidUserInfoResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "RaidWorloInfoRequest": {
       "method": "raidWorloInfo",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "RaidBareReq",
+      "response": "RaidWorldInfoResp",
+      "evidence": "Raid handlers, net/raid.kdl, and scripts/net_extra/raid.kdl. Calls post to /bf/gme/action.php by group id."
     },
     "ReinforcementRequest": {
       "method": "reinforcement",
@@ -1105,7 +1271,9 @@
     },
     "ShopUseRequest": {
       "method": "shopUse",
-      "reason": "Request and response schema join is outside the verified flows for this slice."
+      "request": "ShopUseReq",
+      "response": "ShopUseResp",
+      "evidence": "Verified against net/handlers.kdl and ShopUse.cpp (type 4 refills Arena Orbs)."
     },
     "SlotActionRequest": {
       "method": "slotAction",

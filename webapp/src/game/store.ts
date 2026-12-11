@@ -1,5 +1,5 @@
 import type {
-  ApiReply, DailyLoginRewardsUserInfo, FriendInfo, LoginInfoResp, ReinforcementInfo, UserClearMissionInfo,
+  ApiReply, DailyLoginRewardsUserInfo, FriendInfo, LoginInfoResp, ReinforcementInfo, UserArenaInfo, UserClearMissionInfo, UserTeamArenaArchive,
   EventTokenInfo, TrialDeckRow, UserScenarioInfo, ItemFavorite, PermitPlace, PermitPlaceML, PermitPlaceSP, UserDungeonKeyInfo, PermitReceipe, UserSoundInfo, UserTownLocationDetail, UserTownFacilityInfo, UserTownLocationInfo, UserEquipItemInfo, UserFavorite, UserGiftInfo, UserLoginCampaignInfo, UserPresentInfo, UserPartyDeckInfo, UserTeamInfo, UserUnitInfo, UserWarehouseInfo,
 } from '../api/generated.ts';
 import { applyResponseSections, emptySlices } from './responseSections.ts';
@@ -7,6 +7,7 @@ import { applyResponseSections, emptySlices } from './responseSections.ts';
 export interface Slices {
   user: Readonly<Partial<LoginInfoResp>>;
   team: Readonly<Partial<UserTeamInfo>>;
+  arena: Readonly<{ standing?: Readonly<UserArenaInfo>; archive?: Readonly<UserTeamArenaArchive> }>;
   units: ReadonlyMap<string, Readonly<UserUnitInfo>>;
   items: ReadonlyMap<number, Readonly<UserWarehouseInfo>>;
   decks: ReadonlyMap<string, Readonly<UserPartyDeckInfo>>;

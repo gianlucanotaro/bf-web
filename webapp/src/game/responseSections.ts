@@ -1,4 +1,4 @@
-import type { ApiReply, PermitPlace, PermitPlaceML, PermitPlaceSP, FriendInfo, ReinforcementInfo, UserPartyDeckInfo } from '../api/generated.ts';
+import type { ApiReply, PermitPlace, PermitPlaceML, PermitPlaceSP, FriendInfo, ReinforcementInfo, UserArenaInfo, UserPartyDeckInfo, UserTeamArenaArchive } from '../api/generated.ts';
 import type { Slices } from './store.ts';
 
 // The mutable map stays private, including when a caller bypasses ReadonlyMap in JS.
@@ -90,9 +90,21 @@ function social(state: Slices, friends?: readonly FriendInfo[], helpers?: readon
   };
 }
 
+function arena(
+  state: Slices,
+  standing: Readonly<UserArenaInfo> | undefined = state.arena.standing,
+  archive: Readonly<UserTeamArenaArchive> | undefined = state.arena.archive,
+): Slices['arena'] {
+  const current = state.arena;
+  const nextStanding = equal(current.standing, standing) ? current.standing : snapshot(standing);
+  const nextArchive = equal(current.archive, archive) ? current.archive : snapshot(archive);
+  if (nextStanding === current.standing && nextArchive === current.archive) return current;
+  return Object.freeze({ standing: nextStanding, archive: nextArchive });
+}
+
 export function emptySlices(): Slices {
   return {
-    user: Object.freeze({}), team: Object.freeze({}),
+    user: Object.freeze({}), team: Object.freeze({}), arena: Object.freeze({}),
     units: readonlyMap(new Map()), items: readonlyMap(new Map()), decks: readonlyMap(new Map()),
     clearMissions: readonlyMap(new Map()), friends: readonlyMap(new Map()),
     favorites: readonlyMap(new Map()), presents: readonlyMap(new Map()),
@@ -117,6 +129,7 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         ...state,
         user: merge(state.user, body.loginInfo?.[0]),
         team: merge(state.team, body.teamInfo?.[0]),
+        arena: arena(state, body.arenaInfo?.[0], body.arena_archive?.[0]),
         units: updateRows(state.units, body.unitInfo, row => String(row.user_unit_id), 'snapshot'),
         items: updateRows(state.items, body.warehouseInfo, row => row.instance_id, 'snapshot'),
         decks: updateRows(state.decks, body.partyDeckInfo, deckSlot, 'snapshot'),
@@ -136,6 +149,32 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         permits: permits(state, body),
       };
     }
+    case 'ArenaInfoRequest':
+      return {
+        ...state,
+        team: merge(state.team, reply.body.team_info[0]),
+        arena: arena(state, reply.body.arena_info[0]),
+      };
+    case 'ArenaBattleEndRequest': {
+      const standing = reply.body.arena_info[0];
+      const entries = state.arena.standing?.battle_cnt ?? -1;
+      // A settled battle can return a cached wallet and orb snapshot on a retry.
+      if (standing && entries > standing.battle_cnt) return state;
+      return {
+        ...state,
+        team: standing && entries === standing.battle_cnt ? state.team : merge(state.team, reply.body.team_info[0]),
+        arena: arena(state, standing, reply.body.arena_archive[0]),
+      };
+    }
+    case 'ArenaStartRequest':
+    case 'ArenaRetireRequest':
+      return { ...state, arena: arena(state, reply.body.arena_info?.[0]) };
+    case 'ArenaBattleStartRequest':
+    case 'ArenaBattleRestartRequest':
+    case 'ColosseumBattleStartRequest':
+    case 'ColosseumBattleRestartRequest':
+    case 'ShopUseRequest':
+      return { ...state, team: merge(state.team, reply.body.team_info[0]) };
     case 'MissionEndRequest': {
       const body = reply.body;
       return {
@@ -179,6 +218,14 @@ export function applyResponseSections(state: Slices, reply: ApiReply): Slices {
         ...state,
         team: merge(state.team, reply.body.team_info?.[0]),
         eventTokens: updateRows(state.eventTokens, reply.body.event_token_info, row => row.token_id, 'snapshot'),
+      };
+    case 'GuildTradeRequest':
+      return {
+        ...state,
+        team: merge(state.team, reply.body.team_info?.[0]),
+        units: updateRows(state.units, reply.body.unit_info, row => String(row.user_unit_id), 'insert'),
+        items: updateRows(state.items, reply.body.warehouse_info, row => row.instance_id, 'snapshot'),
+        itemFavorites: updateRows(state.itemFavorites, reply.body.item_favorite, row => row.instance_id, 'snapshot'),
       };
     case 'GachaActionRequest':
       return {

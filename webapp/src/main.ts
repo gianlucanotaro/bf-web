@@ -1,3 +1,4 @@
+import type { ArenaSuggestEnemy } from './api/generated.ts';
 import { audioCatalog } from './audio/catalog.ts';
 import { browserAudio, createAudioPlayer } from './audio/player.ts';
 import { mountStage } from './ui/stage.ts';
@@ -17,7 +18,7 @@ import { summonBannerScene } from './screens/summon/banner.ts';
 import { summonDetailScene, summonGateScene } from './screens/summon/scene.ts';
 import { summonRevealScene } from './screens/summon/reveal.ts';
 import { summonResultScene } from './screens/summon/result.ts';
-import { openLand, openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSpheres, openItems, openItemEdit, openItemBox, openItemSell, openItemMix, openSphereMix, openTown, openTownExt, openMusicHouse, openBazaar, openKeys, openDailyTasks, openJournal, openMenu, openAchievements, openMemoirs, openStory, openTrialParty, openLab, openVortexGate, openFrontier, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
+import { openLand, openFriendDetail, openAddFriend, openFriendCard, openIdSearch, openBattle, openFriendList, openFriendRequests, openEvolution, openEvolutionDetail, openFusion, openPlaceholder, openSell, openSpheres, openItems, openItemEdit, openItemBox, openItemSell, openItemMix, openSphereMix, openTown, openTownExt, openMusicHouse, openBazaar, openKeys, openDailyTasks, openJournal, openMenu, openAchievements, openMemoirs, openStory, openTrialParty, openLab, openVortexGate, openFrontier, openFrontierResult, openArena, openArenaResult, openArenaBattle, openArenaDeck, openColosseum, openColosseumFight, openColosseumResult, openInfo, openGiftBox, openGuild, openRaid, openStrategyParty, openRaidField, openRaidFight, openRaidResult, openSquad, openTitle, openUnitList, registerRoutes } from './screens/routes.ts';
 import { giftBoxScene } from './screens/gifts/scene.ts';
 import type { CampaignData } from './screens/gifts/loginCampaign.ts';
 import { squadPickScene, squadScene } from './screens/squad/scene.ts';
@@ -29,13 +30,38 @@ import { sellScene } from './screens/sell/scene.ts';
 import { itemMenuScene } from './screens/itemmenu/scene.ts';
 import { townScene } from './screens/town/scene.ts';
 import { trialPartyScene } from './screens/trial/scene.ts';
+import { strategyPartyScene } from './screens/strategy/scene.ts';
+import { strategyPlan } from './screens/strategy/plan.ts';
+import { buildStrategyRoster, strategyRulesForMission } from './battle/strategy.ts';
 import { trialPlan } from './screens/trial/plan.ts';
 import { createTrialService } from './game/services/trial.ts';
 import { frontierScene } from './screens/frontier/scene.ts';
+import { loadTable } from './data/tables.ts';
+import { createArenaService } from './game/services/arena.ts';
+import { arenaResultScene } from './screens/arena/resultScene.ts';
+import { buildArenaBattle } from './battle/arena.ts';
+import { arenaRankLabel } from './screens/arena/viewModel.ts';
+import { createColosseumService } from './game/services/colosseum.ts';
+import { buildColosseumMatch, colosseumMatchReport } from './battle/colosseum.ts';
+import { colosseumScene } from './screens/colosseum/scene.ts';
+import { colosseumResultScene } from './screens/colosseum/resultScene.ts';
+import { colosseumRun } from './screens/colosseum/run.ts';
+import { createGuildService } from './game/services/guild.ts';
+import { guildScene } from './screens/guild/scene.ts';
+import { createRaidService } from './game/services/raid.ts';
+import { buildRaidBattle } from './battle/raid.ts';
+import { raidScene } from './screens/raid/scene.ts';
+import { raidFieldScene } from './screens/raid/fieldScene.ts';
+import { raidResultScene } from './screens/raid/resultScene.ts';
+import { raidRun } from './screens/raid/run.ts';
+import { infoScene } from './screens/info/scene.ts';
+import { arenaDeckScene } from './screens/arena/deckScene.ts';
+import { arenaScene } from './screens/arena/scene.ts';
 import { createFrontierService } from './game/services/frontier.ts';
 import { createFrogateService } from './game/services/frogate.ts';
-import { startGateRun, floorDone, retireGateRun } from './screens/frontier/flow.ts';
-import { gateRun, hunterRun } from './screens/frontier/run.ts';
+import { startGateRun, floorDone, suspendGateRun } from './screens/frontier/flow.ts';
+import { gateRun, hunterRun, persistGateRun } from './screens/frontier/run.ts';
+import { frontierResultScene } from './screens/frontier/resultScene.ts';
 import { hunterDone } from './screens/frontier/hunter.ts';
 import { vortexGateScene } from './screens/vortex/gate.ts';
 import { labScene } from './screens/lab/scene.ts';
@@ -79,7 +105,7 @@ import { createApi, type RequestClass } from './api/generated.ts';
 import { initQuestService, quests } from './game/services/quest.ts';
 import { createSummonService } from './game/services/summon.ts';
 import { initSession, session } from './game/session.ts';
-import { activeParty } from './game/party.ts';
+import { activeParty, arenaParty } from './game/party.ts';
 import { createStore } from './game/store.ts';
 import { BfClient, type ProtocolMetadata } from './net/client.ts';
 
@@ -165,6 +191,30 @@ const townTargets = {
   items: (r: Router) => void openItems(r), itemMix: (r: Router) => void openItemMix(r), sphereMix: (r: Router) => void openSphereMix(r),
   musicHouse: (r: Router) => void openMusicHouse(r), bazaar: (r: Router) => void openBazaar(r), upgrades: (r: Router, select?: { kind: 'facility' | 'location'; id: number }) => void openTownExt(r, select),
 };
+/** Item names for result screens, filled from the item table on first use. */
+const itemNames = new Map<number, string>();
+void loadTable<{ id: number; name: string }>('F_ITEM_MST', 'ItemMst').then(rows => rows.forEach(r => itemNames.set(r.id, r.name))).catch(() => undefined);
+/** Names, ranks and leaders of the two sides of an Arena fight (battle header and result). */
+const headerOf = (enemy: ArenaSuggestEnemy) => ({
+  rival: { name: enemy.handle_name, rank: arenaRankLabel(enemy.arena_rank_id, session.init.arenaRanks ?? []), abp: enemy.ranking_point, leaderUnitId: Number(enemy.unit_id) },
+  player: {
+    name: store.get('user').handle_name ?? '', rank: arenaRankLabel(store.get('arena').standing?.arena_rank_id ?? 0, session.init.arenaRanks ?? []),
+    abp: store.get('arena').standing?.ranking_point ?? 0, leaderUnitId: arenaParty(store).units[0]?.unit_id ?? 0,
+  },
+});
+const colosseumOps = createColosseumService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}), store);
+const guildOps = createGuildService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}), store);
+const raidOps = createRaidService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}), store);
+const raidFight: { args?: { point: number; bossId: string } } = {};
+const arenaOps = createArenaService(() => api, () => ({
+  gumi_live_userid: session.gumiId, user_id: session.userId,
+}), store);
 const frontierOps = createFrontierService(() => api, () => ({
   gumi_live_userid: session.gumiId, user_id: session.userId,
 }));
@@ -249,7 +299,7 @@ setSePlayer(cue => void audio.playSe(cue));
   });
 }
 export const router = initRouter(stage, audio.setBgm);
-if (import.meta.env.DEV) Object.assign(window, { __app: { router, openTrialParty, openStory, openMemoirs } }); // screenshots / manual checks
+if (import.meta.env.DEV) Object.assign(window, { __app: { router, openTrialParty, openStory, openMemoirs, openFrontier, openFrontierResult, openArena, openArenaResult, openArenaBattle, openArenaDeck, openColosseum, openGuild, openRaid, openInfo, openStrategyParty } }); // screenshots / manual checks
 registerRoutes({
   title: () => titleScene(session),
   create: () => createScene(session),
@@ -272,12 +322,24 @@ registerRoutes({
       squads?.[0] ?? activeParty(store).units.map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' })), quests, audio.playSe, helper,
       () => [...store.get('equip').values()].sort((a, b) => a.disp_order - b.disp_order), squads?.slice(1) ?? [],
       gateRun.current && gateRun.current.floors[gateRun.current.floor] === missionId
-        ? { run: gateRun.current.run, progress: gateRun.current.floor + 1, boost: gateRun.current.boost, carry: gateRun.current.carry, save: party => { if (gateRun.current) gateRun.current.carry = party.map(f => ({ key: f.key, hp: f.hp, bc: f.bc })); }, done: (r, win, reward, end) => floorDone(r, document.body, frogateOps, win, reward, end) }
+        ? { run: gateRun.current.run, progress: gateRun.current.floor + 1, boost: gateRun.current.boost, carry: gateRun.current.carry, save: party => { if (gateRun.current) { gateRun.current.carry = party.map(f => ({ key: f.key, hp: f.hp, bc: f.bc })); persistGateRun(); } }, done: (r, win, reward, end) => floorDone(r, document.body, frogateOps, win, reward, end) }
         : undefined,
       hunterRun.current?.missionId === missionId
-        ? { eventId: hunterRun.current.eventId, mission: hunterRun.current.scoring, done: (r, win, reward, end, score, best) => hunterDone(r, document.body, win, reward, end, score, best) }
+        ? { eventId: hunterRun.current.eventId, mission: hunterRun.current.scoring, done: (r, win, reward, end, score, best) => hunterDone(r, document.body, win, reward, end, score, best, session.init.challenge_reward ?? []) }
+        : undefined,
+      undefined,
+      strategyPlan.missionId === missionId
+        ? { build: async () => {
+          const rules = strategyRulesForMission(missionId);
+          if (!rules) throw new Error('This Strategy Zone mission has no rules.');
+          const units = store.get('units');
+          const pick = (ids: readonly string[]) => ids.flatMap(id => units.get(id) ?? []).map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' }));
+          const roster = await buildStrategyRoster({ main: pick(strategyPlan.main), reserves: pick(strategyPlan.reserves) });
+          return { roster, rules };
+        } }
         : undefined);
   },
+  strategyParty: mission => strategyPartyScene(store, session.init.progression ?? [], trialOps, mission, r => openBattle(r, mission.id, mission.title, mission.background, undefined, true)),
   trialParty: mission => trialPartyScene(store, session.init.progression ?? [], trialOps, mission, r => openBattle(r, mission.id, mission.title, mission.background, undefined, true)),
   helperSelect: (missionId, title, background) => helperSelectScene(store, session.init.progression ?? [], () => friendOps.list(),
     (r, helper) => void openBattle(r, missionId, title, background, helper, true)),
@@ -296,7 +358,7 @@ registerRoutes({
   evolution: () => evolutionSelectScene(store, session.init.progression ?? [], (r, id) => void openEvolutionDetail(r, id)),
   evolutionDetail: id => evolutionDetailScene(store, session.init.progression ?? [], id, unitOps),
   friendMenu: () => friendMenuScene(store, session.init.progression ?? [], {
-    list: r => void openFriendList(r), requests: r => void openFriendRequests(r), add: r => void openAddFriend(r), soon: (r, title) => void openPlaceholder(r, title),
+    list: r => void openFriendList(r), requests: r => void openFriendRequests(r), add: r => void openAddFriend(r), soon: (r, title) => void (title === 'Gifts' ? openGiftBox(r) : openPlaceholder(r, title)),
   }),
   addFriend: () => addFriendScene(store, session.init.progression ?? [], { search: r => void openIdSearch(r) }),
   idSearch: () => idSearchScene(store, session.init.progression ?? [], friendOps, { found: (r, f) => void openFriendCard(r, f) }),
@@ -314,7 +376,91 @@ registerRoutes({
   sphereMix: () => itemMixScene('sphere', store, session.init.progression ?? [], itemOps),
   town: () => townScene(store, session.init.progression ?? [], townData, townOps, townTargets),
   townExt: select => townExtScene(store, session.init.progression ?? [], townData, townOps, select),
-  frontier: () => { void retireGateRun(frogateOps); return frontierScene(store, session.init.progression ?? [], frontierOps, () => (session.init.challenge ?? []) as never, (r, host, gate) => startGateRun(r, host, frogateOps, gate), () => ({ missions: session.init.challenge_mis ?? [], events: session.init.challenge ?? [] })); },
+  arena: () => arenaScene(store, session.init.progression ?? [], arenaOps, () => session.init.arenaRanks ?? [], () => session.init.defines?.fight_point_heal_count, openArenaBattle),
+  arenaBattle: enemy => battleScene(0, 'Arena', 'dungeon_battle_arena.jpg', [], quests, audio.playSe, undefined, () => [], [], undefined, undefined, {
+    header: headerOf(enemy),
+    build: async () => buildArenaBattle(await arenaOps.battleStart({ enemyUserId: enemy.user_id }),
+      arenaParty(store).units.map(unit => ({ ...unit, is_new: unit.is_new ? '1' : '0' }))),
+    done: async (r, result, fight) => {
+      const end = await arenaOps.battleEnd(result);
+      const side = (fighters: readonly { unitId: number; element: number; hp: number; maxHp: number }[], s: { name: string; rank: string; leaderUnitId: number }, damage: number) => ({
+        ...s, level: undefined, units: fighters.map(f => ({ unitId: f.unitId, element: f.element })),
+        hpPct: (100 * fighters.reduce((a, f) => a + Math.max(0, f.hp), 0)) / Math.max(1, fighters.reduce((a, f) => a + f.maxHp, 0)), damage,
+      });
+      await openArenaResult(r, {
+        end, player: { ...side(fight.party, headerOf(enemy).player, result.counters.player.totalDamage), level: store.get('team').level },
+        rival: { ...side(fight.rivals, headerOf(enemy).rival, result.counters.enemy.totalDamage), level: enemy.lv },
+      });
+    },
+    abort: async id => { await arenaOps.retire(id); },
+  }),
+  colosseum: () => colosseumScene(store, session.init.progression ?? [], colosseumOps, async (r, classId, tickets) => {
+    const reply = await colosseumOps.battleStart({ classId, tickets });
+    const match = await buildColosseumMatch(reply);
+    const enemy = reply.enemy_info[0]!;
+    const units = JSON.parse(enemy.units) as { P_USER_UNIT_ID: string; P_UNIT_ID: string }[];
+    const lead = (JSON.parse(enemy.atk_party) as { P_USER_UNIT_ID: string; P_MEMBER_TYPE: string }[]).find(m => String(m.P_MEMBER_TYPE) === '0') ?? (JSON.parse(enemy.atk_party) as { P_USER_UNIT_ID: string }[])[0];
+    const leaderUnitId = Number(units.find(u => u.P_USER_UNIT_ID === lead?.P_USER_UNIT_ID)?.P_UNIT_ID ?? 0);
+    colosseumRun.current = { classId, match, stage: 'attack', opponent: { name: enemy.handle_name, rank: `Rank #${enemy.position || '-'}`, abp: enemy.total_cbp, leaderUnitId } };
+    await openColosseumFight(r);
+  }, () => ({ ticketsPerGem: Number((session.init.defines as { colosseum_shop_ticket?: number } | undefined)?.colosseum_shop_ticket ?? 5), capacity: Number((session.init.defines as { max_colosseum_ticket?: number } | undefined)?.max_colosseum_ticket ?? 99) })),
+  colosseumFight: () => {
+    const run = colosseumRun.current;
+    if (!run) return placeholderScene('Colosseum', audio)();
+    const fight = run.match[run.stage];
+    return battleScene(0, 'Colosseum', 'dungeon_battle_arena.jpg', [], quests, audio.playSe, undefined, () => [], [], undefined, undefined, {
+      header: {
+        rival: { name: run.opponent.name, rank: run.opponent.rank, abp: run.opponent.abp, leaderUnitId: run.opponent.leaderUnitId },
+        player: { name: store.get('user').handle_name ?? '', rank: run.stage === 'attack' ? 'Attack' : 'Defence', abp: 0, leaderUnitId: arenaParty(store).units[0]?.unit_id ?? 0 },
+      },
+      build: async () => fight.battle,
+      done: async (r) => {
+        if (run.stage === 'attack') { run.stage = 'defence'; return void await openColosseumFight(r, true); }
+        const end = await colosseumOps.battleEnd(colosseumMatchReport(run.match, run.classId));
+        colosseumRun.current = undefined;
+        const name = (await loadTable<{ id: number; name: string }>('F_COLOSSEUM_CLASS_MST', 'ColosseumClassMst').catch(() => [])).find(c => c.id === run.classId)?.name ?? `Class ${run.classId}`;
+        await openColosseumResult(r, end, name);
+      },
+      abort: async () => {
+        const left = colosseumRun.current;
+        colosseumRun.current = undefined;
+        if (left) await colosseumOps.battleEnd(colosseumMatchReport(left.match, left.classId, true)).catch(error => console.warn('Colosseum give-up failed', error));
+      },
+    });
+  },
+  colosseumResult: (end, className) => colosseumResultScene(end, className),
+  guild: () => guildScene(store, session.init.progression ?? [], guildOps),
+  raid: () => raidScene(store, session.init.progression ?? [], raidOps, async (r, missionId, title) => {
+    const world = (await raidOps.worlds()).worlds.find(w => w.open_flg === 1);
+    if (!world) throw new Error('No raid world is open right now.');
+    const me = session.userId;
+    const quick = await raidOps.quickStart({ worldId: world.world_id, missionId });
+    const room = { worldId: world.world_id, roomId: quick.rooms[0]!.room_id };
+    const field = await raidOps.start({ ...room, masterId: me });
+    const runId = String(field.members.find(m => m.user_id === me)?.current_room_mission_id ?? '');
+    if (!runId) throw new Error('The raid did not start.');
+    raidRun.set({ ref: { ...room, runId }, missionId, masterId: me, quick: true, title });
+    await openRaidField(r);
+  }, r => openRaidField(r)),
+  raidField: () => raidFieldScene(store, session.init.progression ?? [], raidOps, {
+    battle: async (r, point, bossId) => { raidFight.args = { point, bossId }; await openRaidFight(r); },
+    result: async (r, reply, title) => { await openRaidResult(r, reply, title); },
+  }),
+  raidFight: () => {
+    const run = raidRun.get(), args = raidFight.args;
+    if (!run || !args) return placeholderScene('Raid', audio)();
+    return battleScene(0, run.title, 'dungeon_battle_arena.jpg', [], quests, audio.playSe, undefined, () => [], [], undefined, undefined, undefined, undefined, {
+      build: async () => buildRaidBattle(raidOps, run.ref, session.userId,
+        await raidOps.startBattle({ ...run.ref, missionId: run.missionId, point: args.point, bossId: args.bossId }), {}),
+      done: async r => { await r.back(); },
+    });
+  },
+  raidResult: (reply, title) => raidResultScene(reply, title, { item: id => itemNames.get(id) }),
+  info: kind => infoScene(kind, store, session.init.progression ?? [], audio),
+  arenaDeck: () => arenaDeckScene(store, session.init.progression ?? [], arenaOps),
+  arenaResult: view => arenaResultScene(view, session.init.arenaRanks ?? [], id => itemNames.get(id)),
+  frontierResult: result => frontierResultScene(result),
+  frontier: () => { void suspendGateRun(frogateOps); return frontierScene(store, session.init.progression ?? [], frontierOps, () => (session.init.challenge ?? []) as never, (r, host, gate) => startGateRun(r, host, frogateOps, gate), () => ({ missions: session.init.challenge_mis ?? [], events: session.init.challenge ?? [] })); },
   vortexGate: () => vortexGateScene(store, () => session.init.dungeonKeys ?? []),
   lab: () => labScene(store, session.init.progression ?? [], () => session.init.dungeonKeys ?? []),
   memoirs: () => memoirsScene(store, session.init.progression ?? [], (r, scene) => void openStory(r, scene.script_file, scene.id)),
@@ -327,9 +473,9 @@ registerRoutes({
   }),
   achievements: () => achievementsScene(store, session.init.progression ?? [], achievementOps, () => session.init.defines),
   menu: () => menuScene(store, session.init.progression ?? [], {
-    player: r => void openPlaceholder(r, 'Player Info'), dailyTasks: r => void openDailyTasks(r), official: r => void openPlaceholder(r, 'Official Site'),
-    unitDict: r => void openPlaceholder(r, 'Unit Dictionary'), itemDict: r => void openPlaceholder(r, 'Item Dictionary'), config: r => void openPlaceholder(r, 'Settings'),
-    help: r => void openPlaceholder(r, 'Help'), credit: r => void openPlaceholder(r, 'Credits'), achievements: r => void openAchievements(r), memoirs: r => void openMemoirs(r), frontier: r => void openFrontier(r),
+    player: r => void openInfo(r, 'player'), dailyTasks: r => void openDailyTasks(r), official: r => void openInfo(r, 'official'),
+    unitDict: r => void openInfo(r, 'unitDict'), itemDict: r => void openInfo(r, 'itemDict'), config: r => void openInfo(r, 'settings'),
+    help: r => void openInfo(r, 'help'), credit: r => void openInfo(r, 'credits'), achievements: r => void openAchievements(r), memoirs: r => void openMemoirs(r), frontier: r => void openFrontier(r), guild: r => void openGuild(r), raid: r => void openRaid(r),
   }),
   journal: () => journalScene(store, session.init.progression ?? [], taskOps),
   dailyTasks: () => dailyTaskScene(store, session.init.progression ?? [], taskOps),

@@ -4,6 +4,8 @@ import { makeCodecs, type Codec, type Schemas, type WireRow } from './codec.ts';
 export type BannerOperativeSystem = "2" | "1" | "3" | "4" | "5" | "6" | "7" | "8";
 export type GameLanguages = "en";
 export type GameTargetOs = "2" | "7";
+export type GuildGuardianResearchCategory = "GUARDIAN_SUMMON";
+export type GuildResearchCategory = "GUILD_SKILL" | "ACTIVE_SKILL" | "GUARDIAN_SUMMON";
 export interface AIMst {
   "ai_id": number;
   "priority": number;
@@ -146,6 +148,99 @@ export interface AreaMst {
   "unk4"?: string;
   "description": string;
 }
+export interface ArenaBattleEndEntry {
+  "battle_id"?: string;
+  "result"?: string;
+  "b_crystal_cnt"?: string;
+  "h_crystal_cnt"?: string;
+  "max_turn_damage"?: string;
+  "max_turn_spark"?: string;
+  "defeat_unit_cnt"?: string;
+  "perfect"?: string;
+  "overkill_count"?: string;
+  "bb_knockdown_count"?: string;
+  "bb_kill_count"?: string;
+  "sbb_kill_count"?: string;
+  "ubb_kill_count"?: string;
+  "defeated_unit_ids"?: string;
+}
+export interface ArenaBattleEndReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "result"?: readonly (ArenaBattleEndEntry)[];
+}
+export interface ArenaBattleEndResp {
+  "result": readonly (ArenaBattleResult)[];
+  "rewards": readonly (ArenaBattleReward)[];
+  "arena_info": readonly (UserArenaInfo)[];
+  "arena_archive": readonly (UserTeamArenaArchive)[];
+  "team_info": readonly [UserTeamInfo];
+  "badge"?: BadgeAchievementCount;
+}
+export interface ArenaBattleEnemyInfo {
+  "user_id": string;
+  "battle_id": number;
+  "team": string;
+  "party": string;
+  "units": string;
+  "friend_message": string;
+  "rule": number;
+}
+export interface ArenaBattlePartyInfo {
+  "party": string;
+  "units": string;
+}
+export interface ArenaBattleResult {
+  "battle_id": string;
+  "result": string;
+  "before_rank_id": string;
+  "after_rank_id": string;
+  "before_point": number;
+  "after_point": number;
+  "karma": number;
+  "friend_req_state": number;
+  "bonus_point": number;
+  "bonus_type": string;
+  "bonus_param": string;
+  "battle_cnt": number;
+}
+export interface ArenaBattleReward {
+  "dia": number;
+  "items": string;
+  "first_flag": number;
+}
+export interface ArenaBattleStartEnemyEntry {
+  "enemy_user_id"?: string;
+  "random_rule"?: string;
+}
+export interface ArenaBattleStartReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "enemy"?: readonly (ArenaBattleStartEnemyEntry)[];
+  "deck"?: readonly (ArenaDeckEntry)[];
+}
+export interface ArenaBattleStartResp {
+  "enemy_info": readonly (ArenaBattleEnemyInfo)[];
+  "party_info"?: readonly (ArenaBattlePartyInfo)[];
+  "team_info": readonly [UserTeamInfo];
+  "ais": readonly (AIMst)[];
+}
+export interface ArenaDeckEntry {
+  "deck_num"?: string;
+  "bonus_type"?: string;
+  "bonus_param"?: string;
+}
+export interface ArenaFriendListResp {
+  "list": readonly (FriendUserArenaInfo)[];
+}
+export interface ArenaMatchingReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "deck"?: readonly (ArenaDeckEntry)[];
+}
+export interface ArenaMatchingResp {
+  "enemy": readonly (ArenaSuggestEnemy)[];
+}
+export interface ArenaPlainReq {
+  "loginInfo": readonly [LoginInfoReq];
+}
 export interface ArenaRankMst {
   "id": number;
   "name": string;
@@ -154,6 +249,26 @@ export interface ArenaRankMst {
   "reward_type": string;
   "reward_param": readonly (number)[];
   "scenario_info": string;
+}
+export interface ArenaRetireResp {
+  "arena_info"?: readonly (UserArenaInfo)[];
+}
+export interface ArenaStandingResp {
+  "arena_info": readonly (UserArenaInfo)[];
+}
+export interface ArenaSuggestEnemy {
+  "user_id": string;
+  "handle_name": string;
+  "lv": number;
+  "arena_rank_id": number;
+  "unit_id": string;
+  "battle_cnt": number;
+  "win_cnt": number;
+  "battle_cnt_accept": number;
+  "win_cnt_accept": number;
+  "ranking_point": number;
+  "friend_id": string;
+  "unit_img_type": number;
 }
 export interface BadgeAchievementCount {
   "badge_data": string;
@@ -348,6 +463,212 @@ export interface ChallengeUserTeam {
   "aube_timer": number;
   "aube_rest_timer": number;
   "frogate_score": number;
+}
+export interface ColosseumBattleEndEntry {
+  "battle_num"?: string;
+  "battle_type"?: string;
+  "result"?: string;
+  "b_crystal_cnt"?: string;
+  "h_crystal_cnt"?: string;
+  "max_turn_damage"?: string;
+  "max_turn_spark"?: string;
+  "defeat_unit_cnt"?: string;
+  "hp_party_rest"?: string;
+  "hp_enemy_rest"?: string;
+}
+export interface ColosseumBattleEndReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "class_info"?: readonly (ColosseumClassEntry)[];
+  "results"?: readonly (ColosseumBattleEndEntry)[];
+}
+export interface ColosseumBattleEndResp {
+  "results": readonly (ColosseumBattleResult)[];
+  "classes": readonly (ColosseumClassInfo)[];
+  "user_info": readonly (ColosseumUserInfo)[];
+  "team_info": readonly [UserTeamInfo];
+}
+export interface ColosseumBattleEnemyInfo {
+  "user_id": string;
+  "battle_num": string;
+  "handle_name": string;
+  "lv": number;
+  "win_cnt": number;
+  "battle_cnt": number;
+  "team": string;
+  "atk_party": string;
+  "def_party": string;
+  "units": string;
+  "atk_formation_id": number;
+  "atk_support_id": number;
+  "def_formation_id": number;
+  "def_support_id": number;
+  "friend_message": string;
+  "friend_id": string;
+  "extra_flg": number;
+  "rule_id": number;
+  "total_cbp": number;
+  "position": number;
+}
+export interface ColosseumBattleInfoEntry {
+  "ticket_cnt"?: string;
+  "bonus_type"?: string;
+  "bonus_param"?: string;
+}
+export interface ColosseumBattlePartyInfo {
+  "atk_party": string;
+  "def_party": string;
+  "units": string;
+  "atk_formation_id": number;
+  "atk_support_id": number;
+  "def_formation_id": number;
+  "def_support_id": number;
+}
+export interface ColosseumBattleResult {
+  "battle_num": string;
+  "battle_type": number;
+  "result": number;
+  "defeat_unit_cnt": number;
+  "before_cbp": number;
+  "after_cbp": number;
+  "friend_req_state": number;
+  "bonus_point": number;
+  "battle_cnt": number;
+  "bonus_type": string;
+  "bonus_param": string;
+}
+export interface ColosseumBattleStartReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "class_info"?: readonly (ColosseumClassEntry)[];
+  "battle_info"?: readonly (ColosseumBattleInfoEntry)[];
+}
+export interface ColosseumBattleStartResp {
+  "enemy_info": readonly (ColosseumBattleEnemyInfo)[];
+  "party_info": readonly (ColosseumBattlePartyInfo)[];
+  "team_info": readonly [UserTeamInfo];
+  "ais": readonly (AIMst)[];
+}
+export interface ColosseumClassEntry {
+  "class_id"?: string;
+  "duration_id"?: string;
+}
+export interface ColosseumClassInfo {
+  "class_id": number;
+  "position": number;
+  "atk_party": string;
+  "def_party": string;
+  "units": string;
+  "atk_formation_id": number;
+  "atk_support_id": number;
+  "def_formation_id": number;
+  "def_support_id": number;
+  "battle_cnt": number;
+  "win_cnt": number;
+  "atk_series_win_cnt": number;
+  "battle_cnt_accept": number;
+  "win_cnt_accept": number;
+  "battle_num": string;
+  "total_cbp": number;
+  "all_win_cnt": number;
+  "all_series_win_cnt": number;
+}
+export interface ColosseumClassReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "class_info"?: readonly (ColosseumClassEntry)[];
+}
+export interface ColosseumDeckEditReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "class_info"?: readonly (ColosseumClassEntry)[];
+  "members"?: readonly (ColosseumDeckMember)[];
+  "supports"?: readonly (ColosseumDeckSupport)[];
+}
+export interface ColosseumDeckEditResp {
+  "user_info": readonly (ColosseumUserInfo)[];
+}
+export interface ColosseumDeckMember {
+  "deck_num"?: string;
+  "deck_type"?: string;
+  "user_unit_id"?: string;
+  "member_type"?: string;
+  "disp_order"?: string;
+}
+export interface ColosseumDeckSupport {
+  "deck_type"?: string;
+  "formation_id"?: string;
+  "support_id"?: string;
+}
+export interface ColosseumDurationInfo {
+  "duration_id": string;
+  "title": string;
+}
+export interface ColosseumFriendListResp {
+  "list": readonly (FriendUserArenaInfo)[];
+  "durations": readonly (ColosseumDurationInfo)[];
+  "past_rankings": readonly (ColosseumPastRanking)[];
+}
+export interface ColosseumGetRewardInfoReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "filter"?: readonly (ColosseumRewardFilter)[];
+}
+export interface ColosseumHubResp {
+  "arena_info": readonly (UserArenaInfo)[];
+  "classes": readonly (ColosseumClassInfo)[];
+  "user_info": readonly (ColosseumUserInfo)[];
+  "durations": readonly (ColosseumDurationInfo)[];
+  "past_rankings": readonly (ColosseumPastRanking)[];
+  "team_info": readonly [UserTeamInfo];
+}
+export interface ColosseumPastRanking {
+  "duration_id": string;
+  "class_id": number;
+  "position": number;
+  "cbp": number;
+}
+export interface ColosseumReceiptEntry {
+  "reward_id"?: string;
+  "category_id"?: string;
+  "count"?: string;
+}
+export interface ColosseumRewardFilter {
+  "stage_id"?: string;
+  "category_id"?: string;
+}
+export interface ColosseumRewardInfo {
+  "category_id": number;
+  "reward_id": number;
+  "present_type": number;
+  "target_id": string;
+  "target_param": string;
+  "target_cnt": number;
+  "receive_status": number;
+  "need_cbp": number;
+}
+export interface ColosseumRewardReceiptReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "rewards"?: readonly (ColosseumReceiptEntry)[];
+}
+export interface ColosseumRewardResp {
+  "rewards": readonly (ColosseumRewardInfo)[];
+  "stages": readonly (ColosseumRewardStageMst)[];
+  "user_info": readonly (ColosseumUserInfo)[];
+}
+export interface ColosseumRewardStageMst {
+  "stage_id": number;
+  "stage_name": string;
+  "description": string;
+}
+export interface ColosseumUserInfo {
+  "user_id": string;
+  "cbp": number;
+  "total_cbp": number;
+  "battle_cnt": number;
+  "win_cnt": number;
+  "battle_cnt_accept": number;
+  "win_cnt_accept": number;
+  "position": number;
+  "reward_info": string;
+  "duration_id": string;
+  "stage_id": string;
+  "category_id": string;
 }
 export interface CreateUserReq {
   "loginInfo": readonly [LoginInfoReq];
@@ -814,6 +1135,22 @@ export interface FriendTargetReq {
   "loginInfo": readonly [LoginInfoReq];
   "nodes": readonly (FriendTargetNode)[];
 }
+export interface FriendUserArenaInfo {
+  "user_id": string;
+  "handle_name": string;
+  "lv": number;
+  "unit_id": string;
+  "unit_lv": number;
+  "arena_rank_id": number;
+  "ranking_point": number;
+  "battle_cnt": number;
+  "win_cnt": number;
+  "battle_cnt_accept": number;
+  "win_cnt_accept": number;
+  "info_type": number;
+  "unit_img_type": number;
+  "position": number;
+}
 export interface FrontierBattleInfo {
   "high_score": string;
   "note": string;
@@ -1140,11 +1477,62 @@ export interface GiftItemMst {
   "end_date": string;
   "description": string;
 }
+export interface GuildBoardInfo {
+  "post_id": number;
+  "guild_id": number;
+  "user_id": string;
+  "message": string;
+  "created": string;
+  "handle_name": string;
+  "friend_id": string;
+  "team_lv": number;
+  "unit_id": string;
+}
+export interface GuildBoardInfoReq {
+  "login_info": readonly [LoginInfoReq];
+  "board": readonly [GuildBoardQuery];
+}
+export interface GuildBoardPostNode {
+  "message": string;
+}
+export interface GuildBoardPostReq {
+  "login_info": readonly [LoginInfoReq];
+  "posts": readonly (GuildBoardPostNode)[];
+}
+export interface GuildBoardQuery {
+  "page"?: number;
+}
+export interface GuildBoardResp {
+  "posts"?: readonly (GuildBoardInfo)[];
+}
+export interface GuildCreateNode {
+  "guild_id": string;
+  "name": string;
+  "description": string;
+  "guild_art_id": string;
+}
+export interface GuildCreateReq {
+  "login_info": readonly [LoginInfoReq];
+  "guild": readonly [GuildCreateNode];
+}
+export interface GuildCreationInfo {
+  "currency_type": number;
+  "required_amount": number;
+}
 export interface GuildExchangeStock {
   "id": number;
   "count": number;
   "time_left": number;
   "flag": number;
+}
+export interface GuildGuardianSummonContributeNode {
+  "currency_type": number;
+  "bonus": number;
+  "category": GuildGuardianResearchCategory;
+}
+export interface GuildGuardianSummonContributeReq {
+  "login_info": readonly [LoginInfoReq];
+  "research": readonly [GuildGuardianSummonContributeNode];
 }
 export interface GuildInfo {
   "id": number;
@@ -1161,6 +1549,81 @@ export interface GuildInfo {
   "board_flag": boolean;
   "max_members"?: number;
   "create_date": string;
+}
+export interface GuildInfoReq {
+  "login_info": readonly [LoginInfoReq];
+}
+export interface GuildInfoResp {
+  "exchange_mst"?: readonly (GuildPointExchangeMst)[];
+  "exchange_stock"?: readonly (GuildExchangeStock)[];
+  "guild": readonly (GuildInfo)[];
+  "members": readonly (GuildMemberInfo)[];
+  "recommended"?: readonly (GuildInfo)[];
+  "creation_info": readonly (GuildCreationInfo)[];
+}
+export interface GuildInviteManageNode {
+  "user_id": number;
+  "action": number;
+}
+export interface GuildInviteManageReq {
+  "login_info": readonly [LoginInfoReq];
+  "nodes": readonly (GuildInviteManageNode)[];
+}
+export interface GuildJoinNode {
+  "guild_id": number;
+  "user_id": string;
+  "request_type": number;
+}
+export interface GuildJoinReq {
+  "login_info": readonly [LoginInfoReq];
+  "nodes": readonly (GuildJoinNode)[];
+}
+export interface GuildJoinRequestInfo {
+  "invite_id": number;
+  "user_id": string;
+  "request_date": string;
+  "guild_id": number;
+  "handle_name": string;
+  "team_lv": number;
+  "friend_id": string;
+  "friend_message": string;
+  "unit_id": string;
+  "unit_img_type": number;
+  "unit_lv": number;
+  "request_type": number;
+  "arena_rank_id": string;
+  "base_hp": number;
+  "base_atk": number;
+  "base_def": number;
+  "base_heal": number;
+  "add_hp": number;
+  "ext_hp": number;
+  "add_atk": number;
+  "ext_atk": number;
+  "add_def": number;
+  "ext_def": number;
+  "add_heal": number;
+  "ext_heal": number;
+  "skill_lv": number;
+  "extra_skill_lv": number;
+  "equipitem_id": string;
+  "equipitem_id2": string;
+  "skill_id": string;
+  "extra_skill_id": string;
+}
+export interface GuildJoinedListResp {
+  "requests"?: readonly (GuildJoinRequestInfo)[];
+}
+export interface GuildMemberEditNode {
+  "user_id": string;
+  "value": string;
+}
+export interface GuildMemberGuildInfoReq {
+  "login_info": readonly [LoginInfoReq];
+  "members": readonly (GuildMemberTargetNode)[];
+}
+export interface GuildMemberGuildInfoResp {
+  "guild"?: readonly (GuildInfo)[];
 }
 export interface GuildMemberInfo {
   "guild_id": number;
@@ -1201,6 +1664,211 @@ export interface GuildMemberInfo {
   "extra_passive_skill_id2": number;
   "omni_level": number;
 }
+export interface GuildMemberTargetNode {
+  "user_id": string;
+}
+export interface GuildMemberUpdateReq {
+  "login_info": readonly [LoginInfoReq];
+  "guild": readonly [GuildTargetNode];
+  "members": readonly (GuildMemberEditNode)[];
+}
+export interface GuildMembershipChangeResp {
+  "guild"?: readonly (GuildInfo)[];
+  "members"?: readonly (GuildMemberInfo)[];
+  "exchange_mst"?: readonly (GuildPointExchangeMst)[];
+  "exchange_stock"?: readonly (GuildExchangeStock)[];
+}
+export interface GuildPointExchangeMst {
+  "id": number;
+  "name": string;
+  "description": string;
+  "price": number;
+  "reward_info": readonly (string)[];
+  "limit_count": number;
+  "start_date": string;
+  "end_date": string;
+  "unk1": readonly (string)[];
+}
+export interface GuildPreviousRankingNode {
+  "ranking_type": number;
+  "guild_id": number;
+}
+export interface GuildPreviousRankingReq {
+  "login_info": readonly [LoginInfoReq];
+  "history": readonly [GuildPreviousRankingNode];
+}
+export interface GuildRaidRoundInfo {
+  "season_id": number;
+  "round_id": number;
+  "server_time": number;
+  "preparation_end_time": number;
+  "battle_preparation_end_time": number;
+  "battle_end_time": number;
+  "consolidation_end_time": number;
+  "current_phase": number;
+  "current_phase_end_time": number;
+  "outpost_relocate_remain_time": number;
+}
+export interface GuildRaidSeasonDataInfo {
+  "season_id": number;
+}
+export interface GuildRankingDetailInfo {
+  "ranking": number;
+  "member_name": string;
+  "ranking_type": number;
+  "guild_id": number;
+  "guild_name": string;
+  "user_id": string;
+  "guild_level": number;
+  "bcp_points": number;
+  "unit_lvl": number;
+  "unit_id": number;
+  "unit_img_type": number;
+}
+export interface GuildRankingDetailNode {
+  "season_id": number;
+  "guild_id": number;
+}
+export interface GuildRankingDetailReq {
+  "login_info": readonly [LoginInfoReq];
+  "detail": readonly (GuildRankingDetailNode)[];
+}
+export interface GuildRankingDetailResp {
+  "detail": readonly (GuildRankingDetailInfo)[];
+}
+export interface GuildRankingInfo {
+  "ranking_type": number;
+  "guild_id": number;
+  "name": string;
+  "description": string;
+  "guild_art_id": number;
+  "guild_level": number;
+  "prestige_points": number;
+  "ranking": number;
+  "season_id": number;
+}
+export interface GuildRankingReq {
+  "login_info": readonly [LoginInfoReq];
+  "ranking": readonly (GuildRankingReqItem)[];
+}
+export interface GuildRankingReqItem {
+  "ranking_type": number;
+  "season_id": number;
+}
+export interface GuildRankingResp {
+  "ranking": readonly (GuildRankingInfo)[];
+  "seasons": readonly (GuildRaidSeasonDataInfo)[];
+  "round": readonly (GuildRaidRoundInfo)[];
+}
+export interface GuildRecomendedMemberInfo {
+  "user_id": string;
+  "user_name": string;
+  "user_level": number;
+  "friend_unit_id": number;
+  "friend_unit_level": number;
+  "friend_image_type": number;
+  "last_online_time": string;
+}
+export interface GuildRecomendedMemberResp {
+  "members": readonly (GuildRecomendedMemberInfo)[];
+  "friends": readonly (GuildRecommendFriendInfo)[];
+}
+export interface GuildRecommendFriendInfo {
+  "user_id": string;
+  "handle_name": string;
+  "team_lv": number;
+  "friend_type": number;
+  "last_login_date": number;
+  "unit_id": number;
+  "unit_lv": number;
+  "base_hp": number;
+  "base_atk": number;
+  "base_def": number;
+  "base_heal": number;
+  "add_hp": number;
+  "ext_hp": number;
+  "add_atk": number;
+  "ext_atk": number;
+  "add_def": number;
+  "ext_def": number;
+  "add_heal": number;
+  "ext_heal": number;
+  "today_yale": number;
+  "want_gift": string;
+  "favorite": number;
+  "equipitem_id": string;
+  "equipitem_id2": string;
+  "friend_id": string;
+  "friend_message": string;
+  "friend_message_change_time": number;
+  "arena_rank_id": string;
+  "ranking_point": number;
+  "unit_type_id": number;
+  "skill_id": string;
+  "skill_lv": number;
+  "extra_skill_id": string;
+  "extra_skill_lv": number;
+  "req_time": string;
+  "elapsed_agree_time": number;
+  "friend_rc": number;
+  "friend_hr": number;
+  "extra_passive_skill_id": string;
+  "extra_passive_skill_id2": string;
+  "unit_img_type": number;
+  "guild_id": number;
+  "fe_skill_info": string;
+  "deck_no": number;
+  "priority": number;
+  "omni_level": number;
+}
+export interface GuildSearchNode {
+  "name": string;
+}
+export interface GuildSearchReq {
+  "login_info": readonly [LoginInfoReq];
+  "search": readonly (GuildSearchNode)[];
+}
+export interface GuildSearchResp {
+  "guilds": readonly (GuildInfo)[];
+}
+export interface GuildTargetNode {
+  "guild_id": number;
+}
+export interface GuildTradeNode {
+  "id": number;
+  "count": number;
+}
+export interface GuildTradeReq {
+  "login_info": readonly [LoginInfoReq];
+  "nodes": readonly (GuildTradeNode)[];
+}
+export interface GuildUpdateNode {
+  "guild_id": number;
+  "description": string;
+  "guild_art_id": number;
+  "action": number;
+}
+export interface GuildUpdateReq {
+  "login_info": readonly [LoginInfoReq];
+  "guild": readonly (GuildUpdateNode)[];
+}
+export interface GuildUpgradeContNode {
+  "skill_id": number;
+  "currency_type": number;
+  "bonus": number;
+  "category": GuildResearchCategory;
+}
+export interface GuildUpgradeContReq {
+  "login_info": readonly [LoginInfoReq];
+  "research": readonly [GuildUpgradeContNode];
+}
+export interface GuildUpgradeNode {
+  "category": GuildResearchCategory;
+}
+export interface GuildUpgradeReq {
+  "login_info": readonly [LoginInfoReq];
+  "research": readonly [GuildUpgradeNode];
+}
 export interface HelpMst {
   "id": number;
   "name": string;
@@ -1231,6 +1899,10 @@ export interface HunterItemSet {
 export interface HunterLobby {
   "stat": number;
 }
+export interface HunterOrbRefresh {
+  "aube": number;
+  "aube_rest_timer": number;
+}
 export interface HunterPrevBest {
   "best": string;
 }
@@ -1249,6 +1921,14 @@ export interface HunterScore {
   "progress": number;
   "set_id"?: number;
   "note"?: string;
+}
+export interface InboxMessageManageNode {
+  "message_id": number;
+  "action": number;
+}
+export interface InboxMessageManageReq {
+  "login_info": readonly [LoginInfoReq];
+  "nodes": readonly (InboxMessageManageNode)[];
 }
 export interface InformationMst {
   "key": string;
@@ -1426,6 +2106,28 @@ export interface LoginInfoResp {
   "unk6"?: string;
   "dlc_url"?: string;
 }
+export interface MessageInboxInfo {
+  "message_id": number;
+  "message_date": string;
+  "message_type": number;
+  "message_action": number;
+  "message_title": string;
+  "message_content": string;
+  "guild_id": number;
+  "guild_name": string;
+  "guild_description": string;
+  "guild_art_id": number;
+  "guild_level": number;
+  "guild_rank": number;
+  "guild_prestige_point": number;
+  "guild_members_count": number;
+  "guild_master_name": string;
+  "guild_create_date": string;
+  "guild_invite_id": number;
+}
+export interface MessageInboxResp {
+  "messages"?: readonly (MessageInboxInfo)[];
+}
 export interface MissionBattleResultInfo {
   "use_item_log": string;
   "zel": number;
@@ -1441,6 +2143,7 @@ export interface MissionBattleResultInfo {
   "skill_use_cnt": number;
   "mimic_cnt": number;
   "one_attack_damage": number;
+  "summoner_one_attack_damage"?: string;
 }
 export interface MissionBreakInfo {
   "mission_serial_id": string;
@@ -1534,6 +2237,7 @@ export interface MissionStartInfo {
   "mission_id": number;
   "reinforce_info": string;
   "deck_num": number;
+  "ep3_flg"?: number;
 }
 export interface MissionStartReq {
   "loginInfo": readonly [LoginInfoReq];
@@ -1705,12 +2409,521 @@ export interface PresentReceiptResp {
   "summon_ticket_v2_user"?: readonly (SummonTicketV2UserInfo)[];
   "event_token_info"?: readonly (EventTokenInfo)[];
 }
+export interface RaidBagDeleteReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+  "delete": readonly [RaidDeleteInput];
+}
+export interface RaidBagMixReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+  "mix": readonly [RaidMixInput];
+}
+export interface RaidBareReq {
+  "login_info": readonly [LoginInfoReq];
+}
+export interface RaidBattleCloseReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+  "battle": readonly [RaidBattleIdentity];
+  "events"?: readonly (RaidEventInput)[];
+  "party"?: readonly (RaidPartyInput)[];
+  "summary"?: readonly [RaidBattleSummary];
+}
+export interface RaidBattleIdentity {
+  "serial": string;
+  "boss_id"?: string;
+  "dead_count"?: number;
+}
+export interface RaidBattleInput {
+  "run_id": string;
+  "boss_id": string;
+  "point_num": number;
+}
+export interface RaidBattleMonsterGroupInfo {
+  "monster_id": string;
+  "body_flg": number;
+  "total_recover": number;
+  "now_hp": string;
+}
+export interface RaidBattleOpenReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "plan": readonly [RaidBattleInput];
+  "start": readonly [RaidStartInfo];
+}
+export interface RaidBattleOpenResp {
+  "rooms": readonly (RaidRoomInfo)[];
+  "members": readonly (RaidRoomUserInfo)[];
+  "room_mission": readonly [RaidRoomMissionInfo];
+  "mission_users": readonly (RaidMissionUserInfo)[];
+  "bosses": readonly (RaidMissionBossInfo)[];
+  "party": readonly (RaidUserPartyDeckInfo)[];
+  "bag"?: readonly (RaidUserBagInfo)[];
+  "acks"?: readonly (RaidEventAck)[];
+  "battle_status"?: readonly (RaidBattleStatus)[];
+  "user"?: readonly (RaidUserInfo)[];
+  "chat"?: readonly (RaidChatLog)[];
+  "item_set"?: readonly (UserEquipItemInfo)[];
+  "units"?: readonly (UserUnitInfo)[];
+  "helper"?: readonly (FriendInfo)[];
+  "battle_groups"?: readonly (BattleGroupMst)[];
+  "battle_monster_groups"?: readonly (BattleMonsterGroupMst)[];
+  "monsters"?: readonly (MonsterMst)[];
+  "monster_cgs"?: readonly (MonsterCgsMst)[];
+  "ais"?: readonly (AIMst)[];
+  "mission_num"?: readonly [MissionNumInfo];
+  "battle_info"?: readonly [RaidMissionBattleInfo];
+  "boss_parts"?: readonly (RaidBattleMonsterGroupInfo)[];
+  "battle_skills"?: readonly (SkillMst)[];
+}
+export interface RaidBattleProgressReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+  "battle"?: readonly [RaidBattleIdentity];
+  "events"?: readonly (RaidEventInput)[];
+  "party"?: readonly (RaidPartyInput)[];
+  "cursor"?: readonly [RaidChatCursor];
+}
+export interface RaidBattleResumeReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+  "battle": readonly [RaidBattleIdentity];
+}
+export interface RaidBattleStatus {
+  "serial": string;
+  "next_event_id": string;
+}
+export interface RaidBattleSummary {
+  "state": number;
+  "kills"?: string;
+  "drops"?: string;
+  "battle_crystals"?: number;
+  "heart_crystals"?: number;
+  "max_turn_damage"?: string;
+  "max_sparks"?: number;
+  "sparks"?: number;
+  "skills"?: number;
+  "damage"?: string;
+  "escapes"?: number;
+  "overkills"?: number;
+}
+export interface RaidBlackListResp {
+  "list": readonly (FriendInfo)[];
+}
+export interface RaidBlockInput {
+  "target_id": string;
+  "op": number;
+}
+export interface RaidBlockReq {
+  "login_info": readonly [LoginInfoReq];
+  "target": readonly [RaidBlockInput];
+}
+export interface RaidChatCursor {
+  "log_id": string;
+}
+export interface RaidChatLog {
+  "log_id": string;
+  "date": string;
+  "user_id": string;
+  "user_name": string;
+  "leader_unit_id": string;
+  "chat_type": string;
+  "content": string;
+  "unit_img_type": number;
+}
+export interface RaidChatResp {
+  "chat"?: readonly (RaidChatLog)[];
+}
+export interface RaidClearMissionInfo {
+  "user_id": string;
+  "mission_id": string;
+}
+export interface RaidDeleteInput {
+  "frame_id": number;
+  "item_num": number;
+}
+export interface RaidEventAck {
+  "event_id": string;
+}
+export interface RaidEventInput {
+  "event_id": string;
+  "type": number;
+  "params": string;
+}
+export interface RaidFieldInput {
+  "now_point"?: number;
+  "search_info"?: string;
+}
+export interface RaidFieldPollReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+  "cursor"?: readonly [RaidChatCursor];
+  "move"?: readonly [RaidFieldInput];
+}
+export interface RaidFieldResp {
+  "rooms": readonly (RaidRoomInfo)[];
+  "members": readonly (RaidRoomUserInfo)[];
+  "room_mission": readonly [RaidRoomMissionInfo];
+  "mission_users": readonly (RaidMissionUserInfo)[];
+  "bosses": readonly (RaidMissionBossInfo)[];
+  "party": readonly (RaidUserPartyDeckInfo)[];
+  "bag"?: readonly (RaidUserBagInfo)[];
+  "acks"?: readonly (RaidEventAck)[];
+  "battle_status"?: readonly (RaidBattleStatus)[];
+  "user"?: readonly (RaidUserInfo)[];
+  "chat"?: readonly (RaidChatLog)[];
+  "item_set"?: readonly (UserEquipItemInfo)[];
+  "units"?: readonly (UserUnitInfo)[];
+  "helper"?: readonly (FriendInfo)[];
+}
+export interface RaidHelperInput {
+  "user_id": string;
+  "user_unit_id"?: string;
+}
+export interface RaidHelperSelectReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "helper": readonly [RaidHelperInput];
+}
+export interface RaidItemsResp {
+  "item_set"?: readonly (UserEquipItemInfo)[];
+  "bag"?: readonly (RaidUserBagInfo)[];
+}
+export interface RaidMemberInput {
+  "user_id": string;
+  "ready"?: number;
+}
+export interface RaidMemberReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "member": readonly [RaidMemberInput];
+}
+export interface RaidMissionBattleInfo {
+  "room_mission_id": string;
+  "point_num": number;
+  "boss_id": string;
+}
+export interface RaidMissionBossInfo {
+  "mission_boss_id": string;
+  "now_hp": string;
+  "current_point": number;
+  "pos_x": number;
+  "pos_y": number;
+  "goal_pos_x": number;
+  "goal_pos_y": number;
+  "visible_flg": number;
+}
+export interface RaidMissionEndResp {
+  "result": readonly [RaidMissionResult];
+  "rewards"?: readonly (RaidMissionRewardInfo)[];
+  "rc_up": readonly [RaidRcUpInfo];
+  "room_mission": readonly [RaidRoomMissionInfo];
+  "rooms": readonly (RaidRoomInfo)[];
+  "members": readonly (RaidRoomUserInfo)[];
+  "user": readonly [RaidUserInfo];
+  "permit": readonly (RaidPermitMissionInfo)[];
+  "clear": readonly (RaidClearMissionInfo)[];
+  "team_info": readonly [UserTeamInfo];
+  "badge"?: BadgeAchievementCount;
+}
+export interface RaidMissionResult {
+  "first_clear_flg": number;
+  "boss_finished": string;
+  "friend_cnt": number;
+}
+export interface RaidMissionRewardInfo {
+  "present_type": number;
+  "target_id": string;
+  "target_cnt": number;
+  "target_param": string;
+  "reward_type": number;
+}
+export interface RaidMissionUserInfo {
+  "user_id": string;
+  "user_name": string;
+  "leader_unit_id": string;
+  "now_point": number;
+  "dst_point": number;
+  "player_rest": number;
+  "camp_flg": number;
+  "search_info": string;
+  "battle_num": number;
+  "battle_boss_flg": number;
+  "boss_escape_limit": number;
+  "boss_encount_info": string;
+}
+export interface RaidMixInput {
+  "recipes": string;
+}
+export interface RaidPartyInput {
+  "user_id": string;
+  "user_unit_id": string;
+  "unit_id": string;
+  "unit_lv": number;
+  "member_type": number;
+  "disp_order": number;
+  "now_hp": string;
+  "bb_gauge"?: number;
+  "sb_gauge"?: number;
+  "hel": number;
+  "friend_id": string;
+  "unit_type_id": string;
+  "img_type": number;
+}
+export interface RaidPermitMissionInfo {
+  "mission_id": string;
+  "time_limit": number;
+}
+export interface RaidPlayerInfoResp {
+  "info": readonly [RaidUserTeamArchiveInfo];
+}
+export interface RaidPurchaseReq {
+  "login_info": readonly [LoginInfoReq];
+  "room"?: readonly [RaidRoomInput];
+  "run"?: readonly [RaidRunInput];
+  "purchase": readonly [RaidShopInput];
+}
+export interface RaidQuickFlag {
+  "quick_start": number;
+}
+export interface RaidQuickRoomReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "helper"?: readonly (FriendInfo)[];
+}
+export interface RaidQuickStartResp {
+  "rooms": readonly (RaidRoomInfo)[];
+  "members": readonly (RaidRoomUserInfo)[];
+  "user": readonly [RaidUserInfo];
+  "helper"?: readonly (FriendInfo)[];
+}
+export interface RaidRcUpInfo {
+  "rc_up_flg": number;
+  "rc_before": number;
+}
+export interface RaidRoomFriendGetResp {
+  "friends": readonly (FriendInfo)[];
+}
+export interface RaidRoomInfo {
+  "room_id": string;
+  "world_id": string;
+  "master_user_id": string;
+  "master_user_name": string;
+  "master_user_lv": number;
+  "master_leader_unit_id": string;
+  "master_leader_unit_lv": number;
+  "master_unit_img_type": number;
+  "playstyle_id": string;
+  "target_id": string;
+  "mission_id": string;
+  "mission_start_flg": number;
+  "member_num": number;
+  "quick_start_flg": number;
+  "quick_matching_flg": number;
+  "midway_joinable_flg": number;
+  "kick_flg": number;
+  "min_rc": number;
+  "min_lv": string;
+  "comment": string;
+  "password": string;
+  "password_flg": number;
+  "dissolve_time": number;
+  "mission_joinable_rest_time": number;
+  "search_type": number;
+  "ope_type": number;
+  "enterable_flg": number;
+  "friend_user_id": string;
+  "friend_user_name": string;
+  "friend_user_lv": number;
+  "friend_leader_unit_id": string;
+  "friend_leader_unit_lv": number;
+  "friend_unit_img_type": number;
+  "ep3_flg": number;
+  "sex": number;
+  "element": number;
+  "hair_id": string;
+  "arm_id": string;
+}
+export interface RaidRoomInput {
+  "world_id"?: string;
+  "room_id"?: string;
+  "master_user_id"?: string;
+  "mission_id"?: string;
+  "password"?: string;
+  "ope_type"?: number;
+  "playstyle_id"?: string;
+  "comment"?: string;
+  "min_rc"?: number;
+  "min_lv"?: string;
+  "apply_password"?: number;
+  "kick_flg"?: number;
+  "midway_joinable_flg"?: number;
+  "quick_matching_flg"?: number;
+  "search_type"?: number;
+}
+export interface RaidRoomInputReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+}
+export interface RaidRoomItemsReq {
+  "login_info": readonly [LoginInfoReq];
+  "item_set": readonly (UserEquipItemInfo)[];
+  "item_reserve": readonly (UserEquipItemInfo)[];
+}
+export interface RaidRoomItemsResp {
+  "item_set"?: readonly (UserEquipItemInfo)[];
+  "item_reserve"?: readonly (UserEquipItemInfo)[];
+}
+export interface RaidRoomListResp {
+  "rooms": readonly (RaidRoomInfo)[];
+}
+export interface RaidRoomMissionInfo {
+  "mission_id": string;
+  "result": number;
+  "rest_time": number;
+  "attainment": string;
+  "point_set_item": string;
+}
+export interface RaidRoomPartyRow {
+  "user_id": string;
+  "user_unit_id": string;
+  "unit_id": string;
+  "img_type": number;
+  "deck_number": number;
+  "member_type": number;
+  "disp_order": number;
+  "unit_lv": number;
+  "base_hp": string;
+  "add_hp": string;
+  "ext_hp": string;
+  "sphere_1": string;
+  "sphere_2": string;
+  "unit_type_id": string;
+  "friend_id": string;
+}
+export interface RaidRoomPollReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "cursor"?: readonly [RaidChatCursor];
+}
+export interface RaidRoomResp {
+  "rooms": readonly (RaidRoomInfo)[];
+  "members": readonly (RaidRoomUserInfo)[];
+  "chat"?: readonly (RaidChatLog)[];
+  "user"?: readonly (RaidUserInfo)[];
+  "room_party"?: readonly (RaidRoomPartyRow)[];
+  "helper"?: readonly (FriendInfo)[];
+}
+export interface RaidRoomUserInfo {
+  "room_id": string;
+  "user_id": string;
+  "user_name": string;
+  "leader_unit_id": string;
+  "rc": number;
+  "user_lv": number;
+  "aube": number;
+  "ready": number;
+  "mission_status": number;
+  "kicked_flg": number;
+  "active_status": number;
+  "sortie_flg": number;
+  "current_room_mission_id": number;
+  "mission_id": string;
+  "unit_img_type": number;
+  "guild_id": number;
+}
+export interface RaidRunCloseReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+  "quick": readonly [RaidQuickFlag];
+}
+export interface RaidRunExitResp {
+  "rooms"?: readonly (RaidRoomInfo)[];
+  "members"?: readonly (RaidRoomUserInfo)[];
+  "user"?: readonly (RaidUserInfo)[];
+  "permit"?: readonly (RaidPermitMissionInfo)[];
+  "clear"?: readonly (RaidClearMissionInfo)[];
+}
+export interface RaidRunInput {
+  "run_id": string;
+}
+export interface RaidRunReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+}
+export interface RaidRunStartReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "party": readonly (RaidPartyInput)[];
+}
+export interface RaidSetEditReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+  "item_set": readonly (UserEquipItemInfo)[];
+}
+export interface RaidShopInput {
+  "type": number;
+  "cost": number;
+}
+export interface RaidShopUseResp {
+  "team_info": readonly [UserTeamInfo];
+  "user"?: readonly (RaidUserInfo)[];
+  "permit"?: readonly (RaidPermitMissionInfo)[];
+  "clear"?: readonly (RaidClearMissionInfo)[];
+  "mission_users"?: readonly (RaidMissionUserInfo)[];
+}
+export interface RaidStampInput {
+  "chat_type": string;
+  "content": string;
+}
+export interface RaidStampReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "cursor"?: readonly [RaidChatCursor];
+  "stamp": readonly [RaidStampInput];
+}
+export interface RaidStartInfo {
+  "user_id": string;
+  "mission_id": string;
+}
 export interface RaidUpScenarioInfoNode {
   "scenario_info": string;
 }
 export interface RaidUpScenarioInfoReq {
   "loginInfo": readonly [LoginInfoReq];
   "nodes": readonly (RaidUpScenarioInfoNode)[];
+}
+export interface RaidUseItemInput {
+  "item_id": string;
+  "user_id": string;
+  "target_or_count": number;
+  "from_bag": number;
+}
+export interface RaidUseItemReq {
+  "login_info": readonly [LoginInfoReq];
+  "room": readonly [RaidRoomInput];
+  "run": readonly [RaidRunInput];
+  "item": readonly [RaidUseItemInput];
+  "party"?: readonly (RaidPartyInput)[];
+}
+export interface RaidUserBagInfo {
+  "frame_id": number;
+  "user_id": string;
+  "item_id": string;
+  "item_num": number;
+  "diff_type": number;
+  "new_flg": number;
+  "event_token_id": string;
 }
 export interface RaidUserInfo {
   "rc": number;
@@ -1722,6 +2935,73 @@ export interface RaidUserInfo {
   "aube_max": number;
   "rest_timer": number;
   "open_flg": number;
+}
+export interface RaidUserInfoResp {
+  "user": readonly [RaidUserInfo];
+  "permit": readonly (RaidPermitMissionInfo)[];
+  "clear": readonly (RaidClearMissionInfo)[];
+  "black_list"?: readonly (FriendInfo)[];
+  "item_set"?: readonly (UserEquipItemInfo)[];
+  "item_reserve"?: readonly (UserEquipItemInfo)[];
+}
+export interface RaidUserPartyDeckInfo {
+  "user_id": string;
+  "user_unit_id": string;
+  "unit_id": string;
+  "unit_lv": number;
+  "member_type": number;
+  "disp_order": number;
+  "max_hp": string;
+  "now_hp": string;
+  "bb_gauge": number;
+  "sb_gauge": number;
+  "hel": number;
+  "friend_id": string;
+  "unit_type_id": string;
+  "img_type": number;
+}
+export interface RaidUserTeamArchiveInfo {
+  "user_id": string;
+  "challenge": string;
+  "win": string;
+  "rc1_win": string;
+  "rc2_win": string;
+  "rc3_win": string;
+  "rc4_win": string;
+  "rc5_win": string;
+  "rc6_win": string;
+  "item_harvest": string;
+  "crystal_b_max": string;
+  "crystal_h_max": string;
+  "crystal_b": string;
+  "crystal_h": string;
+  "battle_turn_max_damage": string;
+  "battle_turn_max_spark": string;
+  "overkill_cnt": string;
+  "battle_damage": string;
+  "spark_cnt": string;
+  "skill_cnt": string;
+  "item_mix_cnt": string;
+  "raid_item_use": string;
+  "escape_cnt": string;
+  "boss_finish_cnt": string;
+  "single_win": string;
+  "cooperation_win": string;
+  "fastest_playtime": string;
+  "playtime": string;
+  "camp_recover": string;
+  "unk_b5lzj7fy": string;
+}
+export interface RaidWorldInfo {
+  "world_id": string;
+  "crowded_percent": number;
+  "open_flg": number;
+}
+export interface RaidWorldInfoResp {
+  "worlds": readonly (RaidWorldInfo)[];
+  "permit": readonly (RaidPermitMissionInfo)[];
+  "clear": readonly (RaidClearMissionInfo)[];
+  "black_list"?: readonly (FriendInfo)[];
 }
 export interface ReceipeMst {
   "id": number;
@@ -1794,6 +3074,24 @@ export interface ResummonGachaMst {
   "replay_cost": number;
   "replay_cost_type": number;
   "replay_cost_id": number;
+}
+export interface ShopUseEntry {
+  "shop_use_type": number;
+  "cost": number;
+  "ext_cnt": number;
+  "unk_ra9j": number;
+  "user_unit_id": string;
+  "next_summoner_sex"?: number;
+}
+export interface ShopUseReq {
+  "loginInfo": readonly [LoginInfoReq];
+  "shop_use": readonly [ShopUseEntry];
+}
+export interface ShopUseResp {
+  "team_info": readonly [UserTeamInfo];
+  "user_team"?: HunterOrbRefresh;
+  "unit_refresh"?: readonly (UserUnitInfo)[];
+  "summoner_info"?: readonly (UserSummonerInfo)[];
 }
 export interface SignalKey {
   "key": string;
@@ -2737,7 +4035,25 @@ interface SchemaTypes {
   AchievementTradeReq: AchievementTradeReq;
   AchievementTradeResp: AchievementTradeResp;
   AreaMst: AreaMst;
+  ArenaBattleEndEntry: ArenaBattleEndEntry;
+  ArenaBattleEndReq: ArenaBattleEndReq;
+  ArenaBattleEndResp: ArenaBattleEndResp;
+  ArenaBattleEnemyInfo: ArenaBattleEnemyInfo;
+  ArenaBattlePartyInfo: ArenaBattlePartyInfo;
+  ArenaBattleResult: ArenaBattleResult;
+  ArenaBattleReward: ArenaBattleReward;
+  ArenaBattleStartEnemyEntry: ArenaBattleStartEnemyEntry;
+  ArenaBattleStartReq: ArenaBattleStartReq;
+  ArenaBattleStartResp: ArenaBattleStartResp;
+  ArenaDeckEntry: ArenaDeckEntry;
+  ArenaFriendListResp: ArenaFriendListResp;
+  ArenaMatchingReq: ArenaMatchingReq;
+  ArenaMatchingResp: ArenaMatchingResp;
+  ArenaPlainReq: ArenaPlainReq;
   ArenaRankMst: ArenaRankMst;
+  ArenaRetireResp: ArenaRetireResp;
+  ArenaStandingResp: ArenaStandingResp;
+  ArenaSuggestEnemy: ArenaSuggestEnemy;
   BadgeAchievementCount: BadgeAchievementCount;
   BadgeKeyCount: BadgeKeyCount;
   BannerInfoMst: BannerInfoMst;
@@ -2763,6 +4079,34 @@ interface SchemaTypes {
   ChallengeUserInfoReqEntry: ChallengeUserInfoReqEntry;
   ChallengeUserInfoResp: ChallengeUserInfoResp;
   ChallengeUserTeam: ChallengeUserTeam;
+  ColosseumBattleEndEntry: ColosseumBattleEndEntry;
+  ColosseumBattleEndReq: ColosseumBattleEndReq;
+  ColosseumBattleEndResp: ColosseumBattleEndResp;
+  ColosseumBattleEnemyInfo: ColosseumBattleEnemyInfo;
+  ColosseumBattleInfoEntry: ColosseumBattleInfoEntry;
+  ColosseumBattlePartyInfo: ColosseumBattlePartyInfo;
+  ColosseumBattleResult: ColosseumBattleResult;
+  ColosseumBattleStartReq: ColosseumBattleStartReq;
+  ColosseumBattleStartResp: ColosseumBattleStartResp;
+  ColosseumClassEntry: ColosseumClassEntry;
+  ColosseumClassInfo: ColosseumClassInfo;
+  ColosseumClassReq: ColosseumClassReq;
+  ColosseumDeckEditReq: ColosseumDeckEditReq;
+  ColosseumDeckEditResp: ColosseumDeckEditResp;
+  ColosseumDeckMember: ColosseumDeckMember;
+  ColosseumDeckSupport: ColosseumDeckSupport;
+  ColosseumDurationInfo: ColosseumDurationInfo;
+  ColosseumFriendListResp: ColosseumFriendListResp;
+  ColosseumGetRewardInfoReq: ColosseumGetRewardInfoReq;
+  ColosseumHubResp: ColosseumHubResp;
+  ColosseumPastRanking: ColosseumPastRanking;
+  ColosseumReceiptEntry: ColosseumReceiptEntry;
+  ColosseumRewardFilter: ColosseumRewardFilter;
+  ColosseumRewardInfo: ColosseumRewardInfo;
+  ColosseumRewardReceiptReq: ColosseumRewardReceiptReq;
+  ColosseumRewardResp: ColosseumRewardResp;
+  ColosseumRewardStageMst: ColosseumRewardStageMst;
+  ColosseumUserInfo: ColosseumUserInfo;
   CreateUserReq: CreateUserReq;
   DailyLoginReq: DailyLoginReq;
   DailyLoginResp: DailyLoginResp;
@@ -2821,6 +4165,7 @@ interface SchemaTypes {
   FriendSocialResp: FriendSocialResp;
   FriendTargetNode: FriendTargetNode;
   FriendTargetReq: FriendTargetReq;
+  FriendUserArenaInfo: FriendUserArenaInfo;
   FrontierBattleInfo: FrontierBattleInfo;
   FrontierEndInfo: FrontierEndInfo;
   FrontierGateContinueReq: FrontierGateContinueReq;
@@ -2867,9 +4212,62 @@ interface SchemaTypes {
   GetScenarioPlayingInfoReq: GetScenarioPlayingInfoReq;
   GetScenarioPlayingInfoResp: GetScenarioPlayingInfoResp;
   GiftItemMst: GiftItemMst;
+  GuildBoardInfo: GuildBoardInfo;
+  GuildBoardInfoReq: GuildBoardInfoReq;
+  GuildBoardPostNode: GuildBoardPostNode;
+  GuildBoardPostReq: GuildBoardPostReq;
+  GuildBoardQuery: GuildBoardQuery;
+  GuildBoardResp: GuildBoardResp;
+  GuildCreateNode: GuildCreateNode;
+  GuildCreateReq: GuildCreateReq;
+  GuildCreationInfo: GuildCreationInfo;
   GuildExchangeStock: GuildExchangeStock;
+  GuildGuardianSummonContributeNode: GuildGuardianSummonContributeNode;
+  GuildGuardianSummonContributeReq: GuildGuardianSummonContributeReq;
   GuildInfo: GuildInfo;
+  GuildInfoReq: GuildInfoReq;
+  GuildInfoResp: GuildInfoResp;
+  GuildInviteManageNode: GuildInviteManageNode;
+  GuildInviteManageReq: GuildInviteManageReq;
+  GuildJoinNode: GuildJoinNode;
+  GuildJoinReq: GuildJoinReq;
+  GuildJoinRequestInfo: GuildJoinRequestInfo;
+  GuildJoinedListResp: GuildJoinedListResp;
+  GuildMemberEditNode: GuildMemberEditNode;
+  GuildMemberGuildInfoReq: GuildMemberGuildInfoReq;
+  GuildMemberGuildInfoResp: GuildMemberGuildInfoResp;
   GuildMemberInfo: GuildMemberInfo;
+  GuildMemberTargetNode: GuildMemberTargetNode;
+  GuildMemberUpdateReq: GuildMemberUpdateReq;
+  GuildMembershipChangeResp: GuildMembershipChangeResp;
+  GuildPointExchangeMst: GuildPointExchangeMst;
+  GuildPreviousRankingNode: GuildPreviousRankingNode;
+  GuildPreviousRankingReq: GuildPreviousRankingReq;
+  GuildRaidRoundInfo: GuildRaidRoundInfo;
+  GuildRaidSeasonDataInfo: GuildRaidSeasonDataInfo;
+  GuildRankingDetailInfo: GuildRankingDetailInfo;
+  GuildRankingDetailNode: GuildRankingDetailNode;
+  GuildRankingDetailReq: GuildRankingDetailReq;
+  GuildRankingDetailResp: GuildRankingDetailResp;
+  GuildRankingInfo: GuildRankingInfo;
+  GuildRankingReq: GuildRankingReq;
+  GuildRankingReqItem: GuildRankingReqItem;
+  GuildRankingResp: GuildRankingResp;
+  GuildRecomendedMemberInfo: GuildRecomendedMemberInfo;
+  GuildRecomendedMemberResp: GuildRecomendedMemberResp;
+  GuildRecommendFriendInfo: GuildRecommendFriendInfo;
+  GuildSearchNode: GuildSearchNode;
+  GuildSearchReq: GuildSearchReq;
+  GuildSearchResp: GuildSearchResp;
+  GuildTargetNode: GuildTargetNode;
+  GuildTradeNode: GuildTradeNode;
+  GuildTradeReq: GuildTradeReq;
+  GuildUpdateNode: GuildUpdateNode;
+  GuildUpdateReq: GuildUpdateReq;
+  GuildUpgradeContNode: GuildUpgradeContNode;
+  GuildUpgradeContReq: GuildUpgradeContReq;
+  GuildUpgradeNode: GuildUpgradeNode;
+  GuildUpgradeReq: GuildUpgradeReq;
   HelpMst: HelpMst;
   HelpSubMst: HelpSubMst;
   HunterBest: HunterBest;
@@ -2877,10 +4275,13 @@ interface SchemaTypes {
   HunterHeader: HunterHeader;
   HunterItemSet: HunterItemSet;
   HunterLobby: HunterLobby;
+  HunterOrbRefresh: HunterOrbRefresh;
   HunterPrevBest: HunterPrevBest;
   HunterResult: HunterResult;
   HunterRewardRow: HunterRewardRow;
   HunterScore: HunterScore;
+  InboxMessageManageNode: InboxMessageManageNode;
+  InboxMessageManageReq: InboxMessageManageReq;
   InformationMst: InformationMst;
   InitializeReq: InitializeReq;
   InitializeResp: InitializeResp;
@@ -2900,6 +4301,8 @@ interface SchemaTypes {
   LoginCampaignReward: LoginCampaignReward;
   LoginInfoReq: LoginInfoReq;
   LoginInfoResp: LoginInfoResp;
+  MessageInboxInfo: MessageInboxInfo;
+  MessageInboxResp: MessageInboxResp;
   MissionBattleResultInfo: MissionBattleResultInfo;
   MissionBreakInfo: MissionBreakInfo;
   MissionEndReq: MissionEndReq;
@@ -2926,12 +4329,92 @@ interface SchemaTypes {
   PresentReceiptNode: PresentReceiptNode;
   PresentReceiptReq: PresentReceiptReq;
   PresentReceiptResp: PresentReceiptResp;
+  RaidBagDeleteReq: RaidBagDeleteReq;
+  RaidBagMixReq: RaidBagMixReq;
+  RaidBareReq: RaidBareReq;
+  RaidBattleCloseReq: RaidBattleCloseReq;
+  RaidBattleIdentity: RaidBattleIdentity;
+  RaidBattleInput: RaidBattleInput;
+  RaidBattleMonsterGroupInfo: RaidBattleMonsterGroupInfo;
+  RaidBattleOpenReq: RaidBattleOpenReq;
+  RaidBattleOpenResp: RaidBattleOpenResp;
+  RaidBattleProgressReq: RaidBattleProgressReq;
+  RaidBattleResumeReq: RaidBattleResumeReq;
+  RaidBattleStatus: RaidBattleStatus;
+  RaidBattleSummary: RaidBattleSummary;
+  RaidBlackListResp: RaidBlackListResp;
+  RaidBlockInput: RaidBlockInput;
+  RaidBlockReq: RaidBlockReq;
+  RaidChatCursor: RaidChatCursor;
+  RaidChatLog: RaidChatLog;
+  RaidChatResp: RaidChatResp;
+  RaidClearMissionInfo: RaidClearMissionInfo;
+  RaidDeleteInput: RaidDeleteInput;
+  RaidEventAck: RaidEventAck;
+  RaidEventInput: RaidEventInput;
+  RaidFieldInput: RaidFieldInput;
+  RaidFieldPollReq: RaidFieldPollReq;
+  RaidFieldResp: RaidFieldResp;
+  RaidHelperInput: RaidHelperInput;
+  RaidHelperSelectReq: RaidHelperSelectReq;
+  RaidItemsResp: RaidItemsResp;
+  RaidMemberInput: RaidMemberInput;
+  RaidMemberReq: RaidMemberReq;
+  RaidMissionBattleInfo: RaidMissionBattleInfo;
+  RaidMissionBossInfo: RaidMissionBossInfo;
+  RaidMissionEndResp: RaidMissionEndResp;
+  RaidMissionResult: RaidMissionResult;
+  RaidMissionRewardInfo: RaidMissionRewardInfo;
+  RaidMissionUserInfo: RaidMissionUserInfo;
+  RaidMixInput: RaidMixInput;
+  RaidPartyInput: RaidPartyInput;
+  RaidPermitMissionInfo: RaidPermitMissionInfo;
+  RaidPlayerInfoResp: RaidPlayerInfoResp;
+  RaidPurchaseReq: RaidPurchaseReq;
+  RaidQuickFlag: RaidQuickFlag;
+  RaidQuickRoomReq: RaidQuickRoomReq;
+  RaidQuickStartResp: RaidQuickStartResp;
+  RaidRcUpInfo: RaidRcUpInfo;
+  RaidRoomFriendGetResp: RaidRoomFriendGetResp;
+  RaidRoomInfo: RaidRoomInfo;
+  RaidRoomInput: RaidRoomInput;
+  RaidRoomInputReq: RaidRoomInputReq;
+  RaidRoomItemsReq: RaidRoomItemsReq;
+  RaidRoomItemsResp: RaidRoomItemsResp;
+  RaidRoomListResp: RaidRoomListResp;
+  RaidRoomMissionInfo: RaidRoomMissionInfo;
+  RaidRoomPartyRow: RaidRoomPartyRow;
+  RaidRoomPollReq: RaidRoomPollReq;
+  RaidRoomResp: RaidRoomResp;
+  RaidRoomUserInfo: RaidRoomUserInfo;
+  RaidRunCloseReq: RaidRunCloseReq;
+  RaidRunExitResp: RaidRunExitResp;
+  RaidRunInput: RaidRunInput;
+  RaidRunReq: RaidRunReq;
+  RaidRunStartReq: RaidRunStartReq;
+  RaidSetEditReq: RaidSetEditReq;
+  RaidShopInput: RaidShopInput;
+  RaidShopUseResp: RaidShopUseResp;
+  RaidStampInput: RaidStampInput;
+  RaidStampReq: RaidStampReq;
+  RaidStartInfo: RaidStartInfo;
   RaidUpScenarioInfoNode: RaidUpScenarioInfoNode;
   RaidUpScenarioInfoReq: RaidUpScenarioInfoReq;
+  RaidUseItemInput: RaidUseItemInput;
+  RaidUseItemReq: RaidUseItemReq;
+  RaidUserBagInfo: RaidUserBagInfo;
   RaidUserInfo: RaidUserInfo;
+  RaidUserInfoResp: RaidUserInfoResp;
+  RaidUserPartyDeckInfo: RaidUserPartyDeckInfo;
+  RaidUserTeamArchiveInfo: RaidUserTeamArchiveInfo;
+  RaidWorldInfo: RaidWorldInfo;
+  RaidWorldInfoResp: RaidWorldInfoResp;
   ReceipeMst: ReceipeMst;
   ReinforcementInfo: ReinforcementInfo;
   ResummonGachaMst: ResummonGachaMst;
+  ShopUseEntry: ShopUseEntry;
+  ShopUseReq: ShopUseReq;
+  ShopUseResp: ShopUseResp;
   SignalKey: SignalKey;
   SkillMst: SkillMst;
   SoundMst: SoundMst;
@@ -3181,6 +4664,99 @@ const schemas: Schemas = {
     ["unk4", "gq73WFmj", ["scalar", "str"], true],
     ["description", "qp37xTDh", ["scalar", "str"], false],
   ] },
+  ArenaBattleEndEntry: { fields: [
+    ["battle_id", "xL0p2MkY", ["scalar", "str"], true],
+    ["result", "3pAQY5KW", ["scalar", "str"], true],
+    ["b_crystal_cnt", "hoG2ieT5", ["scalar", "str"], true],
+    ["h_crystal_cnt", "6PLsn8xo", ["scalar", "str"], true],
+    ["max_turn_damage", "5NRJQ1LU", ["scalar", "str"], true],
+    ["max_turn_spark", "XP06YWdT", ["scalar", "str"], true],
+    ["defeat_unit_cnt", "mFID53JZ", ["scalar", "str"], true],
+    ["perfect", "s92RgSwp", ["scalar", "str"], true],
+    ["overkill_count", "Wnc6A31E", ["scalar", "str"], true],
+    ["bb_knockdown_count", "XRoD9Hg7", ["scalar", "str"], true],
+    ["bb_kill_count", "GRCVD1i8", ["scalar", "str"], true],
+    ["sbb_kill_count", "Uy15wSJd", ["scalar", "str"], true],
+    ["ubb_kill_count", "EfwspXXo", ["scalar", "str"], true],
+    ["defeated_unit_ids", "sQ2aMk8B", ["scalar", "str"], true],
+  ] },
+  ArenaBattleEndReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["result", "yTEvm85f", ["array", ["row", "ArenaBattleEndEntry"], null, null], true],
+  ] },
+  ArenaBattleEndResp: { fields: [
+    ["result", "yTEvm85f", ["array", ["row", "ArenaBattleResult"], null, null], false],
+    ["rewards", "okd0y3Ir", ["array", ["row", "ArenaBattleReward"], null, null], false],
+    ["arena_info", "8jBJ7uKR", ["array", ["row", "UserArenaInfo"], null, null], false],
+    ["arena_archive", "PQ56vbkI", ["array", ["row", "UserTeamArenaArchive"], null, null], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+    ["badge", "h23iRjGN", ["row", "BadgeAchievementCount"], true],
+  ] },
+  ArenaBattleEnemyInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["battle_id", "xL0p2MkY", ["scalar", "i32::str"], false],
+    ["team", "INT1K9Pf", ["scalar", "str"], false],
+    ["party", "nZc1Ip3N", ["scalar", "str"], false],
+    ["units", "U42YcFNu", ["scalar", "str"], false],
+    ["friend_message", "bM7RLu5K", ["scalar", "str"], false],
+    ["rule", "IvuccUuD", ["scalar", "i32::str"], false],
+  ] },
+  ArenaBattlePartyInfo: { fields: [
+    ["party", "nZc1Ip3N", ["scalar", "str"], false],
+    ["units", "U42YcFNu", ["scalar", "str"], false],
+  ] },
+  ArenaBattleResult: { fields: [
+    ["battle_id", "xL0p2MkY", ["scalar", "str"], false],
+    ["result", "3pAQY5KW", ["scalar", "str"], false],
+    ["before_rank_id", "s07yWuZR", ["scalar", "str"], false],
+    ["after_rank_id", "C1w4H62i", ["scalar", "str"], false],
+    ["before_point", "jPoM1UV8", ["scalar", "i32::str"], false],
+    ["after_point", "TJ9cQ8AY", ["scalar", "i32::str"], false],
+    ["karma", "HTVh8a65", ["scalar", "i32::str"], false],
+    ["friend_req_state", "Sx5H0Ikn", ["scalar", "i32::str"], false],
+    ["bonus_point", "tvWWL9wI", ["scalar", "i32::str"], false],
+    ["bonus_type", "ciDqCjAF", ["scalar", "str"], false],
+    ["bonus_param", "59b1eE6N", ["scalar", "str"], false],
+    ["battle_cnt", "69vnphig", ["scalar", "i32::str"], false],
+  ] },
+  ArenaBattleReward: { fields: [
+    ["dia", "1ef7JNSC", ["scalar", "i32::str"], false],
+    ["items", "4T0Q2Bh5", ["scalar", "str"], false],
+    ["first_flag", "ZBwx5ct3", ["scalar", "i32::str"], false],
+  ] },
+  ArenaBattleStartEnemyEntry: { fields: [
+    ["enemy_user_id", "h7eY3sAK", ["scalar", "str"], true],
+    ["random_rule", "Z7PXoxc2", ["scalar", "str"], true],
+  ] },
+  ArenaBattleStartReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["enemy", "9NX83YVe", ["array", ["row", "ArenaBattleStartEnemyEntry"], null, null], true],
+    ["deck", "fq2C03jh", ["array", ["row", "ArenaDeckEntry"], null, null], true],
+  ] },
+  ArenaBattleStartResp: { fields: [
+    ["enemy_info", "9NX83YVe", ["array", ["row", "ArenaBattleEnemyInfo"], null, null], false],
+    ["party_info", "5K5wsBoL", ["array", ["row", "ArenaBattlePartyInfo"], null, null], true],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+    ["ais", "89ausgc4", ["array", ["row", "AIMst"], null, null], false],
+  ] },
+  ArenaDeckEntry: { fields: [
+    ["deck_num", "Z0Y4RoD7", ["scalar", "str"], true],
+    ["bonus_type", "ciDqCjAF", ["scalar", "str"], true],
+    ["bonus_param", "59b1eE6N", ["scalar", "str"], true],
+  ] },
+  ArenaFriendListResp: { fields: [
+    ["list", "BYaF62TE", ["array", ["row", "FriendUserArenaInfo"], null, null], false],
+  ] },
+  ArenaMatchingReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["deck", "fq2C03jh", ["array", ["row", "ArenaDeckEntry"], null, null], true],
+  ] },
+  ArenaMatchingResp: { fields: [
+    ["enemy", "fQ3XImM2", ["array", ["row", "ArenaSuggestEnemy"], null, null], false],
+  ] },
+  ArenaPlainReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
   ArenaRankMst: { fields: [
     ["id", "JmFn3g9t", ["scalar", "i32::str"], false],
     ["name", "rGm09bav", ["scalar", "str"], false],
@@ -3189,6 +4765,26 @@ const schemas: Schemas = {
     ["reward_type", "IkmC8gG2", ["scalar", "str"], false],
     ["reward_param", "empaR60j", ["array", ["scalar", "i32::str"], null, ":"], false],
     ["scenario_info", "N4XVE1uA", ["scalar", "str"], false],
+  ] },
+  ArenaRetireResp: { fields: [
+    ["arena_info", "8jBJ7uKR", ["array", ["row", "UserArenaInfo"], null, null], true],
+  ] },
+  ArenaStandingResp: { fields: [
+    ["arena_info", "8jBJ7uKR", ["array", ["row", "UserArenaInfo"], null, null], false],
+  ] },
+  ArenaSuggestEnemy: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["handle_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["lv", "D9wXQI2V", ["scalar", "i32::str"], false],
+    ["arena_rank_id", "JmFn3g9t", ["scalar", "i32::str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "str"], false],
+    ["battle_cnt", "69vnphig", ["scalar", "i32::str"], false],
+    ["win_cnt", "8CEu9Kcm", ["scalar", "i32::str"], false],
+    ["battle_cnt_accept", "20iEWRCV", ["scalar", "i32::str"], false],
+    ["win_cnt_accept", "0rAkzg7L", ["scalar", "i32::str"], false],
+    ["ranking_point", "U4pMNjy0", ["scalar", "i32::str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
   ] },
   BadgeAchievementCount: { fields: [
     ["badge_data", "dUujjBBK", ["scalar", "str"], false],
@@ -3383,6 +4979,212 @@ const schemas: Schemas = {
     ["aube_timer", "6mh0jiKJ", ["scalar", "i32::str"], false],
     ["aube_rest_timer", "RHKA30s5", ["scalar", "i32::str"], false],
     ["frogate_score", "vvXp7Uek", ["scalar", "i32::str"], false],
+  ] },
+  ColosseumBattleEndEntry: { fields: [
+    ["battle_num", "1kisc6IF", ["scalar", "str"], true],
+    ["battle_type", "2QOPHXW1", ["scalar", "str"], true],
+    ["result", "3pAQY5KW", ["scalar", "str"], true],
+    ["b_crystal_cnt", "hoG2ieT5", ["scalar", "str"], true],
+    ["h_crystal_cnt", "6PLsn8xo", ["scalar", "str"], true],
+    ["max_turn_damage", "5NRJQ1LU", ["scalar", "str"], true],
+    ["max_turn_spark", "XP06YWdT", ["scalar", "str"], true],
+    ["defeat_unit_cnt", "mFID53JZ", ["scalar", "str"], true],
+    ["hp_party_rest", "WDYR11jJ", ["scalar", "str"], true],
+    ["hp_enemy_rest", "chy3HnIm", ["scalar", "str"], true],
+  ] },
+  ColosseumBattleEndReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["class_info", "KtSHFZY7", ["array", ["row", "ColosseumClassEntry"], null, null], true],
+    ["results", "BZ95Eg3M", ["array", ["row", "ColosseumBattleEndEntry"], null, null], true],
+  ] },
+  ColosseumBattleEndResp: { fields: [
+    ["results", "BZ95Eg3M", ["array", ["row", "ColosseumBattleResult"], null, null], false],
+    ["classes", "HgYvs3am", ["array", ["row", "ColosseumClassInfo"], null, null], false],
+    ["user_info", "FfBebG0R", ["array", ["row", "ColosseumUserInfo"], null, null], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+  ] },
+  ColosseumBattleEnemyInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["battle_num", "1kisc6IF", ["scalar", "str"], false],
+    ["handle_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["lv", "D9wXQI2V", ["scalar", "i32::str"], false],
+    ["win_cnt", "8CEu9Kcm", ["scalar", "i32::str"], false],
+    ["battle_cnt", "69vnphig", ["scalar", "i32::str"], false],
+    ["team", "INT1K9Pf", ["scalar", "str"], false],
+    ["atk_party", "Enmv8X74", ["scalar", "str"], false],
+    ["def_party", "UvOujGQX", ["scalar", "str"], false],
+    ["units", "U42YcFNu", ["scalar", "str"], false],
+    ["atk_formation_id", "XRaf10Pu", ["scalar", "i32::str"], false],
+    ["atk_support_id", "dgtpPK70", ["scalar", "i32::str"], false],
+    ["def_formation_id", "5MjZwxqH", ["scalar", "i32::str"], false],
+    ["def_support_id", "kPvAtLWr", ["scalar", "i32::str"], false],
+    ["friend_message", "bM7RLu5K", ["scalar", "str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["extra_flg", "Z7PXoxc2", ["scalar", "i32::str"], false],
+    ["rule_id", "IvuccUuD", ["scalar", "i32::str"], false],
+    ["total_cbp", "z1rMbo8n", ["scalar", "i32::str"], false],
+    ["position", "2rqxaZ6K", ["scalar", "i32::str"], false],
+  ] },
+  ColosseumBattleInfoEntry: { fields: [
+    ["ticket_cnt", "69vnphig", ["scalar", "str"], true],
+    ["bonus_type", "ciDqCjAF", ["scalar", "str"], true],
+    ["bonus_param", "59b1eE6N", ["scalar", "str"], true],
+  ] },
+  ColosseumBattlePartyInfo: { fields: [
+    ["atk_party", "Enmv8X74", ["scalar", "str"], false],
+    ["def_party", "UvOujGQX", ["scalar", "str"], false],
+    ["units", "U42YcFNu", ["scalar", "str"], false],
+    ["atk_formation_id", "XRaf10Pu", ["scalar", "i32::str"], false],
+    ["atk_support_id", "dgtpPK70", ["scalar", "i32::str"], false],
+    ["def_formation_id", "5MjZwxqH", ["scalar", "i32::str"], false],
+    ["def_support_id", "kPvAtLWr", ["scalar", "i32::str"], false],
+  ] },
+  ColosseumBattleResult: { fields: [
+    ["battle_num", "1kisc6IF", ["scalar", "str"], false],
+    ["battle_type", "2QOPHXW1", ["scalar", "i32::str"], false],
+    ["result", "3pAQY5KW", ["scalar", "i32::str"], false],
+    ["defeat_unit_cnt", "mFID53JZ", ["scalar", "i32::str"], false],
+    ["before_cbp", "43QyxTS5", ["scalar", "i32::str"], false],
+    ["after_cbp", "OUY9jpPA", ["scalar", "i32::str"], false],
+    ["friend_req_state", "Sx5H0Ikn", ["scalar", "i32::str"], false],
+    ["bonus_point", "tvWWL9wI", ["scalar", "i32::str"], false],
+    ["battle_cnt", "69vnphig", ["scalar", "i32::str"], false],
+    ["bonus_type", "ciDqCjAF", ["scalar", "str"], false],
+    ["bonus_param", "59b1eE6N", ["scalar", "str"], false],
+  ] },
+  ColosseumBattleStartReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["class_info", "KtSHFZY7", ["array", ["row", "ColosseumClassEntry"], null, null], true],
+    ["battle_info", "fq2C03jh", ["array", ["row", "ColosseumBattleInfoEntry"], null, null], true],
+  ] },
+  ColosseumBattleStartResp: { fields: [
+    ["enemy_info", "y7A1mZft", ["array", ["row", "ColosseumBattleEnemyInfo"], null, null], false],
+    ["party_info", "7oXGyuVH", ["array", ["row", "ColosseumBattlePartyInfo"], null, null], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+    ["ais", "89ausgc4", ["array", ["row", "AIMst"], null, null], false],
+  ] },
+  ColosseumClassEntry: { fields: [
+    ["class_id", "3mMAn6L5", ["scalar", "str"], true],
+    ["duration_id", "ZW19nYrU", ["scalar", "str"], true],
+  ] },
+  ColosseumClassInfo: { fields: [
+    ["class_id", "3mMAn6L5", ["scalar", "i32::str"], false],
+    ["position", "2rqxaZ6K", ["scalar", "i32::str"], false],
+    ["atk_party", "Enmv8X74", ["scalar", "str"], false],
+    ["def_party", "UvOujGQX", ["scalar", "str"], false],
+    ["units", "U42YcFNu", ["scalar", "str"], false],
+    ["atk_formation_id", "XRaf10Pu", ["scalar", "i32::str"], false],
+    ["atk_support_id", "dgtpPK70", ["scalar", "i32::str"], false],
+    ["def_formation_id", "5MjZwxqH", ["scalar", "i32::str"], false],
+    ["def_support_id", "kPvAtLWr", ["scalar", "i32::str"], false],
+    ["battle_cnt", "69vnphig", ["scalar", "i32::str"], false],
+    ["win_cnt", "8CEu9Kcm", ["scalar", "i32::str"], false],
+    ["atk_series_win_cnt", "7sXWfE8j", ["scalar", "i32::str"], false],
+    ["battle_cnt_accept", "20iEWRCV", ["scalar", "i32::str"], false],
+    ["win_cnt_accept", "0rAkzg7L", ["scalar", "i32::str"], false],
+    ["battle_num", "1kisc6IF", ["scalar", "str"], false],
+    ["total_cbp", "z1rMbo8n", ["scalar", "i32::str"], false],
+    ["all_win_cnt", "PL0mqDhK", ["scalar", "i32::str"], false],
+    ["all_series_win_cnt", "Txb2idHz", ["scalar", "i32::str"], false],
+  ] },
+  ColosseumClassReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["class_info", "KtSHFZY7", ["array", ["row", "ColosseumClassEntry"], null, null], true],
+  ] },
+  ColosseumDeckEditReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["class_info", "KtSHFZY7", ["array", ["row", "ColosseumClassEntry"], null, null], true],
+    ["members", "Pgz43hTE", ["array", ["row", "ColosseumDeckMember"], null, null], true],
+    ["supports", "vAPeUI3X", ["array", ["row", "ColosseumDeckSupport"], null, null], true],
+  ] },
+  ColosseumDeckEditResp: { fields: [
+    ["user_info", "FfBebG0R", ["array", ["row", "ColosseumUserInfo"], null, null], false],
+  ] },
+  ColosseumDeckMember: { fields: [
+    ["deck_num", "zsiAn9P1", ["scalar", "str"], true],
+    ["deck_type", "U9ABSYEp", ["scalar", "str"], true],
+    ["user_unit_id", "edy7fq3L", ["scalar", "str"], true],
+    ["member_type", "gr48vsdJ", ["scalar", "str"], true],
+    ["disp_order", "XuJL4pc5", ["scalar", "str"], true],
+  ] },
+  ColosseumDeckSupport: { fields: [
+    ["deck_type", "U9ABSYEp", ["scalar", "str"], true],
+    ["formation_id", "peCeLuNq", ["scalar", "str"], true],
+    ["support_id", "NungTq5g", ["scalar", "str"], true],
+  ] },
+  ColosseumDurationInfo: { fields: [
+    ["duration_id", "ZW19nYrU", ["scalar", "str"], false],
+    ["title", "yEi6I3nF", ["scalar", "str"], false],
+  ] },
+  ColosseumFriendListResp: { fields: [
+    ["list", "BYaF62TE", ["array", ["row", "FriendUserArenaInfo"], null, null], false],
+    ["durations", "Q5jXpri7", ["array", ["row", "ColosseumDurationInfo"], null, null], false],
+    ["past_rankings", "dSC5DzuN", ["array", ["row", "ColosseumPastRanking"], null, null], false],
+  ] },
+  ColosseumGetRewardInfoReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["filter", "1x6T2Trz", ["array", ["row", "ColosseumRewardFilter"], null, null], true],
+  ] },
+  ColosseumHubResp: { fields: [
+    ["arena_info", "8jBJ7uKR", ["array", ["row", "UserArenaInfo"], null, null], false],
+    ["classes", "HgYvs3am", ["array", ["row", "ColosseumClassInfo"], null, null], false],
+    ["user_info", "FfBebG0R", ["array", ["row", "ColosseumUserInfo"], null, null], false],
+    ["durations", "Q5jXpri7", ["array", ["row", "ColosseumDurationInfo"], null, null], false],
+    ["past_rankings", "dSC5DzuN", ["array", ["row", "ColosseumPastRanking"], null, null], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+  ] },
+  ColosseumPastRanking: { fields: [
+    ["duration_id", "ZW19nYrU", ["scalar", "str"], false],
+    ["class_id", "3mMAn6L5", ["scalar", "i32::str"], false],
+    ["position", "2rqxaZ6K", ["scalar", "i32::str"], false],
+    ["cbp", "qnccUrMN", ["scalar", "i32::str"], false],
+  ] },
+  ColosseumReceiptEntry: { fields: [
+    ["reward_id", "N1b6SUW4", ["scalar", "str"], true],
+    ["category_id", "VgU78CYj", ["scalar", "str"], true],
+    ["count", "H6k1LIxC", ["scalar", "str"], true],
+  ] },
+  ColosseumRewardFilter: { fields: [
+    ["stage_id", "mQhKzRxu", ["scalar", "str"], true],
+    ["category_id", "VgU78CYj", ["scalar", "str"], true],
+  ] },
+  ColosseumRewardInfo: { fields: [
+    ["category_id", "VgU78CYj", ["scalar", "i32::str"], false],
+    ["reward_id", "N1b6SUW4", ["scalar", "i32::str"], false],
+    ["present_type", "30Kw4WBa", ["scalar", "i32::str"], false],
+    ["target_id", "TdDHf59J", ["scalar", "str"], false],
+    ["target_param", "37moriMq", ["scalar", "str"], false],
+    ["target_cnt", "wJsB35iH", ["scalar", "i32::str"], false],
+    ["receive_status", "rPk8gtY5", ["scalar", "i32::str"], false],
+    ["need_cbp", "H218ntr9", ["scalar", "i32::str"], false],
+  ] },
+  ColosseumRewardReceiptReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["rewards", "zcN7zXLn", ["array", ["row", "ColosseumReceiptEntry"], null, null], true],
+  ] },
+  ColosseumRewardResp: { fields: [
+    ["rewards", "xNCYRb5G", ["array", ["row", "ColosseumRewardInfo"], null, null], false],
+    ["stages", "U6MWwoW4", ["array", ["row", "ColosseumRewardStageMst"], null, null], false],
+    ["user_info", "FfBebG0R", ["array", ["row", "ColosseumUserInfo"], null, null], false],
+  ] },
+  ColosseumRewardStageMst: { fields: [
+    ["stage_id", "mQhKzRxu", ["scalar", "i32::str"], false],
+    ["stage_name", "bkLH47xi", ["scalar", "str"], false],
+    ["description", "qp37xTDh", ["scalar", "str"], false],
+  ] },
+  ColosseumUserInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["cbp", "qnccUrMN", ["scalar", "i32::str"], false],
+    ["total_cbp", "z1rMbo8n", ["scalar", "i32::str"], false],
+    ["battle_cnt", "69vnphig", ["scalar", "i32::str"], false],
+    ["win_cnt", "8CEu9Kcm", ["scalar", "i32::str"], false],
+    ["battle_cnt_accept", "20iEWRCV", ["scalar", "i32::str"], false],
+    ["win_cnt_accept", "0rAkzg7L", ["scalar", "i32::str"], false],
+    ["position", "2rqxaZ6K", ["scalar", "i32::str"], false],
+    ["reward_info", "JQ23rIvk", ["scalar", "str"], false],
+    ["duration_id", "ZW19nYrU", ["scalar", "str"], false],
+    ["stage_id", "mQhKzRxu", ["scalar", "str"], false],
+    ["category_id", "VgU78CYj", ["scalar", "str"], false],
   ] },
   CreateUserReq: { fields: [
     ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
@@ -3850,6 +5652,22 @@ const schemas: Schemas = {
     ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
     ["nodes", "BPz1e5tU", ["array", ["row", "FriendTargetNode"], null, null], false],
   ] },
+  FriendUserArenaInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["handle_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["lv", "2Fh3J7ng", ["scalar", "i32::str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "str"], false],
+    ["unit_lv", "4A6LzBxr", ["scalar", "i32::str"], false],
+    ["arena_rank_id", "JmFn3g9t", ["scalar", "i32::str"], false],
+    ["ranking_point", "U4pMNjy0", ["scalar", "i32::str"], false],
+    ["battle_cnt", "69vnphig", ["scalar", "i32::str"], false],
+    ["win_cnt", "8CEu9Kcm", ["scalar", "i32::str"], false],
+    ["battle_cnt_accept", "20iEWRCV", ["scalar", "i32::str"], false],
+    ["win_cnt_accept", "0rAkzg7L", ["scalar", "i32::str"], false],
+    ["info_type", "NH65Wj0f", ["scalar", "i32::str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+    ["position", "2rqxaZ6K", ["scalar", "i32::str"], false],
+  ] },
   FrontierBattleInfo: { fields: [
     ["high_score", "TPR79fyI", ["scalar", "i64::str"], false],
     ["note", "7cev0fzQ", ["scalar", "str"], false],
@@ -4176,11 +5994,62 @@ const schemas: Schemas = {
     ["end_date", "SzV0Nps7", ["scalar", "datetime"], false],
     ["description", "qp37xTDh", ["scalar", "str"], false],
   ] },
+  GuildBoardInfo: { fields: [
+    ["post_id", "Kd8i2bKe", ["scalar", "i32::str"], false],
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["message", "ZC0msu2L", ["scalar", "str"], false],
+    ["created", "o94cnA8P", ["scalar", "str"], false],
+    ["handle_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["team_lv", "2Fh3J7ng", ["scalar", "i32::str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "str"], false],
+  ] },
+  GuildBoardInfoReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["board", "adf38ba1", ["array", ["row", "GuildBoardQuery"], 1, null], false],
+  ] },
+  GuildBoardPostNode: { fields: [
+    ["message", "ZC0msu2L", ["scalar", "str"], false],
+  ] },
+  GuildBoardPostReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["posts", "YBsNO3cI", ["array", ["row", "GuildBoardPostNode"], null, null], false],
+  ] },
+  GuildBoardQuery: { fields: [
+    ["page", "fKefnKcx", ["scalar", "i32::str"], true],
+  ] },
+  GuildBoardResp: { fields: [
+    ["posts", "adf38ba1", ["array", ["row", "GuildBoardInfo"], null, null], true],
+  ] },
+  GuildCreateNode: { fields: [
+    ["guild_id", "sD73jd20", ["scalar", "str"], false],
+    ["name", "s35idar9", ["scalar", "str"], false],
+    ["description", "qp37xTDh", ["scalar", "str"], false],
+    ["guild_art_id", "dDKCN293", ["scalar", "str"], false],
+  ] },
+  GuildCreateReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["guild", "IkdSufj5", ["array", ["row", "GuildCreateNode"], 1, null], false],
+  ] },
+  GuildCreationInfo: { fields: [
+    ["currency_type", "ODdetio0", ["scalar", "i32::str"], false],
+    ["required_amount", "HFAI8WT4", ["scalar", "i32::str"], false],
+  ] },
   GuildExchangeStock: { fields: [
     ["id", "Yxo3bEic", ["scalar", "i32::str"], false],
     ["count", "H6k1LIxC", ["scalar", "i32::str"], false],
     ["time_left", "VDKB0Y5h", ["scalar", "i32::str"], false],
     ["flag", "ypV81b7k", ["scalar", "i32::str"], false],
+  ] },
+  GuildGuardianSummonContributeNode: { fields: [
+    ["currency_type", "1ZF3zLrC", ["scalar", "i32::str"], false],
+    ["bonus", "jHwRSRfL", ["scalar", "i32::str"], false],
+    ["category", "h6UL9A1B", ["enum", ["GUARDIAN_SUMMON"]], false],
+  ] },
+  GuildGuardianSummonContributeReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["research", "ac38ao1b", ["array", ["row", "GuildGuardianSummonContributeNode"], 1, null], false],
   ] },
   GuildInfo: { fields: [
     ["id", "sD73jd20", ["scalar", "i32::str"], false],
@@ -4197,6 +6066,81 @@ const schemas: Schemas = {
     ["board_flag", "b6D19bg9", ["scalar", "bool::int"], false],
     ["max_members", "Nt38aDqi", ["scalar", "i32::str"], true],
     ["create_date", "o94cnA8P", ["scalar", "str"], false],
+  ] },
+  GuildInfoReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
+  GuildInfoResp: { fields: [
+    ["exchange_mst", "baD81eqw", ["array", ["row", "GuildPointExchangeMst"], null, null], true],
+    ["exchange_stock", "nMe3ai17", ["array", ["row", "GuildExchangeStock"], null, null], true],
+    ["guild", "IkdSufj5", ["array", ["row", "GuildInfo"], null, null], false],
+    ["members", "csIuech30", ["array", ["row", "GuildMemberInfo"], null, null], false],
+    ["recommended", "csI7dh30", ["array", ["row", "GuildInfo"], null, null], true],
+    ["creation_info", "jKeiqDbl", ["array", ["row", "GuildCreationInfo"], null, null], false],
+  ] },
+  GuildInviteManageNode: { fields: [
+    ["user_id", "7ad38bad", ["scalar", "i32::str"], false],
+    ["action", "ad8D1kqP", ["scalar", "i32::str"], false],
+  ] },
+  GuildInviteManageReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "aj38Jk10", ["array", ["row", "GuildInviteManageNode"], null, null], false],
+  ] },
+  GuildJoinNode: { fields: [
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["request_type", "xvkLFco0", ["scalar", "i32::str"], false],
+  ] },
+  GuildJoinReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "aj38Jk10", ["array", ["row", "GuildJoinNode"], null, null], false],
+  ] },
+  GuildJoinRequestInfo: { fields: [
+    ["invite_id", "7ad38bad", ["scalar", "i32::str"], false],
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["request_date", "SL7ySqi8", ["scalar", "str"], false],
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+    ["handle_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["team_lv", "2Fh3J7ng", ["scalar", "i32::str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["friend_message", "bM7RLu5K", ["scalar", "str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+    ["unit_lv", "4A6LzBxr", ["scalar", "i32::str"], false],
+    ["request_type", "xvkLFco0", ["scalar", "i32::str"], false],
+    ["arena_rank_id", "JmFn3g9t", ["scalar", "str"], false],
+    ["base_hp", "e7DK0FQT", ["scalar", "i32::str"], false],
+    ["base_atk", "67CApcti", ["scalar", "i32::str"], false],
+    ["base_def", "q08xLEsy", ["scalar", "i32::str"], false],
+    ["base_heal", "PWXu25cg", ["scalar", "i32::str"], false],
+    ["add_hp", "cuIWp89g", ["scalar", "i32::str"], false],
+    ["ext_hp", "TokWs1B3", ["scalar", "i32::str"], false],
+    ["add_atk", "RT4CtH5d", ["scalar", "i32::str"], false],
+    ["ext_atk", "t4m1RH6Y", ["scalar", "i32::str"], false],
+    ["add_def", "GcMD0hy6", ["scalar", "i32::str"], false],
+    ["ext_def", "e6mY8Z0k", ["scalar", "i32::str"], false],
+    ["add_heal", "C1HZr3pb", ["scalar", "i32::str"], false],
+    ["ext_heal", "X6jf8DUw", ["scalar", "i32::str"], false],
+    ["skill_lv", "3NbeC8AB", ["scalar", "i32::str"], false],
+    ["extra_skill_lv", "RQ5GnFE2", ["scalar", "i32::str"], false],
+    ["equipitem_id", "Ge8Yo32T", ["scalar", "str"], false],
+    ["equipitem_id2", "mZA7fH2v", ["scalar", "str"], false],
+    ["skill_id", "nj9Lw7mV", ["scalar", "str"], false],
+    ["extra_skill_id", "iEFZ6H19", ["scalar", "str"], false],
+  ] },
+  GuildJoinedListResp: { fields: [
+    ["requests", "aj38Jk10", ["array", ["row", "GuildJoinRequestInfo"], null, null], true],
+  ] },
+  GuildMemberEditNode: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["value", "gr48vsdJ", ["scalar", "str"], false],
+  ] },
+  GuildMemberGuildInfoReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["members", "csIuech30", ["array", ["row", "GuildMemberTargetNode"], null, null], false],
+  ] },
+  GuildMemberGuildInfoResp: { fields: [
+    ["guild", "8bD18LPe", ["array", ["row", "GuildInfo"], null, null], true],
   ] },
   GuildMemberInfo: { fields: [
     ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
@@ -4237,6 +6181,211 @@ const schemas: Schemas = {
     ["extra_passive_skill_id2", "LjY4DfRg", ["scalar", "i32::str"], false],
     ["omni_level", "49sa3sld", ["scalar", "i32::str"], false],
   ] },
+  GuildMemberTargetNode: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+  ] },
+  GuildMemberUpdateReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["guild", "IkdSufj5", ["array", ["row", "GuildTargetNode"], 1, null], false],
+    ["members", "csIuech30", ["array", ["row", "GuildMemberEditNode"], null, null], false],
+  ] },
+  GuildMembershipChangeResp: { fields: [
+    ["guild", "IkdSufj5", ["array", ["row", "GuildInfo"], null, null], true],
+    ["members", "csIuech30", ["array", ["row", "GuildMemberInfo"], null, null], true],
+    ["exchange_mst", "baD81eqw", ["array", ["row", "GuildPointExchangeMst"], null, null], true],
+    ["exchange_stock", "nMe3ai17", ["array", ["row", "GuildExchangeStock"], null, null], true],
+  ] },
+  GuildPointExchangeMst: { fields: [
+    ["id", "Yxo3bEic", ["scalar", "i32::str"], false],
+    ["name", "hQ1SJZU9", ["scalar", "str"], false],
+    ["description", "qp37xTDh", ["scalar", "str"], false],
+    ["price", "3EWLm0sA", ["scalar", "i32::str"], false],
+    ["reward_info", "qBAb07rh", ["array", ["scalar", "str"], null, ":"], false],
+    ["limit_count", "S8rdp9zk", ["scalar", "i32::str"], false],
+    ["start_date", "qA7M9EjP", ["scalar", "datetime"], false],
+    ["end_date", "SzV0Nps7", ["scalar", "datetime"], false],
+    ["unk1", "ra4iFR6T", ["array", ["scalar", "str"], null, ","], false],
+  ] },
+  GuildPreviousRankingNode: { fields: [
+    ["ranking_type", "C6W4Vpow", ["scalar", "i32::str"], false],
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+  ] },
+  GuildPreviousRankingReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["history", "LoLJTlaG", ["array", ["row", "GuildPreviousRankingNode"], 1, null], false],
+  ] },
+  GuildRaidRoundInfo: { fields: [
+    ["season_id", "dk39bDa1", ["scalar", "i32::str"], false],
+    ["round_id", "81tacsfJ", ["scalar", "i32::str"], false],
+    ["server_time", "z1I0P1Qk", ["scalar", "i32::str"], false],
+    ["preparation_end_time", "qS4wLauD", ["scalar", "i32::str"], false],
+    ["battle_preparation_end_time", "l4txLZJ1", ["scalar", "i32::str"], false],
+    ["battle_end_time", "WhVJkLa1", ["scalar", "i32::str"], false],
+    ["consolidation_end_time", "6lldENEG", ["scalar", "i32::str"], false],
+    ["current_phase", "djaB081u", ["scalar", "i32::str"], false],
+    ["current_phase_end_time", "ka8D1i0b", ["scalar", "i32::str"], false],
+    ["outpost_relocate_remain_time", "d3B6aKl3", ["scalar", "i32::str"], false],
+  ] },
+  GuildRaidSeasonDataInfo: { fields: [
+    ["season_id", "dk39bDa1", ["scalar", "i32::str"], false],
+  ] },
+  GuildRankingDetailInfo: { fields: [
+    ["ranking", "P_RANK", ["scalar", "i32::str"], false],
+    ["member_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["ranking_type", "C6W4Vpow", ["scalar", "i32::str"], false],
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+    ["guild_name", "s35idar9", ["scalar", "str"], false],
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["guild_level", "osidufj5", ["scalar", "i32::str"], false],
+    ["bcp_points", "gE2NN2xi", ["scalar", "i32::str"], false],
+    ["unit_lvl", "4A6LzBxr", ["scalar", "i32::str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "i32::str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+  ] },
+  GuildRankingDetailNode: { fields: [
+    ["season_id", "dk39bDa1", ["scalar", "i32::str"], false],
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+  ] },
+  GuildRankingDetailReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["detail", "R6YwbeCB", ["array", ["row", "GuildRankingDetailNode"], null, null], false],
+  ] },
+  GuildRankingDetailResp: { fields: [
+    ["detail", "R6YwbeCB", ["array", ["row", "GuildRankingDetailInfo"], null, null], false],
+  ] },
+  GuildRankingInfo: { fields: [
+    ["ranking_type", "C6W4Vpow", ["scalar", "i32::str"], false],
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+    ["name", "s35idar9", ["scalar", "str"], false],
+    ["description", "qp37xTDh", ["scalar", "str"], false],
+    ["guild_art_id", "dDKCN293", ["scalar", "i32::str"], false],
+    ["guild_level", "osidufj5", ["scalar", "i32::str"], false],
+    ["prestige_points", "sc83dkh3", ["scalar", "i32::str"], false],
+    ["ranking", "P_RANK", ["scalar", "i32::str"], false],
+    ["season_id", "X7hZ03iq", ["scalar", "i32::str"], false],
+  ] },
+  GuildRankingReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["ranking", "g7hx43Pq", ["array", ["row", "GuildRankingReqItem"], null, null], false],
+  ] },
+  GuildRankingReqItem: { fields: [
+    ["ranking_type", "C6W4Vpow", ["scalar", "i32::str"], false],
+    ["season_id", "X7hZ03iq", ["scalar", "i32::str"], false],
+  ] },
+  GuildRankingResp: { fields: [
+    ["ranking", "g7hx43Pq", ["array", ["row", "GuildRankingInfo"], null, null], false],
+    ["seasons", "mK6fd7L7", ["array", ["row", "GuildRaidSeasonDataInfo"], null, null], false],
+    ["round", "Nebq4d8x", ["array", ["row", "GuildRaidRoundInfo"], null, null], false],
+  ] },
+  GuildRecomendedMemberInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["user_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["user_level", "LKSVU2sl", ["scalar", "i32::str"], false],
+    ["friend_unit_id", "1ctR6GHC", ["scalar", "i32::str"], false],
+    ["friend_unit_level", "8Ix0Soup", ["scalar", "i32::str"], false],
+    ["friend_image_type", "JmLLHcDv", ["scalar", "i32::str"], false],
+    ["last_online_time", "93nclsc8", ["scalar", "i64::str"], false],
+  ] },
+  GuildRecomendedMemberResp: { fields: [
+    ["members", "fRaBu6et", ["array", ["row", "GuildRecomendedMemberInfo"], null, null], false],
+    ["friends", "8lAroepR", ["array", ["row", "GuildRecommendFriendInfo"], null, null], false],
+  ] },
+  GuildRecommendFriendInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["handle_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["team_lv", "2Fh3J7ng", ["scalar", "i32::str"], false],
+    ["friend_type", "96Nxs2WQ", ["scalar", "i32::str"], false],
+    ["last_login_date", "0CAQ6wUe", ["scalar", "i32::str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "i32::str"], false],
+    ["unit_lv", "4A6LzBxr", ["scalar", "i32::str"], false],
+    ["base_hp", "e7DK0FQT", ["scalar", "i32::str"], false],
+    ["base_atk", "67CApcti", ["scalar", "i32::str"], false],
+    ["base_def", "q08xLEsy", ["scalar", "i32::str"], false],
+    ["base_heal", "PWXu25cg", ["scalar", "i32::str"], false],
+    ["add_hp", "cuIWp89g", ["scalar", "i32::str"], false],
+    ["ext_hp", "TokWs1B3", ["scalar", "i32::str"], false],
+    ["add_atk", "RT4CtH5d", ["scalar", "i32::str"], false],
+    ["ext_atk", "t4m1RH6Y", ["scalar", "i32::str"], false],
+    ["add_def", "GcMD0hy6", ["scalar", "i32::str"], false],
+    ["ext_def", "e6mY8Z0k", ["scalar", "i32::str"], false],
+    ["add_heal", "C1HZr3pb", ["scalar", "i32::str"], false],
+    ["ext_heal", "X6jf8DUw", ["scalar", "i32::str"], false],
+    ["today_yale", "a1Jp3TVb", ["scalar", "i32::str"], false],
+    ["want_gift", "s2WnRw9N", ["scalar", "str"], false],
+    ["favorite", "5JbjC3Pp", ["scalar", "i32::str"], false],
+    ["equipitem_id", "Ge8Yo32T", ["scalar", "str"], false],
+    ["equipitem_id2", "mZA7fH2v", ["scalar", "str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["friend_message", "bM7RLu5K", ["scalar", "str"], false],
+    ["friend_message_change_time", "8DtoZdXE", ["scalar", "i32::str"], false],
+    ["arena_rank_id", "JmFn3g9t", ["scalar", "str"], false],
+    ["ranking_point", "U4pMNjy0", ["scalar", "i32::str"], false],
+    ["unit_type_id", "nBTx56W9", ["scalar", "i32::str"], false],
+    ["skill_id", "nj9Lw7mV", ["scalar", "str"], false],
+    ["skill_lv", "3NbeC8AB", ["scalar", "i32::str"], false],
+    ["extra_skill_id", "iEFZ6H19", ["scalar", "str"], false],
+    ["extra_skill_lv", "RQ5GnFE2", ["scalar", "i32::str"], false],
+    ["req_time", "3InKeya4", ["scalar", "str"], false],
+    ["elapsed_agree_time", "paND1zM8", ["scalar", "i32::str"], false],
+    ["friend_rc", "7x3pPB2C", ["scalar", "i32::str"], false],
+    ["friend_hr", "Sv80kL5r", ["scalar", "i32::str"], false],
+    ["extra_passive_skill_id", "cP83zNsv", ["scalar", "str"], false],
+    ["extra_passive_skill_id2", "LjY4DfRg", ["scalar", "str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+    ["fe_skill_info", "Fnxab5CN", ["scalar", "str"], false],
+    ["deck_no", "zsiAn9P1", ["scalar", "i32::str"], false],
+    ["priority", "yu18xScw", ["scalar", "i32::str"], false],
+    ["omni_level", "49sa3sld", ["scalar", "i32::str"], false],
+  ] },
+  GuildSearchNode: { fields: [
+    ["name", "bj729kiq", ["scalar", "str"], false],
+  ] },
+  GuildSearchReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["search", "kj1d80ai", ["array", ["row", "GuildSearchNode"], null, null], false],
+  ] },
+  GuildSearchResp: { fields: [
+    ["guilds", "kj1d80ai", ["array", ["row", "GuildInfo"], null, null], false],
+  ] },
+  GuildTargetNode: { fields: [
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+  ] },
+  GuildTradeNode: { fields: [
+    ["id", "Yxo3bEic", ["scalar", "i32::str"], false],
+    ["count", "H6k1LIxC", ["scalar", "i32::str"], false],
+  ] },
+  GuildTradeReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "ah82D1iq", ["array", ["row", "GuildTradeNode"], null, null], false],
+  ] },
+  GuildUpdateNode: { fields: [
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+    ["description", "qp37xTDh", ["scalar", "str"], false],
+    ["guild_art_id", "dDKCN293", ["scalar", "i32::str"], false],
+    ["action", "ad8bdAj1", ["scalar", "i32::str"], false],
+  ] },
+  GuildUpdateReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["guild", "IkdSufj5", ["array", ["row", "GuildUpdateNode"], null, null], false],
+  ] },
+  GuildUpgradeContNode: { fields: [
+    ["skill_id", "ibY38bDn", ["scalar", "i32::str"], false],
+    ["currency_type", "1ZF3zLrC", ["scalar", "i32::str"], false],
+    ["bonus", "jHwRSRfL", ["scalar", "i32::str"], false],
+    ["category", "h6UL9A1B", ["enum", ["GUILD_SKILL", "ACTIVE_SKILL", "GUARDIAN_SUMMON"]], false],
+  ] },
+  GuildUpgradeContReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["research", "ac38ao1b", ["array", ["row", "GuildUpgradeContNode"], 1, null], false],
+  ] },
+  GuildUpgradeNode: { fields: [
+    ["category", "h6UL9A1B", ["enum", ["GUILD_SKILL", "ACTIVE_SKILL", "GUARDIAN_SUMMON"]], false],
+  ] },
+  GuildUpgradeReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["research", "ac38ao1b", ["array", ["row", "GuildUpgradeNode"], 1, null], false],
+  ] },
   HelpMst: { fields: [
     ["id", "v9dyS8fi", ["scalar", "i32::str"], false],
     ["name", "v4QT2gbL", ["scalar", "str"], false],
@@ -4267,6 +6416,10 @@ const schemas: Schemas = {
   HunterLobby: { fields: [
     ["stat", "j0Uszek2", ["scalar", "i32::str"], false],
   ] },
+  HunterOrbRefresh: { fields: [
+    ["aube", "38sHatGk", ["scalar", "i32::str"], false],
+    ["aube_rest_timer", "RHKA30s5", ["scalar", "i32::str"], false],
+  ] },
   HunterPrevBest: { fields: [
     ["best", "TPR79fyI", ["scalar", "i64::str"], false],
   ] },
@@ -4285,6 +6438,14 @@ const schemas: Schemas = {
     ["progress", "pG2n1A28", ["scalar", "i32::str"], false],
     ["set_id", "gUvjqu39", ["scalar", "i32::str"], true],
     ["note", "7cev0fzQ", ["scalar", "str"], true],
+  ] },
+  InboxMessageManageNode: { fields: [
+    ["message_id", "78Zema70", ["scalar", "i32::str"], false],
+    ["action", "Hhgi79M1", ["scalar", "i32::str"], false],
+  ] },
+  InboxMessageManageReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["nodes", "YBsNO3cI", ["array", ["row", "InboxMessageManageNode"], null, null], false],
   ] },
   InformationMst: { fields: [
     ["key", "K89GWSY1", ["scalar", "str"], false],
@@ -4463,6 +6624,28 @@ const schemas: Schemas = {
     ["unk6", "32k0ahkD", ["scalar", "str"], true],
     ["dlc_url", "23t3D28i", ["scalar", "str"], true],
   ] },
+  MessageInboxInfo: { fields: [
+    ["message_id", "78Zema70", ["scalar", "i32::str"], false],
+    ["message_date", "KjS8hhHS", ["scalar", "str"], false],
+    ["message_type", "3e9aGpus", ["scalar", "i32::str"], false],
+    ["message_action", "oohpPLCt", ["scalar", "i32::str"], false],
+    ["message_title", "y53KRhOb", ["scalar", "str"], false],
+    ["message_content", "bQvVOkkR", ["scalar", "str"], false],
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+    ["guild_name", "s35idar9", ["scalar", "str"], false],
+    ["guild_description", "qp37xTDh", ["scalar", "str"], false],
+    ["guild_art_id", "dDKCN293", ["scalar", "i32::str"], false],
+    ["guild_level", "osidufj5", ["scalar", "i32::str"], false],
+    ["guild_rank", "P_RANK", ["scalar", "i32::str"], false],
+    ["guild_prestige_point", "sc83dkh3", ["scalar", "i32::str"], false],
+    ["guild_members_count", "SivJ9sL9", ["scalar", "i32::str"], false],
+    ["guild_master_name", "aBcniqj8", ["scalar", "str"], false],
+    ["guild_create_date", "o94cnA8P", ["scalar", "str"], false],
+    ["guild_invite_id", "7ad38bad", ["scalar", "i32::str"], false],
+  ] },
+  MessageInboxResp: { fields: [
+    ["messages", "D9dkXSPY", ["array", ["row", "MessageInboxInfo"], null, null], true],
+  ] },
   MissionBattleResultInfo: { fields: [
     ["use_item_log", "47cJBUxz", ["scalar", "str"], false],
     ["zel", "Najhr8m6", ["scalar", "u32::str"], false],
@@ -4478,6 +6661,7 @@ const schemas: Schemas = {
     ["skill_use_cnt", "rZQJF5G9", ["scalar", "i32::str"], false],
     ["mimic_cnt", "TW1Mrtp5", ["scalar", "i32::str"], false],
     ["one_attack_damage", "e6BKoYy9", ["scalar", "i32::str"], false],
+    ["summoner_one_attack_damage", "6Xd2b0Iy", ["scalar", "i64::str"], true],
   ] },
   MissionBreakInfo: { fields: [
     ["mission_serial_id", "k9cxD7Ba", ["scalar", "str"], false],
@@ -4571,6 +6755,7 @@ const schemas: Schemas = {
     ["mission_id", "j28VNcUW", ["scalar", "i32::str"], false],
     ["reinforce_info", "1VagK32J", ["scalar", "str"], false],
     ["deck_num", "Z0Y4RoD7", ["scalar", "i32::str"], false],
+    ["ep3_flg", "jkldTrhL", ["scalar", "i32::str"], true],
   ] },
   MissionStartReq: { fields: [
     ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
@@ -4739,12 +6924,521 @@ const schemas: Schemas = {
     ["summon_ticket_v2_user", "a3d5d12i", ["array", ["row", "SummonTicketV2UserInfo"], null, null], true],
     ["event_token_info", "l234vdKs", ["array", ["row", "EventTokenInfo"], null, null], true],
   ] },
+  RaidBagDeleteReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+    ["delete", "qa3iN58C", ["array", ["row", "RaidDeleteInput"], 1, null], false],
+  ] },
+  RaidBagMixReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+    ["mix", "JTf2jY5o", ["array", ["row", "RaidMixInput"], 1, null], false],
+  ] },
+  RaidBareReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+  ] },
+  RaidBattleCloseReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+    ["battle", "yL3Yrf1M", ["array", ["row", "RaidBattleIdentity"], 1, null], false],
+    ["events", "QP4cwt7n", ["array", ["row", "RaidEventInput"], null, null], true],
+    ["party", "wc2DiMY1", ["array", ["row", "RaidPartyInput"], null, null], true],
+    ["summary", "zS9s5bEI", ["array", ["row", "RaidBattleSummary"], 1, null], true],
+  ] },
+  RaidBattleIdentity: { fields: [
+    ["serial", "1kisc6IF", ["scalar", "str"], false],
+    ["boss_id", "SP29fLtH", ["scalar", "str"], true],
+    ["dead_count", "x69GYheC", ["scalar", "i32::int"], true],
+  ] },
+  RaidBattleInput: { fields: [
+    ["run_id", "ja39HMLq", ["scalar", "str"], false],
+    ["boss_id", "SP29fLtH", ["scalar", "str"], false],
+    ["point_num", "qbJcuC60", ["scalar", "i32::str"], false],
+  ] },
+  RaidBattleMonsterGroupInfo: { fields: [
+    ["monster_id", "o49dYfpH", ["scalar", "str"], false],
+    ["body_flg", "7Hf3DnVj", ["scalar", "i32::str"], false],
+    ["total_recover", "jXEdk5J4", ["scalar", "i32::str"], false],
+    ["now_hp", "e7DK0FQT", ["scalar", "i64::str"], false],
+  ] },
+  RaidBattleOpenReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["plan", "2cBk5WH8", ["array", ["row", "RaidBattleInput"], 1, null], false],
+    ["start", "9Q1Lq5FS", ["array", ["row", "RaidStartInfo"], 1, null], false],
+  ] },
+  RaidBattleOpenResp: { fields: [
+    ["rooms", "8iBuZa3n", ["array", ["row", "RaidRoomInfo"], null, null], false],
+    ["members", "uwH62EZy", ["array", ["row", "RaidRoomUserInfo"], null, null], false],
+    ["room_mission", "g97TWISb", ["array", ["row", "RaidRoomMissionInfo"], 1, null], false],
+    ["mission_users", "81B4TvEK", ["array", ["row", "RaidMissionUserInfo"], null, null], false],
+    ["bosses", "Ts2zJ6gj", ["array", ["row", "RaidMissionBossInfo"], null, null], false],
+    ["party", "wc2DiMY1", ["array", ["row", "RaidUserPartyDeckInfo"], null, null], false],
+    ["bag", "UsDq1E6o", ["array", ["row", "RaidUserBagInfo"], null, null], true],
+    ["acks", "QP4cwt7n", ["array", ["row", "RaidEventAck"], null, null], true],
+    ["battle_status", "yL3Yrf1M", ["array", ["row", "RaidBattleStatus"], null, null], true],
+    ["user", "1ry6BKoe", ["array", ["row", "RaidUserInfo"], null, null], true],
+    ["chat", "WCA9VhL3", ["array", ["row", "RaidChatLog"], null, null], true],
+    ["item_set", "Fihk73ZR", ["array", ["row", "UserEquipItemInfo"], null, null], true],
+    ["units", "CEVQ4p7A", ["array", ["row", "UserUnitInfo"], null, null], true],
+    ["helper", "ZX7gzQ6s", ["array", ["row", "FriendInfo"], null, null], true],
+    ["battle_groups", "pj41dy9g", ["array", ["row", "BattleGroupMst"], null, null], true],
+    ["battle_monster_groups", "75t0sx9z", ["array", ["row", "BattleMonsterGroupMst"], null, null], true],
+    ["monsters", "U0v5IeJo", ["array", ["row", "MonsterMst"], null, null], true],
+    ["monster_cgs", "8hoyIF9Q", ["array", ["row", "MonsterCgsMst"], null, null], true],
+    ["ais", "89ausgc4", ["array", ["row", "AIMst"], null, null], true],
+    ["mission_num", "Kz7qfSs5", ["array", ["row", "MissionNumInfo"], 1, null], true],
+    ["battle_info", "2cBk5WH8", ["array", ["row", "RaidMissionBattleInfo"], 1, null], true],
+    ["boss_parts", "Fx60pCaU", ["array", ["row", "RaidBattleMonsterGroupInfo"], null, null], true],
+    ["battle_skills", "8aiBoHg5", ["array", ["row", "SkillMst"], null, null], true],
+  ] },
+  RaidBattleProgressReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+    ["battle", "yL3Yrf1M", ["array", ["row", "RaidBattleIdentity"], 1, null], true],
+    ["events", "QP4cwt7n", ["array", ["row", "RaidEventInput"], null, null], true],
+    ["party", "wc2DiMY1", ["array", ["row", "RaidPartyInput"], null, null], true],
+    ["cursor", "pw38qdui", ["array", ["row", "RaidChatCursor"], 1, null], true],
+  ] },
+  RaidBattleResumeReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+    ["battle", "yL3Yrf1M", ["array", ["row", "RaidBattleIdentity"], 1, null], false],
+  ] },
+  RaidBattleStatus: { fields: [
+    ["serial", "1kisc6IF", ["scalar", "str"], false],
+    ["next_event_id", "Ez52fI60", ["scalar", "str"], false],
+  ] },
+  RaidBattleSummary: { fields: [
+    ["state", "M4NAYyc6", ["scalar", "i32::int"], false],
+    ["kills", "6RxkwBv7", ["scalar", "str"], true],
+    ["drops", "4T0Q2Bh5", ["scalar", "str"], true],
+    ["battle_crystals", "hoG2ieT5", ["scalar", "i32::int"], true],
+    ["heart_crystals", "6PLsn8xo", ["scalar", "i32::int"], true],
+    ["max_turn_damage", "5NRJQ1LU", ["scalar", "i64::str"], true],
+    ["max_sparks", "XP06YWdT", ["scalar", "i32::int"], true],
+    ["sparks", "U8uZLA34", ["scalar", "i32::int"], true],
+    ["skills", "rZQJF5G9", ["scalar", "i32::int"], true],
+    ["damage", "kqI45VU1", ["scalar", "i64::str"], true],
+    ["escapes", "E5S7XgR6", ["scalar", "i32::int"], true],
+    ["overkills", "Wnc6A31E", ["scalar", "i32::int"], true],
+  ] },
+  RaidBlackListResp: { fields: [
+    ["list", "Qazc0Qv8", ["array", ["row", "FriendInfo"], null, null], false],
+  ] },
+  RaidBlockInput: { fields: [
+    ["target_id", "KpTZlmkh", ["scalar", "str"], false],
+    ["op", "mnZ5K4Ii", ["scalar", "i32::int"], false],
+  ] },
+  RaidBlockReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["target", "kKpAdqAu", ["array", ["row", "RaidBlockInput"], 1, null], false],
+  ] },
+  RaidChatCursor: { fields: [
+    ["log_id", "NLKce95n", ["scalar", "i64::int"], false],
+  ] },
+  RaidChatLog: { fields: [
+    ["log_id", "NLKce95n", ["scalar", "i64::str"], false],
+    ["date", "ToSxkU34", ["scalar", "str"], false],
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["user_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["leader_unit_id", "pn16CNah", ["scalar", "str"], false],
+    ["chat_type", "8Fj06n3K", ["scalar", "str"], false],
+    ["content", "3kQUaGx0", ["scalar", "str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+  ] },
+  RaidChatResp: { fields: [
+    ["chat", "WCA9VhL3", ["array", ["row", "RaidChatLog"], null, null], true],
+  ] },
+  RaidClearMissionInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["mission_id", "j28VNcUW", ["scalar", "str"], false],
+  ] },
+  RaidDeleteInput: { fields: [
+    ["frame_id", "n6E8iMf3", ["scalar", "i32::int"], false],
+    ["item_num", "wgV86x1q", ["scalar", "i32::int"], false],
+  ] },
+  RaidEventAck: { fields: [
+    ["event_id", "o96QPNZn", ["scalar", "str"], false],
+  ] },
+  RaidEventInput: { fields: [
+    ["event_id", "o96QPNZn", ["scalar", "str"], false],
+    ["type", "NH65Wj0f", ["scalar", "i32::int"], false],
+    ["params", "xIB0C8PN", ["scalar", "str"], false],
+  ] },
+  RaidFieldInput: { fields: [
+    ["now_point", "pjX27bKB", ["scalar", "i32::str"], true],
+    ["search_info", "zHs17TE2", ["scalar", "str"], true],
+  ] },
+  RaidFieldPollReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+    ["cursor", "pw38qdui", ["array", ["row", "RaidChatCursor"], 1, null], true],
+    ["move", "81B4TvEK", ["array", ["row", "RaidFieldInput"], 1, null], true],
+  ] },
+  RaidFieldResp: { fields: [
+    ["rooms", "8iBuZa3n", ["array", ["row", "RaidRoomInfo"], null, null], false],
+    ["members", "uwH62EZy", ["array", ["row", "RaidRoomUserInfo"], null, null], false],
+    ["room_mission", "g97TWISb", ["array", ["row", "RaidRoomMissionInfo"], 1, null], false],
+    ["mission_users", "81B4TvEK", ["array", ["row", "RaidMissionUserInfo"], null, null], false],
+    ["bosses", "Ts2zJ6gj", ["array", ["row", "RaidMissionBossInfo"], null, null], false],
+    ["party", "wc2DiMY1", ["array", ["row", "RaidUserPartyDeckInfo"], null, null], false],
+    ["bag", "UsDq1E6o", ["array", ["row", "RaidUserBagInfo"], null, null], true],
+    ["acks", "QP4cwt7n", ["array", ["row", "RaidEventAck"], null, null], true],
+    ["battle_status", "yL3Yrf1M", ["array", ["row", "RaidBattleStatus"], null, null], true],
+    ["user", "1ry6BKoe", ["array", ["row", "RaidUserInfo"], null, null], true],
+    ["chat", "WCA9VhL3", ["array", ["row", "RaidChatLog"], null, null], true],
+    ["item_set", "Fihk73ZR", ["array", ["row", "UserEquipItemInfo"], null, null], true],
+    ["units", "CEVQ4p7A", ["array", ["row", "UserUnitInfo"], null, null], true],
+    ["helper", "ZX7gzQ6s", ["array", ["row", "FriendInfo"], null, null], true],
+  ] },
+  RaidHelperInput: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["user_unit_id", "edy7fq3L", ["scalar", "str"], true],
+  ] },
+  RaidHelperSelectReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["helper", "ZX7gzQ6s", ["array", ["row", "RaidHelperInput"], 1, null], false],
+  ] },
+  RaidItemsResp: { fields: [
+    ["item_set", "Fihk73ZR", ["array", ["row", "UserEquipItemInfo"], null, null], true],
+    ["bag", "UsDq1E6o", ["array", ["row", "RaidUserBagInfo"], null, null], true],
+  ] },
+  RaidMemberInput: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["ready", "uX87tAZB", ["scalar", "i32::int"], true],
+  ] },
+  RaidMemberReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["member", "uwH62EZy", ["array", ["row", "RaidMemberInput"], 1, null], false],
+  ] },
+  RaidMissionBattleInfo: { fields: [
+    ["room_mission_id", "j28VNcUW", ["scalar", "str"], false],
+    ["point_num", "qbJcuC60", ["scalar", "i32::str"], false],
+    ["boss_id", "tA4T0GXB", ["scalar", "str"], false],
+  ] },
+  RaidMissionBossInfo: { fields: [
+    ["mission_boss_id", "SP29fLtH", ["scalar", "str"], false],
+    ["now_hp", "4x7IS9Vg", ["scalar", "i64::str"], false],
+    ["current_point", "7Ex5mKRP", ["scalar", "i32::str"], false],
+    ["pos_x", "5NAb7ds3", ["scalar", "i32::str"], false],
+    ["pos_y", "9P1MbHx5", ["scalar", "i32::str"], false],
+    ["goal_pos_x", "hsjMq7i6", ["scalar", "i32::str"], false],
+    ["goal_pos_y", "g57HTBUa", ["scalar", "i32::str"], false],
+    ["visible_flg", "7z6dqvuc", ["scalar", "i32::str"], false],
+  ] },
+  RaidMissionEndResp: { fields: [
+    ["result", "UC8S1AiX", ["array", ["row", "RaidMissionResult"], 1, null], false],
+    ["rewards", "4sbU8kdW", ["array", ["row", "RaidMissionRewardInfo"], null, null], true],
+    ["rc_up", "awQFCW03", ["array", ["row", "RaidRcUpInfo"], 1, null], false],
+    ["room_mission", "g97TWISb", ["array", ["row", "RaidRoomMissionInfo"], 1, null], false],
+    ["rooms", "8iBuZa3n", ["array", ["row", "RaidRoomInfo"], null, null], false],
+    ["members", "uwH62EZy", ["array", ["row", "RaidRoomUserInfo"], null, null], false],
+    ["user", "1ry6BKoe", ["array", ["row", "RaidUserInfo"], 1, null], false],
+    ["permit", "2WqoMm4d", ["array", ["row", "RaidPermitMissionInfo"], null, null], false],
+    ["clear", "8LF2ohCY", ["array", ["row", "RaidClearMissionInfo"], null, null], false],
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+    ["badge", "h23iRjGN", ["row", "BadgeAchievementCount"], true],
+  ] },
+  RaidMissionResult: { fields: [
+    ["first_clear_flg", "3fHunNe4", ["scalar", "i32::str"], false],
+    ["boss_finished", "6dkEYp04", ["scalar", "str"], false],
+    ["friend_cnt", "oFQ3mbS6", ["scalar", "i32::str"], false],
+  ] },
+  RaidMissionRewardInfo: { fields: [
+    ["present_type", "30Kw4WBa", ["scalar", "i32::str"], false],
+    ["target_id", "TdDHf59J", ["scalar", "str"], false],
+    ["target_cnt", "wJsB35iH", ["scalar", "i32::str"], false],
+    ["target_param", "37moriMq", ["scalar", "str"], false],
+    ["reward_type", "IkmC8gG2", ["scalar", "i32::str"], false],
+  ] },
+  RaidMissionUserInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["user_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["leader_unit_id", "k3I8AWLs", ["scalar", "str"], false],
+    ["now_point", "pjX27bKB", ["scalar", "i32::str"], false],
+    ["dst_point", "qbJcuC60", ["scalar", "i32::str"], false],
+    ["player_rest", "fP1r39bd", ["scalar", "i32::str"], false],
+    ["camp_flg", "MFz8YRS6", ["scalar", "i32::str"], false],
+    ["search_info", "zHs17TE2", ["scalar", "str"], false],
+    ["battle_num", "EqgF1H8M", ["scalar", "i32::str"], false],
+    ["battle_boss_flg", "53NMFRL9", ["scalar", "i32::str"], false],
+    ["boss_escape_limit", "4rcdJRS6", ["scalar", "i32::str"], false],
+    ["boss_encount_info", "5soj5vGI", ["scalar", "str"], false],
+  ] },
+  RaidMixInput: { fields: [
+    ["recipes", "4HqhTf3a", ["scalar", "str"], false],
+  ] },
+  RaidPartyInput: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["user_unit_id", "edy7fq3L", ["scalar", "str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "str"], false],
+    ["unit_lv", "4A6LzBxr", ["scalar", "i32::str"], false],
+    ["member_type", "gr48vsdJ", ["scalar", "i32::str"], false],
+    ["disp_order", "XuJL4pc5", ["scalar", "i32::str"], false],
+    ["now_hp", "e7DK0FQT", ["scalar", "i64::str"], false],
+    ["bb_gauge", "gU2xtQ0V", ["scalar", "i32::str"], true],
+    ["sb_gauge", "nIGZ1X9C", ["scalar", "i32::str"], true],
+    ["hel", "PWXu25cg", ["scalar", "i32::str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["unit_type_id", "nBTx56W9", ["scalar", "str"], false],
+    ["img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+  ] },
+  RaidPermitMissionInfo: { fields: [
+    ["mission_id", "j28VNcUW", ["scalar", "str"], false],
+    ["time_limit", "qY49LBjw", ["scalar", "i32::str"], false],
+  ] },
+  RaidPlayerInfoResp: { fields: [
+    ["info", "6nqGvdY1", ["array", ["row", "RaidUserTeamArchiveInfo"], 1, null], false],
+  ] },
+  RaidPurchaseReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], true],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], true],
+    ["purchase", "32ibWjFG", ["array", ["row", "RaidShopInput"], 1, null], false],
+  ] },
+  RaidQuickFlag: { fields: [
+    ["quick_start", "GWfpjED4", ["scalar", "i32::str"], false],
+  ] },
+  RaidQuickRoomReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["helper", "ZX7gzQ6s", ["array", ["row", "FriendInfo"], null, null], true],
+  ] },
+  RaidQuickStartResp: { fields: [
+    ["rooms", "8iBuZa3n", ["array", ["row", "RaidRoomInfo"], null, null], false],
+    ["members", "uwH62EZy", ["array", ["row", "RaidRoomUserInfo"], null, null], false],
+    ["user", "1ry6BKoe", ["array", ["row", "RaidUserInfo"], 1, null], false],
+    ["helper", "ZX7gzQ6s", ["array", ["row", "FriendInfo"], null, null], true],
+  ] },
+  RaidRcUpInfo: { fields: [
+    ["rc_up_flg", "UJTR1h5r", ["scalar", "i32::str"], false],
+    ["rc_before", "3Y9cKkuV", ["scalar", "i32::str"], false],
+  ] },
+  RaidRoomFriendGetResp: { fields: [
+    ["friends", "ft4zY6Uv", ["array", ["row", "FriendInfo"], null, null], false],
+  ] },
+  RaidRoomInfo: { fields: [
+    ["room_id", "8VYd6xSX", ["scalar", "str"], false],
+    ["world_id", "43hMuY2I", ["scalar", "str"], false],
+    ["master_user_id", "8ZK3w0Np", ["scalar", "str"], false],
+    ["master_user_name", "IAfv98Wd", ["scalar", "str"], false],
+    ["master_user_lv", "6WKvM4o8", ["scalar", "i32::str"], false],
+    ["master_leader_unit_id", "5bBwEo9f", ["scalar", "str"], false],
+    ["master_leader_unit_lv", "fZgEP96L", ["scalar", "i32::str"], false],
+    ["master_unit_img_type", "i9L42Gx0", ["scalar", "i32::str"], false],
+    ["playstyle_id", "NQR1Vd3t", ["scalar", "str"], false],
+    ["target_id", "TdDHf59J", ["scalar", "str"], false],
+    ["mission_id", "j28VNcUW", ["scalar", "str"], false],
+    ["mission_start_flg", "3tWuc7de", ["scalar", "i32::str"], false],
+    ["member_num", "rPIya39u", ["scalar", "i32::str"], false],
+    ["quick_start_flg", "GWfpjED4", ["scalar", "i32::str"], false],
+    ["quick_matching_flg", "KQA1oWj7", ["scalar", "i32::str"], false],
+    ["midway_joinable_flg", "1Txpza2u", ["scalar", "i32::str"], false],
+    ["kick_flg", "j3sGA1zt", ["scalar", "i32::str"], false],
+    ["min_rc", "wYmg52xp", ["scalar", "i32::str"], false],
+    ["min_lv", "0TfXnP3m", ["scalar", "str"], false],
+    ["comment", "WDUyI85C", ["scalar", "str"], false],
+    ["password", "4WSu1irc", ["scalar", "str"], false],
+    ["password_flg", "XqMsnE89", ["scalar", "i32::str"], false],
+    ["dissolve_time", "nJ2Qe3wM", ["scalar", "i32::str"], false],
+    ["mission_joinable_rest_time", "4Qf8RePm", ["scalar", "i32::str"], false],
+    ["search_type", "ouU5H7qm", ["scalar", "i32::str"], false],
+    ["ope_type", "mnZ5K4Ii", ["scalar", "i32::str"], false],
+    ["enterable_flg", "C1vG0iKh", ["scalar", "i32::str"], false],
+    ["friend_user_id", "gkYiqB40", ["scalar", "str"], false],
+    ["friend_user_name", "H5pQK04c", ["scalar", "str"], false],
+    ["friend_user_lv", "usM7W3DS", ["scalar", "i32::str"], false],
+    ["friend_leader_unit_id", "1ctR6GHC", ["scalar", "str"], false],
+    ["friend_leader_unit_lv", "8Ix0Soup", ["scalar", "i32::str"], false],
+    ["friend_unit_img_type", "JmLLHcDv", ["scalar", "i32::str"], false],
+    ["ep3_flg", "jkldTrhL", ["scalar", "i32::str"], false],
+    ["sex", "9i2xhMaJ", ["scalar", "i32::str"], false],
+    ["element", "iNy0ZU5M", ["scalar", "i32::str"], false],
+    ["hair_id", "btZizNep", ["scalar", "str"], false],
+    ["arm_id", "RVVgyuor", ["scalar", "str"], false],
+  ] },
+  RaidRoomInput: { fields: [
+    ["world_id", "43hMuY2I", ["scalar", "str"], true],
+    ["room_id", "8VYd6xSX", ["scalar", "str"], true],
+    ["master_user_id", "8ZK3w0Np", ["scalar", "str"], true],
+    ["mission_id", "j28VNcUW", ["scalar", "str"], true],
+    ["password", "4WSu1irc", ["scalar", "str"], true],
+    ["ope_type", "mnZ5K4Ii", ["scalar", "i32::int"], true],
+    ["playstyle_id", "NQR1Vd3t", ["scalar", "str"], true],
+    ["comment", "WDUyI85C", ["scalar", "str"], true],
+    ["min_rc", "wYmg52xp", ["scalar", "i32::int"], true],
+    ["min_lv", "0TfXnP3m", ["scalar", "str"], true],
+    ["apply_password", "nXCf2FE9", ["scalar", "i32::int"], true],
+    ["kick_flg", "j3sGA1zt", ["scalar", "i32::int"], true],
+    ["midway_joinable_flg", "1Txpza2u", ["scalar", "i32::int"], true],
+    ["quick_matching_flg", "KQA1oWj7", ["scalar", "i32::int"], true],
+    ["search_type", "ouU5H7qm", ["scalar", "i32::int"], true],
+  ] },
+  RaidRoomInputReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+  ] },
+  RaidRoomItemsReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["item_set", "Fihk73ZR", ["array", ["row", "UserEquipItemInfo"], null, null], false],
+    ["item_reserve", "GvV1w4yM", ["array", ["row", "UserEquipItemInfo"], null, null], false],
+  ] },
+  RaidRoomItemsResp: { fields: [
+    ["item_set", "Fihk73ZR", ["array", ["row", "UserEquipItemInfo"], null, null], true],
+    ["item_reserve", "GvV1w4yM", ["array", ["row", "UserEquipItemInfo"], null, null], true],
+  ] },
+  RaidRoomListResp: { fields: [
+    ["rooms", "8iBuZa3n", ["array", ["row", "RaidRoomInfo"], null, null], false],
+  ] },
+  RaidRoomMissionInfo: { fields: [
+    ["mission_id", "j28VNcUW", ["scalar", "str"], false],
+    ["result", "3tWuc7de", ["scalar", "i32::str"], false],
+    ["rest_time", "8n7oG4fS", ["scalar", "i32::str"], false],
+    ["attainment", "d8IPTUp6", ["scalar", "str"], false],
+    ["point_set_item", "de9f4qXb", ["scalar", "str"], false],
+  ] },
+  RaidRoomPartyRow: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["user_unit_id", "edy7fq3L", ["scalar", "str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "str"], false],
+    ["img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+    ["deck_number", "zsiAn9P1", ["scalar", "i32::str"], false],
+    ["member_type", "gr48vsdJ", ["scalar", "i32::str"], false],
+    ["disp_order", "XuJL4pc5", ["scalar", "i32::str"], false],
+    ["unit_lv", "4A6LzBxr", ["scalar", "i32::str"], false],
+    ["base_hp", "e7DK0FQT", ["scalar", "i64::str"], false],
+    ["add_hp", "cuIWp89g", ["scalar", "i64::str"], false],
+    ["ext_hp", "TokWs1B3", ["scalar", "i64::str"], false],
+    ["sphere_1", "Ge8Yo32T", ["scalar", "str"], false],
+    ["sphere_2", "mZA7fH2v", ["scalar", "str"], false],
+    ["unit_type_id", "nBTx56W9", ["scalar", "str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+  ] },
+  RaidRoomPollReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["cursor", "pw38qdui", ["array", ["row", "RaidChatCursor"], 1, null], true],
+  ] },
+  RaidRoomResp: { fields: [
+    ["rooms", "8iBuZa3n", ["array", ["row", "RaidRoomInfo"], null, null], false],
+    ["members", "uwH62EZy", ["array", ["row", "RaidRoomUserInfo"], null, null], false],
+    ["chat", "WCA9VhL3", ["array", ["row", "RaidChatLog"], null, null], true],
+    ["user", "1ry6BKoe", ["array", ["row", "RaidUserInfo"], null, null], true],
+    ["room_party", "9PS8BLiC", ["array", ["row", "RaidRoomPartyRow"], null, null], true],
+    ["helper", "ZX7gzQ6s", ["array", ["row", "FriendInfo"], null, null], true],
+  ] },
+  RaidRoomUserInfo: { fields: [
+    ["room_id", "8VYd6xSX", ["scalar", "str"], false],
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["user_name", "B5JQyV8j", ["scalar", "str"], false],
+    ["leader_unit_id", "F6bPj50Q", ["scalar", "str"], false],
+    ["rc", "7x3pPB2C", ["scalar", "i32::str"], false],
+    ["user_lv", "D9wXQI2V", ["scalar", "i32::str"], false],
+    ["aube", "C45mRxnZ", ["scalar", "i32::str"], false],
+    ["ready", "uX87tAZB", ["scalar", "i32::str"], false],
+    ["mission_status", "j3g5P4cq", ["scalar", "i32::str"], false],
+    ["kicked_flg", "D2ZKtGR9", ["scalar", "i32::str"], false],
+    ["active_status", "BY8fZ7M1", ["scalar", "i32::str"], false],
+    ["sortie_flg", "Tq86EG0N", ["scalar", "i32::str"], false],
+    ["current_room_mission_id", "FV6MU5nQ", ["scalar", "i32::str"], false],
+    ["mission_id", "j28VNcUW", ["scalar", "str"], false],
+    ["unit_img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+    ["guild_id", "sD73jd20", ["scalar", "i32::str"], false],
+  ] },
+  RaidRunCloseReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+    ["quick", "GWfpjED4", ["array", ["row", "RaidQuickFlag"], 1, null], false],
+  ] },
+  RaidRunExitResp: { fields: [
+    ["rooms", "8iBuZa3n", ["array", ["row", "RaidRoomInfo"], null, null], true],
+    ["members", "uwH62EZy", ["array", ["row", "RaidRoomUserInfo"], null, null], true],
+    ["user", "1ry6BKoe", ["array", ["row", "RaidUserInfo"], null, null], true],
+    ["permit", "2WqoMm4d", ["array", ["row", "RaidPermitMissionInfo"], null, null], true],
+    ["clear", "8LF2ohCY", ["array", ["row", "RaidClearMissionInfo"], null, null], true],
+  ] },
+  RaidRunInput: { fields: [
+    ["run_id", "ja39HMLq", ["scalar", "str"], false],
+  ] },
+  RaidRunReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+  ] },
+  RaidRunStartReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["party", "wc2DiMY1", ["array", ["row", "RaidPartyInput"], null, null], false],
+  ] },
+  RaidSetEditReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+    ["item_set", "71U5wzhI", ["array", ["row", "UserEquipItemInfo"], null, null], false],
+  ] },
+  RaidShopInput: { fields: [
+    ["type", "60IsqxDt", ["scalar", "i32::int"], false],
+    ["cost", "03UGMHxF", ["scalar", "i32::int"], false],
+  ] },
+  RaidShopUseResp: { fields: [
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+    ["user", "1ry6BKoe", ["array", ["row", "RaidUserInfo"], null, null], true],
+    ["permit", "2WqoMm4d", ["array", ["row", "RaidPermitMissionInfo"], null, null], true],
+    ["clear", "8LF2ohCY", ["array", ["row", "RaidClearMissionInfo"], null, null], true],
+    ["mission_users", "81B4TvEK", ["array", ["row", "RaidMissionUserInfo"], null, null], true],
+  ] },
+  RaidStampInput: { fields: [
+    ["chat_type", "8Fj06n3K", ["scalar", "str"], false],
+    ["content", "3kQUaGx0", ["scalar", "str"], false],
+  ] },
+  RaidStampReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["cursor", "pw38qdui", ["array", ["row", "RaidChatCursor"], 1, null], true],
+    ["stamp", "JQ6hW0Ma", ["array", ["row", "RaidStampInput"], 1, null], false],
+  ] },
+  RaidStartInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["mission_id", "j28VNcUW", ["scalar", "str"], false],
+  ] },
   RaidUpScenarioInfoNode: { fields: [
     ["scenario_info", "N4XVE1uA", ["scalar", "str"], false],
   ] },
   RaidUpScenarioInfoReq: { fields: [
     ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
     ["nodes", "1ry6BKoe", ["array", ["row", "RaidUpScenarioInfoNode"], null, null], false],
+  ] },
+  RaidUseItemInput: { fields: [
+    ["item_id", "kixHbe54", ["scalar", "str"], false],
+    ["user_id", "sx9S4gZF", ["scalar", "str"], false],
+    ["target_or_count", "H6k1LIxC", ["scalar", "i32::int"], false],
+    ["from_bag", "Y5k8LJs9", ["scalar", "i32::int"], false],
+  ] },
+  RaidUseItemReq: { fields: [
+    ["login_info", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["room", "8iBuZa3n", ["array", ["row", "RaidRoomInput"], 1, null], false],
+    ["run", "g97TWISb", ["array", ["row", "RaidRunInput"], 1, null], false],
+    ["item", "igAhC0R5", ["array", ["row", "RaidUseItemInput"], 1, null], false],
+    ["party", "wc2DiMY1", ["array", ["row", "RaidPartyInput"], null, null], true],
+  ] },
+  RaidUserBagInfo: { fields: [
+    ["frame_id", "n6E8iMf3", ["scalar", "i32::str"], false],
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["item_id", "kixHbe54", ["scalar", "str"], false],
+    ["item_num", "wgV86x1q", ["scalar", "i32::str"], false],
+    ["diff_type", "DbMVG16I", ["scalar", "i32::str"], false],
+    ["new_flg", "dJNpLc81", ["scalar", "i32::str"], false],
+    ["event_token_id", "Slkc395l", ["scalar", "str"], false],
   ] },
   RaidUserInfo: { fields: [
     ["rc", "7x3pPB2C", ["scalar", "i32::str"], false],
@@ -4756,6 +7450,73 @@ const schemas: Schemas = {
     ["aube_max", "S92Hcor3", ["scalar", "i32::str"], false],
     ["rest_timer", "6d2XBDUu", ["scalar", "i32::int"], false],
     ["open_flg", "iFA0fd6Y", ["scalar", "i32::str"], false],
+  ] },
+  RaidUserInfoResp: { fields: [
+    ["user", "1ry6BKoe", ["array", ["row", "RaidUserInfo"], 1, null], false],
+    ["permit", "2WqoMm4d", ["array", ["row", "RaidPermitMissionInfo"], null, null], false],
+    ["clear", "8LF2ohCY", ["array", ["row", "RaidClearMissionInfo"], null, null], false],
+    ["black_list", "Qazc0Qv8", ["array", ["row", "FriendInfo"], null, null], true],
+    ["item_set", "Fihk73ZR", ["array", ["row", "UserEquipItemInfo"], null, null], true],
+    ["item_reserve", "GvV1w4yM", ["array", ["row", "UserEquipItemInfo"], null, null], true],
+  ] },
+  RaidUserPartyDeckInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["user_unit_id", "edy7fq3L", ["scalar", "str"], false],
+    ["unit_id", "pn16CNah", ["scalar", "str"], false],
+    ["unit_lv", "4A6LzBxr", ["scalar", "i32::str"], false],
+    ["member_type", "gr48vsdJ", ["scalar", "i32::str"], false],
+    ["disp_order", "XuJL4pc5", ["scalar", "i32::str"], false],
+    ["max_hp", "3WMz78t6", ["scalar", "i64::str"], false],
+    ["now_hp", "e7DK0FQT", ["scalar", "i64::str"], false],
+    ["bb_gauge", "gU2xtQ0V", ["scalar", "i32::str"], false],
+    ["sb_gauge", "nIGZ1X9C", ["scalar", "i32::str"], false],
+    ["hel", "PWXu25cg", ["scalar", "i32::str"], false],
+    ["friend_id", "98WfKiyA", ["scalar", "str"], false],
+    ["unit_type_id", "nBTx56W9", ["scalar", "str"], false],
+    ["img_type", "2pAyFjmZ", ["scalar", "i32::str"], false],
+  ] },
+  RaidUserTeamArchiveInfo: { fields: [
+    ["user_id", "h7eY3sAK", ["scalar", "str"], false],
+    ["challenge", "T7BvL1kh", ["scalar", "i64::str"], false],
+    ["win", "8CEu9Kcm", ["scalar", "i64::str"], false],
+    ["rc1_win", "58rGsYvL", ["scalar", "i64::str"], false],
+    ["rc2_win", "2dVBPNQ5", ["scalar", "i64::str"], false],
+    ["rc3_win", "ai0gh9Vo", ["scalar", "i64::str"], false],
+    ["rc4_win", "UNycbmV0", ["scalar", "i64::str"], false],
+    ["rc5_win", "x0s78E4G", ["scalar", "i64::str"], false],
+    ["rc6_win", "y6fVdTch", ["scalar", "i64::str"], false],
+    ["item_harvest", "Js8Amd2N", ["scalar", "i64::str"], false],
+    ["crystal_b_max", "0LwvAF3H", ["scalar", "i64::str"], false],
+    ["crystal_h_max", "rQ3TAy6I", ["scalar", "i64::str"], false],
+    ["crystal_b", "hoG2ieT5", ["scalar", "i64::str"], false],
+    ["crystal_h", "6PLsn8xo", ["scalar", "i64::str"], false],
+    ["battle_turn_max_damage", "5NRJQ1LU", ["scalar", "i64::str"], false],
+    ["battle_turn_max_spark", "XP06YWdT", ["scalar", "i64::str"], false],
+    ["overkill_cnt", "Wnc6A31E", ["scalar", "i64::str"], false],
+    ["battle_damage", "kqI45VU1", ["scalar", "i64::str"], false],
+    ["spark_cnt", "kHbYZ9w1", ["scalar", "i64::str"], false],
+    ["skill_cnt", "4vx39EIB", ["scalar", "i64::str"], false],
+    ["item_mix_cnt", "c3Bo97kI", ["scalar", "i64::str"], false],
+    ["raid_item_use", "1VbdgX76", ["scalar", "i64::str"], false],
+    ["escape_cnt", "E5S7XgR6", ["scalar", "i64::str"], false],
+    ["boss_finish_cnt", "bprW7k3f", ["scalar", "i64::str"], false],
+    ["single_win", "D8EZfi4p", ["scalar", "i64::str"], false],
+    ["cooperation_win", "nLb68MSq", ["scalar", "i64::str"], false],
+    ["fastest_playtime", "54imIPa2", ["scalar", "i64::str"], false],
+    ["playtime", "nbu1dyP5", ["scalar", "i64::str"], false],
+    ["camp_recover", "b28wpmvq", ["scalar", "i64::str"], false],
+    ["unk_b5lzj7fy", "b5LZj7fy", ["scalar", "i64::str"], false],
+  ] },
+  RaidWorldInfo: { fields: [
+    ["world_id", "43hMuY2I", ["scalar", "str"], false],
+    ["crowded_percent", "SyL0XFc6", ["scalar", "i32::str"], false],
+    ["open_flg", "iFA0fd6Y", ["scalar", "i32::str"], false],
+  ] },
+  RaidWorldInfoResp: { fields: [
+    ["worlds", "taWh0Pr7", ["array", ["row", "RaidWorldInfo"], null, null], false],
+    ["permit", "2WqoMm4d", ["array", ["row", "RaidPermitMissionInfo"], null, null], false],
+    ["clear", "8LF2ohCY", ["array", ["row", "RaidClearMissionInfo"], null, null], false],
+    ["black_list", "Qazc0Qv8", ["array", ["row", "FriendInfo"], null, null], true],
   ] },
   ReceipeMst: { fields: [
     ["id", "4HqhTf3a", ["scalar", "i32::str"], false],
@@ -4828,6 +7589,24 @@ const schemas: Schemas = {
     ["replay_cost", "j4Dw3bx5", ["scalar", "i32::str"], false],
     ["replay_cost_type", "m5hYcd39", ["scalar", "i32::str"], false],
     ["replay_cost_id", "Bz3jEse6", ["scalar", "i32::str"], false],
+  ] },
+  ShopUseEntry: { fields: [
+    ["shop_use_type", "60IsqxDt", ["scalar", "i32::str"], false],
+    ["cost", "03UGMHxF", ["scalar", "i32::str"], false],
+    ["ext_cnt", "5gXxT7LZ", ["scalar", "i32::str"], false],
+    ["unk_ra9j", "rA9jDCP5", ["scalar", "i32::str"], false],
+    ["user_unit_id", "edy7fq3L", ["scalar", "str"], false],
+    ["next_summoner_sex", "9i2xhMaJ", ["scalar", "i32::str"], true],
+  ] },
+  ShopUseReq: { fields: [
+    ["loginInfo", "IKqx1Cn9", ["array", ["row", "LoginInfoReq"], 1, null], false],
+    ["shop_use", "32ibWjFG", ["array", ["row", "ShopUseEntry"], 1, null], false],
+  ] },
+  ShopUseResp: { fields: [
+    ["team_info", "fEi17cnx", ["array", ["row", "UserTeamInfo"], 1, null], false],
+    ["user_team", "kN2i7qds", ["row", "HunterOrbRefresh"], true],
+    ["unit_refresh", "4ceMWH6k", ["array", ["row", "UserUnitInfo"], null, null], true],
+    ["summoner_info", "n5mdIUqj", ["array", ["row", "UserSummonerInfo"], null, null], true],
   ] },
   SignalKey: { fields: [
     ["key", "Kn51uR4Y", ["scalar", "str"], false],
@@ -5762,14 +8541,14 @@ export interface RequestMap {
   AchievementRewardReceiveRequest: { request: AchievementRewardReceiveReq; response: AchievementRewardReceiveResp };
   AchievementTradeRequest: { request: AchievementTradeReq; response: AchievementTradeResp };
   AreaRequest: { request: never; response: never };
-  ArenaBattleEndRequest: { request: never; response: never };
-  ArenaBattleRestartRequest: { request: never; response: never };
-  ArenaBattleStartRequest: { request: never; response: never };
-  ArenaFriendListRequest: { request: never; response: never };
-  ArenaInfoRequest: { request: never; response: never };
-  ArenaMatchingRequest: { request: never; response: never };
-  ArenaRetireRequest: { request: never; response: never };
-  ArenaStartRequest: { request: never; response: never };
+  ArenaBattleEndRequest: { request: ArenaBattleEndReq; response: ArenaBattleEndResp };
+  ArenaBattleRestartRequest: { request: ArenaPlainReq; response: ArenaBattleStartResp };
+  ArenaBattleStartRequest: { request: ArenaBattleStartReq; response: ArenaBattleStartResp };
+  ArenaFriendListRequest: { request: ArenaPlainReq; response: ArenaFriendListResp };
+  ArenaInfoRequest: { request: ArenaPlainReq; response: ColosseumHubResp };
+  ArenaMatchingRequest: { request: ArenaMatchingReq; response: ArenaMatchingResp };
+  ArenaRetireRequest: { request: ArenaBattleEndReq; response: ArenaRetireResp };
+  ArenaStartRequest: { request: ArenaPlainReq; response: ArenaStandingResp };
   BadgeInfoRequest: { request: never; response: never };
   BannerClickRequest: { request: never; response: never };
   BundleCategoryRefreshRequest: { request: never; response: never };
@@ -5806,13 +8585,13 @@ export interface RequestMap {
   ChallengeUserInfoRequest: { request: ChallengeUserInfoReq; response: ChallengeUserInfoResp };
   ChronologyRequest: { request: never; response: never };
   CollabRewardRequest: { request: never; response: never };
-  ColosseumBattleEndRequest: { request: never; response: never };
-  ColosseumBattleRestartRequest: { request: never; response: never };
-  ColosseumBattleStartRequest: { request: never; response: never };
-  ColosseumDeckEditRequest: { request: never; response: never };
-  ColosseumFriendListRequest: { request: never; response: never };
-  ColosseumGetRewardInfoRequest: { request: never; response: never };
-  ColosseumRewardReceiptRequest: { request: never; response: never };
+  ColosseumBattleEndRequest: { request: ColosseumBattleEndReq; response: ColosseumBattleEndResp };
+  ColosseumBattleRestartRequest: { request: ColosseumClassReq; response: ColosseumBattleStartResp };
+  ColosseumBattleStartRequest: { request: ColosseumBattleStartReq; response: ColosseumBattleStartResp };
+  ColosseumDeckEditRequest: { request: ColosseumDeckEditReq; response: ColosseumDeckEditResp };
+  ColosseumFriendListRequest: { request: ColosseumClassReq; response: ColosseumFriendListResp };
+  ColosseumGetRewardInfoRequest: { request: ColosseumGetRewardInfoReq; response: ColosseumRewardResp };
+  ColosseumRewardReceiptRequest: { request: ColosseumRewardReceiptReq; response: ColosseumRewardResp };
   ControlCenterEnterRequest: { request: never; response: never };
   CreateUserRequest: { request: CreateUserReq; response: EmptyAck };
   DailyLoginRequest: { request: DailyLoginReq; response: DailyLoginResp };
@@ -5844,9 +8623,9 @@ export interface RequestMap {
   FrontierGateEndRequest: { request: FrontierGateEndReq; response: FrontierGateEndResp };
   FrontierGateInfoRequest: { request: FrontierGateInfoReq; response: FrontierGateInfoResp };
   FrontierGateRankingRequest: { request: never; response: never };
-  FrontierGateRestartRequest: { request: FrontierGateRestartReq; response: FrontierGateRunStateResp };
+  FrontierGateRestartRequest: { request: FrontierGateRestartReq; response: EmptyAck };
   FrontierGateRetryRequest: { request: FrontierGateRetryReq; response: FrontierGateRunStateResp };
-  FrontierGateSaveRequest: { request: FrontierGateSaveReq; response: FrontierGateRunStateResp };
+  FrontierGateSaveRequest: { request: FrontierGateSaveReq; response: EmptyAck };
   FrontierGateStartRequest: { request: FrontierGateStartReq; response: FrontierGateStartResp };
   GRGuardianDetail: { request: never; response: never };
   GachaActionRequest: { request: GachaActionReq; response: GachaActionResp };
@@ -5860,20 +8639,20 @@ export interface RequestMap {
   GetScenarioPlayingInfoRequest: { request: GetScenarioPlayingInfoReq; response: GetScenarioPlayingInfoResp };
   GetUserInfoRequest: { request: UserInfoReq; response: UserInfoResp };
   GuildBattleScoreInfoRequest: { request: never; response: never };
-  GuildBoardInfoRequest: { request: never; response: never };
-  GuildBoardPostRequest: { request: never; response: never };
+  GuildBoardInfoRequest: { request: GuildBoardInfoReq; response: GuildBoardResp };
+  GuildBoardPostRequest: { request: GuildBoardPostReq; response: GuildBoardResp };
   GuildCampRequest: { request: never; response: never };
-  GuildCreateRequest: { request: never; response: never };
+  GuildCreateRequest: { request: GuildCreateReq; response: GuildInfoResp };
   GuildDeckActivateRequest: { request: never; response: never };
   GuildDeckEditRequest: { request: never; response: never };
-  GuildGuardianSummonContributeRequest: { request: never; response: never };
-  GuildInfoRequest: { request: never; response: never };
-  GuildInviteManageRequest: { request: never; response: never };
-  GuildJoinRequest: { request: never; response: never };
-  GuildJoinedListRequest: { request: never; response: never };
-  GuildMemberGuildInfoRequest: { request: never; response: never };
-  GuildMemberUpdateRequest: { request: never; response: never };
-  GuildPreviousRankingRequest: { request: never; response: never };
+  GuildGuardianSummonContributeRequest: { request: GuildGuardianSummonContributeReq; response: EmptyAck };
+  GuildInfoRequest: { request: GuildInfoReq; response: GuildInfoResp };
+  GuildInviteManageRequest: { request: GuildInviteManageReq; response: GuildMembershipChangeResp };
+  GuildJoinRequest: { request: GuildJoinReq; response: GuildMembershipChangeResp };
+  GuildJoinedListRequest: { request: GuildInfoReq; response: GuildJoinedListResp };
+  GuildMemberGuildInfoRequest: { request: GuildMemberGuildInfoReq; response: GuildMemberGuildInfoResp };
+  GuildMemberUpdateRequest: { request: GuildMemberUpdateReq; response: EmptyAck };
+  GuildPreviousRankingRequest: { request: GuildPreviousRankingReq; response: EmptyAck };
   GuildQuestClaimRequest: { request: never; response: never };
   GuildRaidBattleInfoRequest: { request: never; response: never };
   GuildRaidBattleLogListRequest: { request: never; response: never };
@@ -5897,21 +8676,21 @@ export interface RequestMap {
   GuildRaidRoomPartSkillListRequest: { request: never; response: never };
   GuildRaidRoomPartSkillSetRequest: { request: never; response: never };
   GuildRaidRoomUpdatedRequest: { request: never; response: never };
-  GuildRankingDetailRequest: { request: never; response: never };
-  GuildRankingRequest: { request: never; response: never };
-  GuildRecomendedMemberRequest: { request: never; response: never };
-  GuildResearchInfoRequest: { request: never; response: never };
+  GuildRankingDetailRequest: { request: GuildRankingDetailReq; response: GuildRankingDetailResp };
+  GuildRankingRequest: { request: GuildRankingReq; response: GuildRankingResp };
+  GuildRecomendedMemberRequest: { request: GuildInfoReq; response: GuildRecomendedMemberResp };
+  GuildResearchInfoRequest: { request: GuildInfoReq; response: EmptyAck };
   GuildRoundBattleSummaryRequest: { request: never; response: never };
   GuildRoundSumarryRequest: { request: never; response: never };
-  GuildSearchRequest: { request: never; response: never };
+  GuildSearchRequest: { request: GuildSearchReq; response: GuildSearchResp };
   GuildShopUseRequest: { request: never; response: never };
-  GuildTradeRequest: { request: never; response: never };
-  GuildUpdateRequest: { request: never; response: never };
-  GuildUpgradeContRequest: { request: never; response: never };
-  GuildUpgradeRequest: { request: never; response: never };
+  GuildTradeRequest: { request: GuildTradeReq; response: ExchangeResp };
+  GuildUpdateRequest: { request: GuildUpdateReq; response: EmptyAck };
+  GuildUpgradeContRequest: { request: GuildUpgradeContReq; response: EmptyAck };
+  GuildUpgradeRequest: { request: GuildUpgradeReq; response: EmptyAck };
   GuilldBattleMoveRequest: { request: never; response: never };
   HomeInfoRequest: { request: never; response: never };
-  InboxMessageManageRequest: { request: never; response: never };
+  InboxMessageManageRequest: { request: InboxMessageManageReq; response: MessageInboxResp };
   InitializeRequest: { request: InitializeReq; response: InitializeResp };
   InitializeRequest2: { request: never; response: never };
   InvitationReceiptRequest: { request: never; response: never };
@@ -5940,55 +8719,55 @@ export interface RequestMap {
   NoticeUpdateRequest: { request: never; response: never };
   PresentListRequest: { request: PresentListReq; response: PresentListResp };
   PresentReceiptRequest: { request: PresentReceiptReq; response: PresentReceiptResp };
-  RaidAgreementRequest: { request: never; response: never };
-  RaidCampRestEndRequest: { request: never; response: never };
-  RaidCampRestGetRequest: { request: never; response: never };
-  RaidCampRestStartRequest: { request: never; response: never };
-  RaidEnterRequest: { request: never; response: never };
-  RaidExitRequest: { request: never; response: never };
-  RaidFriendRemoveRequest: { request: never; response: never };
-  RaidFrlendSelectRequest: { request: never; response: never };
-  RaidGetChatLogRequest: { request: never; response: never };
-  RaidGetPlayerInfoRequest: { request: never; response: never };
-  RaidItemDeleteRequest: { request: never; response: never };
-  RaidItemEditRequest: { request: never; response: never };
-  RaidItemMixRequest: { request: never; response: never };
-  RaidLimitedUseItemRequest: { request: never; response: never };
-  RaidMissionBattleEndRequest: { request: never; response: never };
-  RaidMissionBattleRestartRequest: { request: never; response: never };
-  RaidMissionBattleStartRequest: { request: never; response: never };
-  RaidMissionEndRequest: { request: never; response: never };
-  RaidMissionExitRequest: { request: never; response: never };
-  RaidMissionHarvestRequest: { request: never; response: never };
-  RaidMissionInfoLightRequest: { request: never; response: never };
-  RaidMissionInfoRequest: { request: never; response: never };
-  RaidMissionSelectRequest: { request: never; response: never };
-  RaidMissionStartRequest: { request: never; response: never };
-  RaidMissionUseItemRequest: { request: never; response: never };
-  RaidQuickStartRequest: { request: never; response: never };
-  RaidRoomDissolveRequest: { request: never; response: never };
-  RaidRoomFriendGetRequest: { request: never; response: never };
-  RaidRoomInfoRequest: { request: never; response: never };
-  RaidRoomKickRequest: { request: never; response: never };
-  RaidRoomListRequest: { request: never; response: never };
-  RaidRoonItemEditRequest: { request: never; response: never };
-  RaidSendChatRequest: { request: never; response: never };
-  RaidShopUseRequest: { request: never; response: never };
-  RaidUpDataRoomInfoRequest: { request: never; response: never };
-  RaidUpDataUserReadyRequest: { request: never; response: never };
-  RaidUpDateCashRequest: { request: never; response: never };
+  RaidAgreementRequest: { request: RaidBareReq; response: RaidUserInfoResp };
+  RaidCampRestEndRequest: { request: RaidRunReq; response: RaidFieldResp };
+  RaidCampRestGetRequest: { request: RaidRunReq; response: RaidFieldResp };
+  RaidCampRestStartRequest: { request: RaidRunReq; response: RaidFieldResp };
+  RaidEnterRequest: { request: RaidRoomInputReq; response: RaidRoomResp };
+  RaidExitRequest: { request: RaidRoomInputReq; response: RaidUserInfoResp };
+  RaidFriendRemoveRequest: { request: RaidRoomInputReq; response: RaidRunExitResp };
+  RaidFrlendSelectRequest: { request: RaidHelperSelectReq; response: RaidRoomResp };
+  RaidGetChatLogRequest: { request: RaidRoomPollReq; response: RaidChatResp };
+  RaidGetPlayerInfoRequest: { request: RaidBareReq; response: RaidPlayerInfoResp };
+  RaidItemDeleteRequest: { request: RaidBagDeleteReq; response: RaidItemsResp };
+  RaidItemEditRequest: { request: RaidSetEditReq; response: RaidItemsResp };
+  RaidItemMixRequest: { request: RaidBagMixReq; response: RaidItemsResp };
+  RaidLimitedUseItemRequest: { request: RaidUseItemReq; response: RaidFieldResp };
+  RaidMissionBattleEndRequest: { request: RaidBattleCloseReq; response: RaidFieldResp };
+  RaidMissionBattleRestartRequest: { request: RaidBattleResumeReq; response: RaidBattleOpenResp };
+  RaidMissionBattleStartRequest: { request: RaidBattleOpenReq; response: RaidBattleOpenResp };
+  RaidMissionEndRequest: { request: RaidRunCloseReq; response: RaidMissionEndResp };
+  RaidMissionExitRequest: { request: RaidRunCloseReq; response: RaidRunExitResp };
+  RaidMissionHarvestRequest: { request: RaidFieldPollReq; response: RaidFieldResp };
+  RaidMissionInfoLightRequest: { request: RaidRunReq; response: RaidFieldResp };
+  RaidMissionInfoRequest: { request: RaidFieldPollReq; response: RaidFieldResp };
+  RaidMissionSelectRequest: { request: RaidRoomInputReq; response: RaidRoomResp };
+  RaidMissionStartRequest: { request: RaidRunStartReq; response: RaidFieldResp };
+  RaidMissionUseItemRequest: { request: RaidUseItemReq; response: RaidFieldResp };
+  RaidQuickStartRequest: { request: RaidQuickRoomReq; response: RaidQuickStartResp };
+  RaidRoomDissolveRequest: { request: RaidRoomInputReq; response: RaidUserInfoResp };
+  RaidRoomFriendGetRequest: { request: RaidRoomInputReq; response: RaidRoomFriendGetResp };
+  RaidRoomInfoRequest: { request: RaidRoomPollReq; response: RaidRoomResp };
+  RaidRoomKickRequest: { request: RaidMemberReq; response: RaidRoomResp };
+  RaidRoomListRequest: { request: RaidRoomInputReq; response: RaidRoomListResp };
+  RaidRoonItemEditRequest: { request: RaidRoomItemsReq; response: RaidRoomItemsResp };
+  RaidSendChatRequest: { request: RaidStampReq; response: RaidChatResp };
+  RaidShopUseRequest: { request: RaidPurchaseReq; response: RaidShopUseResp };
+  RaidUpDataRoomInfoRequest: { request: RaidRoomInputReq; response: RaidRoomResp };
+  RaidUpDataUserReadyRequest: { request: RaidMemberReq; response: RaidRoomResp };
+  RaidUpDateCashRequest: { request: RaidBareReq; response: EmptyAck };
   RaidUpScenarioInfoRequest: { request: RaidUpScenarioInfoReq; response: EmptyAck };
-  RaidUpdateBlackListRequest: { request: never; response: never };
-  RaidUpdateProgressRequest: { request: never; response: never };
-  RaidUserInfoRequest: { request: never; response: never };
-  RaidWorloInfoRequest: { request: never; response: never };
+  RaidUpdateBlackListRequest: { request: RaidBlockReq; response: RaidBlackListResp };
+  RaidUpdateProgressRequest: { request: RaidBattleProgressReq; response: RaidFieldResp };
+  RaidUserInfoRequest: { request: RaidBareReq; response: RaidUserInfoResp };
+  RaidWorloInfoRequest: { request: RaidBareReq; response: RaidWorldInfoResp };
   ReinforcementRequest: { request: never; response: never };
   SGChatLogInfoListRequest: { request: never; response: never };
   SPChallengeMissionStartRequest: { request: never; response: never };
   SPChallengeRankingRequest: { request: never; response: never };
   SPChallengeUserInfoRequest: { request: never; response: never };
   SetPurchaseInfoRequest: { request: never; response: never };
-  ShopUseRequest: { request: never; response: never };
+  ShopUseRequest: { request: ShopUseReq; response: ShopUseResp };
   SlotActionRequest: { request: never; response: never };
   SummonerJournalInfoRequest: { request: SummonerJournalInfoReq; response: SummonerJournalInfoResp };
   SummonerJournalMilestoneRewardsRequest: { request: SummonerJournalInfoReq; response: SummonerJournalInfoResp };
@@ -6052,14 +8831,14 @@ export const requestMetadata = {
   AchievementRewardReceiveRequest: {"route": "/actionSymbol/4PK0ejW8.php", "group": "uq69mTtR", "method": "achievementRewardReceive"},
   AchievementTradeRequest: {"route": "/actionSymbol/YP2q9DXF.php", "group": "m9LiF6P2", "method": "achievementTrade"},
   AreaRequest: {"route": "(inherit)", "group": "Zds63G5y", "method": "area", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
-  ArenaBattleEndRequest: {"route": "/actionSymbol/CnaeP2S9.php", "group": "oQNtKU51", "method": "arenaBattleEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ArenaBattleRestartRequest: {"route": "/actionSymbol/89f2y1ep.php", "group": "NPyXDgV9", "method": "arenaBattleRestart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ArenaBattleStartRequest: {"route": "/actionSymbol/wJ68P0at.php", "group": "7f1rg92L", "method": "arenaBattleStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ArenaFriendListRequest: {"route": "/actionSymbol/WgQX4M7p.php", "group": "xkd9H50w", "method": "arenaFriendList", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ArenaInfoRequest: {"route": "/actionSymbol/j75hvf07.php", "group": "oim9TU1D", "method": "arenaInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ArenaMatchingRequest: {"route": "/actionSymbol/NGc6xk8w.php", "group": "82ztj6Iy", "method": "arenaMatching", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ArenaRetireRequest: {"route": "/actionSymbol/cn21aFSj.php", "group": "eyg8sA32", "method": "arenaRetire", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ArenaStartRequest: {"route": "/actionSymbol/mfR3I0rx.php", "group": "zu6ifpy0", "method": "arenaStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  ArenaBattleEndRequest: {"route": "/actionSymbol/CnaeP2S9.php", "group": "oQNtKU51", "method": "arenaBattleEnd"},
+  ArenaBattleRestartRequest: {"route": "/actionSymbol/89f2y1ep.php", "group": "NPyXDgV9", "method": "arenaBattleRestart"},
+  ArenaBattleStartRequest: {"route": "/actionSymbol/wJ68P0at.php", "group": "7f1rg92L", "method": "arenaBattleStart"},
+  ArenaFriendListRequest: {"route": "/actionSymbol/WgQX4M7p.php", "group": "xkd9H50w", "method": "arenaFriendList"},
+  ArenaInfoRequest: {"route": "/actionSymbol/j75hvf07.php", "group": "oim9TU1D", "method": "arenaInfo"},
+  ArenaMatchingRequest: {"route": "/actionSymbol/NGc6xk8w.php", "group": "82ztj6Iy", "method": "arenaMatching"},
+  ArenaRetireRequest: {"route": "/actionSymbol/cn21aFSj.php", "group": "eyg8sA32", "method": "arenaRetire"},
+  ArenaStartRequest: {"route": "/actionSymbol/mfR3I0rx.php", "group": "zu6ifpy0", "method": "arenaStart"},
   BadgeInfoRequest: {"route": "/actionSymbol/4ncik5o3.php", "group": "nJ3A7qFp", "method": "badgeInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   BannerClickRequest: {"route": "(inherit)", "group": "a5k36D28", "method": "bannerClick", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   BundleCategoryRefreshRequest: {"route": "(inherit)", "group": "swarOb4u", "method": "bundleCategoryRefresh", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
@@ -6096,13 +8875,13 @@ export const requestMetadata = {
   ChallengeUserInfoRequest: {"route": "/actionSymbol/5pdu8zN4.php", "group": "jF3AS4cp", "method": "challengeUserInfo"},
   ChronologyRequest: {"route": "/actionSymbol/aprvsyIE.php", "group": "5o8ZlDGX", "method": "chronology", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   CollabRewardRequest: {"route": "(inherit)", "group": "4aL5upiU", "method": "collabReward", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
-  ColosseumBattleEndRequest: {"route": "/actionSymbol/h3d11xzc.php", "group": "fGDPoQI3", "method": "colosseumBattleEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ColosseumBattleRestartRequest: {"route": "/actionSymbol/I2x8C6Fp.php", "group": "ohH9lfDE", "method": "colosseumBattleRestart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ColosseumBattleStartRequest: {"route": "/actionSymbol/2a851yk0.php", "group": "ysP6qYcy", "method": "colosseumBattleStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ColosseumDeckEditRequest: {"route": "/actionSymbol/zn55lqoy.php", "group": "rdZbaKBG", "method": "colosseumDeckEdit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ColosseumFriendListRequest: {"route": "/actionSymbol/vOf76DaZ.php", "group": "AoBvG2YN", "method": "colosseumFriendList", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ColosseumGetRewardInfoRequest: {"route": "/actionSymbol/uKV8G1cY.php", "group": "jv0dI88o", "method": "colosseumGetRewardInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ColosseumRewardReceiptRequest: {"route": "/actionSymbol/Jp1XVctK.php", "group": "PN5CVaWy", "method": "colosseumRewardReceipt", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  ColosseumBattleEndRequest: {"route": "/actionSymbol/h3d11xzc.php", "group": "fGDPoQI3", "method": "colosseumBattleEnd"},
+  ColosseumBattleRestartRequest: {"route": "/actionSymbol/I2x8C6Fp.php", "group": "ohH9lfDE", "method": "colosseumBattleRestart"},
+  ColosseumBattleStartRequest: {"route": "/actionSymbol/2a851yk0.php", "group": "ysP6qYcy", "method": "colosseumBattleStart"},
+  ColosseumDeckEditRequest: {"route": "/actionSymbol/zn55lqoy.php", "group": "rdZbaKBG", "method": "colosseumDeckEdit"},
+  ColosseumFriendListRequest: {"route": "/actionSymbol/vOf76DaZ.php", "group": "AoBvG2YN", "method": "colosseumFriendList"},
+  ColosseumGetRewardInfoRequest: {"route": "/actionSymbol/uKV8G1cY.php", "group": "jv0dI88o", "method": "colosseumGetRewardInfo"},
+  ColosseumRewardReceiptRequest: {"route": "/actionSymbol/Jp1XVctK.php", "group": "PN5CVaWy", "method": "colosseumRewardReceipt"},
   ControlCenterEnterRequest: {"route": "/actionSymbol/zn2k8Zox.php", "group": "uYF93Mhc", "method": "controlCenterEnter", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   CreateUserRequest: {"route": "/actionSymbol/7jz4FDpS.php", "group": "uV6yH5MX", "method": "createUser"},
   DailyLoginRequest: {"route": "", "group": "4aClzokO", "method": "dailyLogin"},
@@ -6150,20 +8929,20 @@ export const requestMetadata = {
   GetScenarioPlayingInfoRequest: {"route": "/actionSymbol/b8VJfSq1.php", "group": "VRfsv4e3", "method": "getScenarioPlayingInfo"},
   GetUserInfoRequest: {"route": "/actionSymbol/1TU6SdK4.php", "group": "cTZ3W2JG", "method": "getUserInfo"},
   GuildBattleScoreInfoRequest: {"route": "EMPTY_URL", "group": "W1Dgsfnz", "method": "guildBattleScoreInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildBoardInfoRequest: {"route": "EMPTY_URL", "group": "J93ki3Bw", "method": "guildBoardInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildBoardPostRequest: {"route": "EMPTY_URL", "group": "X89bDai1", "method": "guildBoardPost", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
+  GuildBoardInfoRequest: {"route": "EMPTY_URL", "group": "J93ki3Bw", "method": "guildBoardInfo"},
+  GuildBoardPostRequest: {"route": "EMPTY_URL", "group": "X89bDai1", "method": "guildBoardPost"},
   GuildCampRequest: {"route": "(inherit)", "group": "38b67ie1", "method": "guildCamp", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
-  GuildCreateRequest: {"route": "EMPTY_URL", "group": "g298Da10", "method": "guildCreate", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
+  GuildCreateRequest: {"route": "EMPTY_URL", "group": "g298Da10", "method": "guildCreate"},
   GuildDeckActivateRequest: {"route": "(inherit)", "group": "bk30i39b", "method": "guildDeckActivate", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   GuildDeckEditRequest: {"route": "", "group": "adk28bij", "method": "guildDeckEdit", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildGuardianSummonContributeRequest: {"route": "EMPTY_URL", "group": "yDDcC0vW", "method": "guildGuardianSummonContribute", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildInfoRequest: {"route": "EMPTY_URL", "group": "138ba8d4", "method": "guildInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildInviteManageRequest: {"route": "EMPTY_URL", "group": "1D8bba8D", "method": "guildInviteManage", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildJoinRequest: {"route": "EMPTY_URL", "group": "bfa2D1bp", "method": "guildJoin", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildJoinedListRequest: {"route": "EMPTY_URL", "group": "3890ab5j", "method": "guildJoinedList", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildMemberGuildInfoRequest: {"route": "EMPTY_URL", "group": "38bSeq81", "method": "guildMemberGuildInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildMemberUpdateRequest: {"route": "EMPTY_URL", "group": "ad81b8at", "method": "guildMemberUpdate", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildPreviousRankingRequest: {"route": "EMPTY_URL", "group": "oRa3ztp8", "method": "guildPreviousRanking", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
+  GuildGuardianSummonContributeRequest: {"route": "EMPTY_URL", "group": "yDDcC0vW", "method": "guildGuardianSummonContribute"},
+  GuildInfoRequest: {"route": "EMPTY_URL", "group": "138ba8d4", "method": "guildInfo"},
+  GuildInviteManageRequest: {"route": "EMPTY_URL", "group": "1D8bba8D", "method": "guildInviteManage"},
+  GuildJoinRequest: {"route": "EMPTY_URL", "group": "bfa2D1bp", "method": "guildJoin"},
+  GuildJoinedListRequest: {"route": "EMPTY_URL", "group": "3890ab5j", "method": "guildJoinedList"},
+  GuildMemberGuildInfoRequest: {"route": "EMPTY_URL", "group": "38bSeq81", "method": "guildMemberGuildInfo"},
+  GuildMemberUpdateRequest: {"route": "EMPTY_URL", "group": "ad81b8at", "method": "guildMemberUpdate"},
+  GuildPreviousRankingRequest: {"route": "EMPTY_URL", "group": "oRa3ztp8", "method": "guildPreviousRanking"},
   GuildQuestClaimRequest: {"route": "EMPTY_URL", "group": "dsRW32K", "method": "guildQuestClaim", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   GuildRaidBattleInfoRequest: {"route": "", "group": "9b98aKj1", "method": "guildRaidBattleInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   GuildRaidBattleLogListRequest: {"route": "EMPTY_URL", "group": "MTzXyuFL", "method": "guildRaidBattleLogList", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
@@ -6187,21 +8966,21 @@ export const requestMetadata = {
   GuildRaidRoomPartSkillListRequest: {"route": "EMPTY_URL", "group": "26ZGiseY", "method": "guildRaidRoomPartSkillList", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   GuildRaidRoomPartSkillSetRequest: {"route": "EMPTY_URL", "group": "ZZ9xaJoi", "method": "guildRaidRoomPartSkillSet", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   GuildRaidRoomUpdatedRequest: {"route": "EMPTY_URL", "group": "L3D9eK19", "method": "guildRaidRoomUpdated", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildRankingDetailRequest: {"route": "EMPTY_URL", "group": "7ekSBz2y", "method": "guildRankingDetail", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildRankingRequest: {"route": "EMPTY_URL", "group": "2b9D01b4", "method": "guildRanking", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildRecomendedMemberRequest: {"route": "EMPTY_URL", "group": "ja5Enusw", "method": "guildRecomendedMember", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildResearchInfoRequest: {"route": "EMPTY_URL", "group": "0Dl4rdsn", "method": "guildResearchInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
+  GuildRankingDetailRequest: {"route": "EMPTY_URL", "group": "7ekSBz2y", "method": "guildRankingDetail"},
+  GuildRankingRequest: {"route": "EMPTY_URL", "group": "2b9D01b4", "method": "guildRanking"},
+  GuildRecomendedMemberRequest: {"route": "EMPTY_URL", "group": "ja5Enusw", "method": "guildRecomendedMember"},
+  GuildResearchInfoRequest: {"route": "EMPTY_URL", "group": "0Dl4rdsn", "method": "guildResearchInfo"},
   GuildRoundBattleSummaryRequest: {"route": "EMPTY_URL", "group": "aXPZmq9h", "method": "guildRoundBattleSummary", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   GuildRoundSumarryRequest: {"route": "EMPTY_URL", "group": "Xfpo7jE2", "method": "guildRoundSumarry", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildSearchRequest: {"route": "EMPTY_URL", "group": "R38ba9M3", "method": "guildSearch", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
+  GuildSearchRequest: {"route": "EMPTY_URL", "group": "R38ba9M3", "method": "guildSearch"},
   GuildShopUseRequest: {"route": "(inherit)", "group": "cXi7b58e", "method": "guildShopUse", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
-  GuildTradeRequest: {"route": "EMPTY_URL", "group": "38adiJeb", "method": "guildTrade", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildUpdateRequest: {"route": "EMPTY_URL", "group": "92bDoqBi", "method": "guildUpdate", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildUpgradeContRequest: {"route": "EMPTY_URL", "group": "38bad198", "method": "guildUpgradeCont", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  GuildUpgradeRequest: {"route": "EMPTY_URL", "group": "a38B82bG", "method": "guildUpgrade", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
+  GuildTradeRequest: {"route": "EMPTY_URL", "group": "38adiJeb", "method": "guildTrade"},
+  GuildUpdateRequest: {"route": "EMPTY_URL", "group": "92bDoqBi", "method": "guildUpdate"},
+  GuildUpgradeContRequest: {"route": "EMPTY_URL", "group": "38bad198", "method": "guildUpgradeCont"},
+  GuildUpgradeRequest: {"route": "EMPTY_URL", "group": "a38B82bG", "method": "guildUpgrade"},
   GuilldBattleMoveRequest: {"route": "(inherit)", "group": "8b6DKiqz", "method": "guilldBattleMove", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   HomeInfoRequest: {"route": "", "group": "NiYWKdzs", "method": "homeInfo", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  InboxMessageManageRequest: {"route": "EMPTY_URL", "group": "rYSfaC4P", "method": "inboxMessageManage", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
+  InboxMessageManageRequest: {"route": "EMPTY_URL", "group": "rYSfaC4P", "method": "inboxMessageManage"},
   InitializeRequest: {"route": "/actionSymbol/qHNx5D4d.php", "group": "MfZyu1q9", "method": "initialize"},
   InitializeRequest2: {"route": "(inherit)", "group": "MfZyu1q9", "method": "initialize2", "unavailableReason": "Inherited request shares the InitializeRequest group. Its separate class contract is unverified."},
   InvitationReceiptRequest: {"route": "/actionSymbol/p2n5mbUd.php", "group": "7Zxr9PzB", "method": "invitationReceipt", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
@@ -6230,55 +9009,55 @@ export const requestMetadata = {
   NoticeUpdateRequest: {"route": "/actionSymbol/68pTQAJv.php", "group": "68pTQAJv", "method": "noticeUpdate", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   PresentListRequest: {"route": "/actionSymbol/XKF7BT8m.php", "group": "nhjvB52R", "method": "presentList"},
   PresentReceiptRequest: {"route": "/actionSymbol/mwWk9Gh4.php", "group": "bV5xa0ZW", "method": "presentReceipt"},
-  RaidAgreementRequest: {"route": "/actionSymbol/Thi9nJX3.php", "group": "Cu94xU8j", "method": "raidAgreement", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidCampRestEndRequest: {"route": "/actionSymbol/Z2bh0SEw.php", "group": "f9Dh4djx", "method": "raidCampRestEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidCampRestGetRequest: {"route": "/actionSymbol/ZPs40D7i.php", "group": "diIe8ux7", "method": "raidCampRestGet", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidCampRestStartRequest: {"route": "/actionSymbol/3y1rmPSp.php", "group": "I7nVUv0h", "method": "raidCampRestStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidEnterRequest: {"route": "/actionSymbol/LeQ89GJc.php", "group": "yZReG75i", "method": "raidEnter", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidExitRequest: {"route": "/actionSymbol/8cPrNSs6.php", "group": "jqi71nWu", "method": "raidExit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidFriendRemoveRequest: {"route": "EMPTY_URL", "group": "u59zdKCi", "method": "raidFriendRemove", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
-  RaidFrlendSelectRequest: {"route": "/actionSymbol/gRd7eVc1.php", "group": "u59zdKCw", "method": "raidFrlendSelect", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidGetChatLogRequest: {"route": "/actionSymbol/k5pMN68B.php", "group": "k5pMN68B", "method": "raidGetChatLog", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidGetPlayerInfoRequest: {"route": "/actionSymbol/a7GWtPD4.php", "group": "81zkMjfN", "method": "raidGetPlayerInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidItemDeleteRequest: {"route": "/actionSymbol/7r4LhzGJ.php", "group": "N43JmIf2", "method": "raidItemDelete", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidItemEditRequest: {"route": "/actionSymbol/1aF2cKyH.php", "group": "DZLI83hx", "method": "raidItemEdit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidItemMixRequest: {"route": "/actionSymbol/HUVv5SR7.php", "group": "K17JUYR2", "method": "raidItemMix", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidLimitedUseItemRequest: {"route": "/actionSymbol/HDaw1Nj3.php", "group": "SaN7v13E", "method": "raidLimitedUseItem", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionBattleEndRequest: {"route": "/actionSymbol/5F9dYXQb.php", "group": "5Ko2BjPA", "method": "raidMissionBattleEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionBattleRestartRequest: {"route": "/actionSymbol/f68HNECM.php", "group": "La24KGAp", "method": "raidMissionBattleRestart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionBattleStartRequest: {"route": "/actionSymbol/w6k9Wc7g.php", "group": "8UiQj0uF", "method": "raidMissionBattleStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionEndRequest: {"route": "/actionSymbol/q7m1XntM.php", "group": "vgin9Mf1", "method": "raidMissionEnd", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionExitRequest: {"route": "/actionSymbol/ko2M0End.php", "group": "a12v0RcA", "method": "raidMissionExit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionHarvestRequest: {"route": "/actionSymbol/8t2QvbWV.php", "group": "9QdRVwB1", "method": "raidMissionHarvest", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionInfoLightRequest: {"route": "/actionSymbol/8ViQuXe1.php", "group": "Argz1U6B", "method": "raidMissionInfoLight", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionInfoRequest: {"route": "/actionSymbol/0HpahG51.php", "group": "BqF2x3EC", "method": "raidMissionInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionSelectRequest: {"route": "/actionSymbol/W5hj2DJu.php", "group": "8iQL3IKA", "method": "raidMissionSelect", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionStartRequest: {"route": "/actionSymbol/83b9tuTk.php", "group": "2qDW9NBU", "method": "raidMissionStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidMissionUseItemRequest: {"route": "/actionSymbol/as4L6dip.php", "group": "o03kCtb1", "method": "raidMissionUseItem", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidQuickStartRequest: {"route": "/actionSymbol/XS3BZKux.php", "group": "CWeTY8BQ", "method": "raidQuickStart", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidRoomDissolveRequest: {"route": "/actionSymbol/fbyz9do4.php", "group": "H8N1R0TE", "method": "raidRoomDissolve", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidRoomFriendGetRequest: {"route": "/actionSymbol/5J3BSqCu.php", "group": "Xe2UB3A8", "method": "raidRoomFriendGet", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidRoomInfoRequest: {"route": "/actionSymbol/9XMuZYd0.php", "group": "0VxE6kTW", "method": "raidRoomInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidRoomKickRequest: {"route": "/actionSymbol/4VJL0rmY.php", "group": "Xbgen5J8", "method": "raidRoomKick", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidRoomListRequest: {"route": "/actionSymbol/1Z8u0Rd5.php", "group": "YF9UQpn6", "method": "raidRoomList", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidRoonItemEditRequest: {"route": "/actionSymbol/SfUQu39b.php", "group": "bv9xt3m6", "method": "raidRoonItemEdit", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidSendChatRequest: {"route": "/actionSymbol/dYIy6Eu8.php", "group": "dYIy6Eu8", "method": "raidSendChat", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidShopUseRequest: {"route": "/actionSymbol/1P3VapS0.php", "group": "4zJ0WmTX", "method": "raidShopUse", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidUpDataRoomInfoRequest: {"route": "/actionSymbol/n3yefER0.php", "group": "52H0dkjv", "method": "raidUpDataRoomInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidUpDataUserReadyRequest: {"route": "/actionSymbol/01IsDwLd.php", "group": "vmdA2GD8", "method": "raidUpDataUserReady", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidUpDateCashRequest: {"route": "/actionSymbol/am5WDy83.php", "group": "XTban70i", "method": "raidUpDateCash", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  RaidAgreementRequest: {"route": "/actionSymbol/Thi9nJX3.php", "group": "Cu94xU8j", "method": "raidAgreement"},
+  RaidCampRestEndRequest: {"route": "/actionSymbol/Z2bh0SEw.php", "group": "f9Dh4djx", "method": "raidCampRestEnd"},
+  RaidCampRestGetRequest: {"route": "/actionSymbol/ZPs40D7i.php", "group": "diIe8ux7", "method": "raidCampRestGet"},
+  RaidCampRestStartRequest: {"route": "/actionSymbol/3y1rmPSp.php", "group": "I7nVUv0h", "method": "raidCampRestStart"},
+  RaidEnterRequest: {"route": "/actionSymbol/LeQ89GJc.php", "group": "yZReG75i", "method": "raidEnter"},
+  RaidExitRequest: {"route": "/actionSymbol/8cPrNSs6.php", "group": "jqi71nWu", "method": "raidExit"},
+  RaidFriendRemoveRequest: {"route": "EMPTY_URL", "group": "u59zdKCi", "method": "raidFriendRemove"},
+  RaidFrlendSelectRequest: {"route": "/actionSymbol/gRd7eVc1.php", "group": "u59zdKCw", "method": "raidFrlendSelect"},
+  RaidGetChatLogRequest: {"route": "/actionSymbol/k5pMN68B.php", "group": "k5pMN68B", "method": "raidGetChatLog"},
+  RaidGetPlayerInfoRequest: {"route": "/actionSymbol/a7GWtPD4.php", "group": "81zkMjfN", "method": "raidGetPlayerInfo"},
+  RaidItemDeleteRequest: {"route": "/actionSymbol/7r4LhzGJ.php", "group": "N43JmIf2", "method": "raidItemDelete"},
+  RaidItemEditRequest: {"route": "/actionSymbol/1aF2cKyH.php", "group": "DZLI83hx", "method": "raidItemEdit"},
+  RaidItemMixRequest: {"route": "/actionSymbol/HUVv5SR7.php", "group": "K17JUYR2", "method": "raidItemMix"},
+  RaidLimitedUseItemRequest: {"route": "/actionSymbol/HDaw1Nj3.php", "group": "SaN7v13E", "method": "raidLimitedUseItem"},
+  RaidMissionBattleEndRequest: {"route": "/actionSymbol/5F9dYXQb.php", "group": "5Ko2BjPA", "method": "raidMissionBattleEnd"},
+  RaidMissionBattleRestartRequest: {"route": "/actionSymbol/f68HNECM.php", "group": "La24KGAp", "method": "raidMissionBattleRestart"},
+  RaidMissionBattleStartRequest: {"route": "/actionSymbol/w6k9Wc7g.php", "group": "8UiQj0uF", "method": "raidMissionBattleStart"},
+  RaidMissionEndRequest: {"route": "/actionSymbol/q7m1XntM.php", "group": "vgin9Mf1", "method": "raidMissionEnd"},
+  RaidMissionExitRequest: {"route": "/actionSymbol/ko2M0End.php", "group": "a12v0RcA", "method": "raidMissionExit"},
+  RaidMissionHarvestRequest: {"route": "/actionSymbol/8t2QvbWV.php", "group": "9QdRVwB1", "method": "raidMissionHarvest"},
+  RaidMissionInfoLightRequest: {"route": "/actionSymbol/8ViQuXe1.php", "group": "Argz1U6B", "method": "raidMissionInfoLight"},
+  RaidMissionInfoRequest: {"route": "/actionSymbol/0HpahG51.php", "group": "BqF2x3EC", "method": "raidMissionInfo"},
+  RaidMissionSelectRequest: {"route": "/actionSymbol/W5hj2DJu.php", "group": "8iQL3IKA", "method": "raidMissionSelect"},
+  RaidMissionStartRequest: {"route": "/actionSymbol/83b9tuTk.php", "group": "2qDW9NBU", "method": "raidMissionStart"},
+  RaidMissionUseItemRequest: {"route": "/actionSymbol/as4L6dip.php", "group": "o03kCtb1", "method": "raidMissionUseItem"},
+  RaidQuickStartRequest: {"route": "/actionSymbol/XS3BZKux.php", "group": "CWeTY8BQ", "method": "raidQuickStart"},
+  RaidRoomDissolveRequest: {"route": "/actionSymbol/fbyz9do4.php", "group": "H8N1R0TE", "method": "raidRoomDissolve"},
+  RaidRoomFriendGetRequest: {"route": "/actionSymbol/5J3BSqCu.php", "group": "Xe2UB3A8", "method": "raidRoomFriendGet"},
+  RaidRoomInfoRequest: {"route": "/actionSymbol/9XMuZYd0.php", "group": "0VxE6kTW", "method": "raidRoomInfo"},
+  RaidRoomKickRequest: {"route": "/actionSymbol/4VJL0rmY.php", "group": "Xbgen5J8", "method": "raidRoomKick"},
+  RaidRoomListRequest: {"route": "/actionSymbol/1Z8u0Rd5.php", "group": "YF9UQpn6", "method": "raidRoomList"},
+  RaidRoonItemEditRequest: {"route": "/actionSymbol/SfUQu39b.php", "group": "bv9xt3m6", "method": "raidRoonItemEdit"},
+  RaidSendChatRequest: {"route": "/actionSymbol/dYIy6Eu8.php", "group": "dYIy6Eu8", "method": "raidSendChat"},
+  RaidShopUseRequest: {"route": "/actionSymbol/1P3VapS0.php", "group": "4zJ0WmTX", "method": "raidShopUse"},
+  RaidUpDataRoomInfoRequest: {"route": "/actionSymbol/n3yefER0.php", "group": "52H0dkjv", "method": "raidUpDataRoomInfo"},
+  RaidUpDataUserReadyRequest: {"route": "/actionSymbol/01IsDwLd.php", "group": "vmdA2GD8", "method": "raidUpDataUserReady"},
+  RaidUpDateCashRequest: {"route": "/actionSymbol/am5WDy83.php", "group": "XTban70i", "method": "raidUpDateCash"},
   RaidUpScenarioInfoRequest: {"route": "/actionSymbol/R4DtYc2o.php", "group": "R38qvphm", "method": "raidUpScenarioInfo"},
-  RaidUpdateBlackListRequest: {"route": "/actionSymbol/a6N7g37A.php", "group": "4igfcyIm", "method": "raidUpdateBlackList", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidUpdateProgressRequest: {"route": "/actionSymbol/3LZBsYP8.php", "group": "7geDL5Vb", "method": "raidUpdateProgress", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidUserInfoRequest: {"route": "/actionSymbol/86Bn5hqU.php", "group": "jJZ01VQo", "method": "raidUserInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  RaidWorloInfoRequest: {"route": "/actionSymbol/mdvXj26A.php", "group": "H7GRp01L", "method": "raidWorloInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  RaidUpdateBlackListRequest: {"route": "/actionSymbol/a6N7g37A.php", "group": "4igfcyIm", "method": "raidUpdateBlackList"},
+  RaidUpdateProgressRequest: {"route": "/actionSymbol/3LZBsYP8.php", "group": "7geDL5Vb", "method": "raidUpdateProgress"},
+  RaidUserInfoRequest: {"route": "/actionSymbol/86Bn5hqU.php", "group": "jJZ01VQo", "method": "raidUserInfo"},
+  RaidWorloInfoRequest: {"route": "/actionSymbol/mdvXj26A.php", "group": "H7GRp01L", "method": "raidWorloInfo"},
   ReinforcementRequest: {"route": "/actionSymbol/4tNze3Uu.php", "group": "6AqUE0xj", "method": "reinforcement", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   SGChatLogInfoListRequest: {"route": "EMPTY_URL", "group": "jVRl14IS", "method": "sGChatLogInfoList", "unavailableReason": "Request has no explicit route or verified schema join in this slice."},
   SPChallengeMissionStartRequest: {"route": "(inherit)", "group": "QZy7cSW1", "method": "sPChallengeMissionStart", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   SPChallengeRankingRequest: {"route": "(inherit)", "group": "27rGx1rL", "method": "sPChallengeRanking", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   SPChallengeUserInfoRequest: {"route": "(inherit)", "group": "G3J9Domt", "method": "sPChallengeUserInfo", "unavailableReason": "Inherited route has no verified class-specific schema join in this slice."},
   SetPurchaseInfoRequest: {"route": "/actionSymbol/i0q3b4pu.php", "group": "u06y2UE4", "method": "setPurchaseInfo", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
-  ShopUseRequest: {"route": "/actionSymbol/T10fSAQ6.php", "group": "xe8tiSf4", "method": "shopUse", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
+  ShopUseRequest: {"route": "/actionSymbol/T10fSAQ6.php", "group": "xe8tiSf4", "method": "shopUse"},
   SlotActionRequest: {"route": "/actionSymbol/IX2Mx90h.php", "group": "vChFp73J", "method": "slotAction", "unavailableReason": "Request and response schema join is outside the verified flows for this slice."},
   SummonerJournalInfoRequest: {"route": "(inherit)", "group": "32Gwida0", "method": "summonerJournalInfo"},
   SummonerJournalMilestoneRewardsRequest: {"route": "(inherit)", "group": "3a83iY3r", "method": "summonerJournalMilestoneRewards"},
@@ -6336,14 +9115,14 @@ export interface Api {
   achievementRewardReceive(input: AchievementRewardReceiveReq): Promise<AchievementRewardReceiveResp>;
   achievementTrade(input: AchievementTradeReq): Promise<AchievementTradeResp>;
   area(input: never): Promise<never>;
-  arenaBattleEnd(input: never): Promise<never>;
-  arenaBattleRestart(input: never): Promise<never>;
-  arenaBattleStart(input: never): Promise<never>;
-  arenaFriendList(input: never): Promise<never>;
-  arenaInfo(input: never): Promise<never>;
-  arenaMatching(input: never): Promise<never>;
-  arenaRetire(input: never): Promise<never>;
-  arenaStart(input: never): Promise<never>;
+  arenaBattleEnd(input: ArenaBattleEndReq): Promise<ArenaBattleEndResp>;
+  arenaBattleRestart(input: ArenaPlainReq): Promise<ArenaBattleStartResp>;
+  arenaBattleStart(input: ArenaBattleStartReq): Promise<ArenaBattleStartResp>;
+  arenaFriendList(input: ArenaPlainReq): Promise<ArenaFriendListResp>;
+  arenaInfo(input: ArenaPlainReq): Promise<ColosseumHubResp>;
+  arenaMatching(input: ArenaMatchingReq): Promise<ArenaMatchingResp>;
+  arenaRetire(input: ArenaBattleEndReq): Promise<ArenaRetireResp>;
+  arenaStart(input: ArenaPlainReq): Promise<ArenaStandingResp>;
   badgeInfo(input: never): Promise<never>;
   bannerClick(input: never): Promise<never>;
   bundleCategoryRefresh(input: never): Promise<never>;
@@ -6380,13 +9159,13 @@ export interface Api {
   challengeUserInfo(input: ChallengeUserInfoReq): Promise<ChallengeUserInfoResp>;
   chronology(input: never): Promise<never>;
   collabReward(input: never): Promise<never>;
-  colosseumBattleEnd(input: never): Promise<never>;
-  colosseumBattleRestart(input: never): Promise<never>;
-  colosseumBattleStart(input: never): Promise<never>;
-  colosseumDeckEdit(input: never): Promise<never>;
-  colosseumFriendList(input: never): Promise<never>;
-  colosseumGetRewardInfo(input: never): Promise<never>;
-  colosseumRewardReceipt(input: never): Promise<never>;
+  colosseumBattleEnd(input: ColosseumBattleEndReq): Promise<ColosseumBattleEndResp>;
+  colosseumBattleRestart(input: ColosseumClassReq): Promise<ColosseumBattleStartResp>;
+  colosseumBattleStart(input: ColosseumBattleStartReq): Promise<ColosseumBattleStartResp>;
+  colosseumDeckEdit(input: ColosseumDeckEditReq): Promise<ColosseumDeckEditResp>;
+  colosseumFriendList(input: ColosseumClassReq): Promise<ColosseumFriendListResp>;
+  colosseumGetRewardInfo(input: ColosseumGetRewardInfoReq): Promise<ColosseumRewardResp>;
+  colosseumRewardReceipt(input: ColosseumRewardReceiptReq): Promise<ColosseumRewardResp>;
   controlCenterEnter(input: never): Promise<never>;
   createUser(input: CreateUserReq): Promise<EmptyAck>;
   dailyLogin(input: DailyLoginReq): Promise<DailyLoginResp>;
@@ -6418,9 +9197,9 @@ export interface Api {
   frontierGateEnd(input: FrontierGateEndReq): Promise<FrontierGateEndResp>;
   frontierGateInfo(input: FrontierGateInfoReq): Promise<FrontierGateInfoResp>;
   frontierGateRanking(input: never): Promise<never>;
-  frontierGateRestart(input: FrontierGateRestartReq): Promise<FrontierGateRunStateResp>;
+  frontierGateRestart(input: FrontierGateRestartReq): Promise<EmptyAck>;
   frontierGateRetry(input: FrontierGateRetryReq): Promise<FrontierGateRunStateResp>;
-  frontierGateSave(input: FrontierGateSaveReq): Promise<FrontierGateRunStateResp>;
+  frontierGateSave(input: FrontierGateSaveReq): Promise<EmptyAck>;
   frontierGateStart(input: FrontierGateStartReq): Promise<FrontierGateStartResp>;
   grGuardianDetail(input: never): Promise<never>;
   gachaAction(input: GachaActionReq): Promise<GachaActionResp>;
@@ -6434,20 +9213,20 @@ export interface Api {
   getScenarioPlayingInfo(input: GetScenarioPlayingInfoReq): Promise<GetScenarioPlayingInfoResp>;
   getUserInfo(input: UserInfoReq): Promise<UserInfoResp>;
   guildBattleScoreInfo(input: never): Promise<never>;
-  guildBoardInfo(input: never): Promise<never>;
-  guildBoardPost(input: never): Promise<never>;
+  guildBoardInfo(input: GuildBoardInfoReq): Promise<GuildBoardResp>;
+  guildBoardPost(input: GuildBoardPostReq): Promise<GuildBoardResp>;
   guildCamp(input: never): Promise<never>;
-  guildCreate(input: never): Promise<never>;
+  guildCreate(input: GuildCreateReq): Promise<GuildInfoResp>;
   guildDeckActivate(input: never): Promise<never>;
   guildDeckEdit(input: never): Promise<never>;
-  guildGuardianSummonContribute(input: never): Promise<never>;
-  guildInfo(input: never): Promise<never>;
-  guildInviteManage(input: never): Promise<never>;
-  guildJoin(input: never): Promise<never>;
-  guildJoinedList(input: never): Promise<never>;
-  guildMemberGuildInfo(input: never): Promise<never>;
-  guildMemberUpdate(input: never): Promise<never>;
-  guildPreviousRanking(input: never): Promise<never>;
+  guildGuardianSummonContribute(input: GuildGuardianSummonContributeReq): Promise<EmptyAck>;
+  guildInfo(input: GuildInfoReq): Promise<GuildInfoResp>;
+  guildInviteManage(input: GuildInviteManageReq): Promise<GuildMembershipChangeResp>;
+  guildJoin(input: GuildJoinReq): Promise<GuildMembershipChangeResp>;
+  guildJoinedList(input: GuildInfoReq): Promise<GuildJoinedListResp>;
+  guildMemberGuildInfo(input: GuildMemberGuildInfoReq): Promise<GuildMemberGuildInfoResp>;
+  guildMemberUpdate(input: GuildMemberUpdateReq): Promise<EmptyAck>;
+  guildPreviousRanking(input: GuildPreviousRankingReq): Promise<EmptyAck>;
   guildQuestClaim(input: never): Promise<never>;
   guildRaidBattleInfo(input: never): Promise<never>;
   guildRaidBattleLogList(input: never): Promise<never>;
@@ -6471,21 +9250,21 @@ export interface Api {
   guildRaidRoomPartSkillList(input: never): Promise<never>;
   guildRaidRoomPartSkillSet(input: never): Promise<never>;
   guildRaidRoomUpdated(input: never): Promise<never>;
-  guildRankingDetail(input: never): Promise<never>;
-  guildRanking(input: never): Promise<never>;
-  guildRecomendedMember(input: never): Promise<never>;
-  guildResearchInfo(input: never): Promise<never>;
+  guildRankingDetail(input: GuildRankingDetailReq): Promise<GuildRankingDetailResp>;
+  guildRanking(input: GuildRankingReq): Promise<GuildRankingResp>;
+  guildRecomendedMember(input: GuildInfoReq): Promise<GuildRecomendedMemberResp>;
+  guildResearchInfo(input: GuildInfoReq): Promise<EmptyAck>;
   guildRoundBattleSummary(input: never): Promise<never>;
   guildRoundSumarry(input: never): Promise<never>;
-  guildSearch(input: never): Promise<never>;
+  guildSearch(input: GuildSearchReq): Promise<GuildSearchResp>;
   guildShopUse(input: never): Promise<never>;
-  guildTrade(input: never): Promise<never>;
-  guildUpdate(input: never): Promise<never>;
-  guildUpgradeCont(input: never): Promise<never>;
-  guildUpgrade(input: never): Promise<never>;
+  guildTrade(input: GuildTradeReq): Promise<ExchangeResp>;
+  guildUpdate(input: GuildUpdateReq): Promise<EmptyAck>;
+  guildUpgradeCont(input: GuildUpgradeContReq): Promise<EmptyAck>;
+  guildUpgrade(input: GuildUpgradeReq): Promise<EmptyAck>;
   guilldBattleMove(input: never): Promise<never>;
   homeInfo(input: never): Promise<never>;
-  inboxMessageManage(input: never): Promise<never>;
+  inboxMessageManage(input: InboxMessageManageReq): Promise<MessageInboxResp>;
   initialize(input: InitializeReq): Promise<InitializeResp>;
   initialize2(input: never): Promise<never>;
   invitationReceipt(input: never): Promise<never>;
@@ -6514,55 +9293,55 @@ export interface Api {
   noticeUpdate(input: never): Promise<never>;
   presentList(input: PresentListReq): Promise<PresentListResp>;
   presentReceipt(input: PresentReceiptReq): Promise<PresentReceiptResp>;
-  raidAgreement(input: never): Promise<never>;
-  raidCampRestEnd(input: never): Promise<never>;
-  raidCampRestGet(input: never): Promise<never>;
-  raidCampRestStart(input: never): Promise<never>;
-  raidEnter(input: never): Promise<never>;
-  raidExit(input: never): Promise<never>;
-  raidFriendRemove(input: never): Promise<never>;
-  raidFrlendSelect(input: never): Promise<never>;
-  raidGetChatLog(input: never): Promise<never>;
-  raidGetPlayerInfo(input: never): Promise<never>;
-  raidItemDelete(input: never): Promise<never>;
-  raidItemEdit(input: never): Promise<never>;
-  raidItemMix(input: never): Promise<never>;
-  raidLimitedUseItem(input: never): Promise<never>;
-  raidMissionBattleEnd(input: never): Promise<never>;
-  raidMissionBattleRestart(input: never): Promise<never>;
-  raidMissionBattleStart(input: never): Promise<never>;
-  raidMissionEnd(input: never): Promise<never>;
-  raidMissionExit(input: never): Promise<never>;
-  raidMissionHarvest(input: never): Promise<never>;
-  raidMissionInfoLight(input: never): Promise<never>;
-  raidMissionInfo(input: never): Promise<never>;
-  raidMissionSelect(input: never): Promise<never>;
-  raidMissionStart(input: never): Promise<never>;
-  raidMissionUseItem(input: never): Promise<never>;
-  raidQuickStart(input: never): Promise<never>;
-  raidRoomDissolve(input: never): Promise<never>;
-  raidRoomFriendGet(input: never): Promise<never>;
-  raidRoomInfo(input: never): Promise<never>;
-  raidRoomKick(input: never): Promise<never>;
-  raidRoomList(input: never): Promise<never>;
-  raidRoonItemEdit(input: never): Promise<never>;
-  raidSendChat(input: never): Promise<never>;
-  raidShopUse(input: never): Promise<never>;
-  raidUpDataRoomInfo(input: never): Promise<never>;
-  raidUpDataUserReady(input: never): Promise<never>;
-  raidUpDateCash(input: never): Promise<never>;
+  raidAgreement(input: RaidBareReq): Promise<RaidUserInfoResp>;
+  raidCampRestEnd(input: RaidRunReq): Promise<RaidFieldResp>;
+  raidCampRestGet(input: RaidRunReq): Promise<RaidFieldResp>;
+  raidCampRestStart(input: RaidRunReq): Promise<RaidFieldResp>;
+  raidEnter(input: RaidRoomInputReq): Promise<RaidRoomResp>;
+  raidExit(input: RaidRoomInputReq): Promise<RaidUserInfoResp>;
+  raidFriendRemove(input: RaidRoomInputReq): Promise<RaidRunExitResp>;
+  raidFrlendSelect(input: RaidHelperSelectReq): Promise<RaidRoomResp>;
+  raidGetChatLog(input: RaidRoomPollReq): Promise<RaidChatResp>;
+  raidGetPlayerInfo(input: RaidBareReq): Promise<RaidPlayerInfoResp>;
+  raidItemDelete(input: RaidBagDeleteReq): Promise<RaidItemsResp>;
+  raidItemEdit(input: RaidSetEditReq): Promise<RaidItemsResp>;
+  raidItemMix(input: RaidBagMixReq): Promise<RaidItemsResp>;
+  raidLimitedUseItem(input: RaidUseItemReq): Promise<RaidFieldResp>;
+  raidMissionBattleEnd(input: RaidBattleCloseReq): Promise<RaidFieldResp>;
+  raidMissionBattleRestart(input: RaidBattleResumeReq): Promise<RaidBattleOpenResp>;
+  raidMissionBattleStart(input: RaidBattleOpenReq): Promise<RaidBattleOpenResp>;
+  raidMissionEnd(input: RaidRunCloseReq): Promise<RaidMissionEndResp>;
+  raidMissionExit(input: RaidRunCloseReq): Promise<RaidRunExitResp>;
+  raidMissionHarvest(input: RaidFieldPollReq): Promise<RaidFieldResp>;
+  raidMissionInfoLight(input: RaidRunReq): Promise<RaidFieldResp>;
+  raidMissionInfo(input: RaidFieldPollReq): Promise<RaidFieldResp>;
+  raidMissionSelect(input: RaidRoomInputReq): Promise<RaidRoomResp>;
+  raidMissionStart(input: RaidRunStartReq): Promise<RaidFieldResp>;
+  raidMissionUseItem(input: RaidUseItemReq): Promise<RaidFieldResp>;
+  raidQuickStart(input: RaidQuickRoomReq): Promise<RaidQuickStartResp>;
+  raidRoomDissolve(input: RaidRoomInputReq): Promise<RaidUserInfoResp>;
+  raidRoomFriendGet(input: RaidRoomInputReq): Promise<RaidRoomFriendGetResp>;
+  raidRoomInfo(input: RaidRoomPollReq): Promise<RaidRoomResp>;
+  raidRoomKick(input: RaidMemberReq): Promise<RaidRoomResp>;
+  raidRoomList(input: RaidRoomInputReq): Promise<RaidRoomListResp>;
+  raidRoonItemEdit(input: RaidRoomItemsReq): Promise<RaidRoomItemsResp>;
+  raidSendChat(input: RaidStampReq): Promise<RaidChatResp>;
+  raidShopUse(input: RaidPurchaseReq): Promise<RaidShopUseResp>;
+  raidUpDataRoomInfo(input: RaidRoomInputReq): Promise<RaidRoomResp>;
+  raidUpDataUserReady(input: RaidMemberReq): Promise<RaidRoomResp>;
+  raidUpDateCash(input: RaidBareReq): Promise<EmptyAck>;
   raidUpScenarioInfo(input: RaidUpScenarioInfoReq): Promise<EmptyAck>;
-  raidUpdateBlackList(input: never): Promise<never>;
-  raidUpdateProgress(input: never): Promise<never>;
-  raidUserInfo(input: never): Promise<never>;
-  raidWorloInfo(input: never): Promise<never>;
+  raidUpdateBlackList(input: RaidBlockReq): Promise<RaidBlackListResp>;
+  raidUpdateProgress(input: RaidBattleProgressReq): Promise<RaidFieldResp>;
+  raidUserInfo(input: RaidBareReq): Promise<RaidUserInfoResp>;
+  raidWorloInfo(input: RaidBareReq): Promise<RaidWorldInfoResp>;
   reinforcement(input: never): Promise<never>;
   sGChatLogInfoList(input: never): Promise<never>;
   sPChallengeMissionStart(input: never): Promise<never>;
   sPChallengeRanking(input: never): Promise<never>;
   sPChallengeUserInfo(input: never): Promise<never>;
   setPurchaseInfo(input: never): Promise<never>;
-  shopUse(input: never): Promise<never>;
+  shopUse(input: ShopUseReq): Promise<ShopUseResp>;
   slotAction(input: never): Promise<never>;
   summonerJournalInfo(input: SummonerJournalInfoReq): Promise<SummonerJournalInfoResp>;
   summonerJournalMilestoneRewards(input: SummonerJournalInfoReq): Promise<SummonerJournalInfoResp>;
@@ -6645,29 +9424,61 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async area(_input) {
       throw new Error(requestMetadata.AreaRequest.unavailableReason);
     },
-    async arenaBattleEnd(_input) {
-      throw new Error(requestMetadata.ArenaBattleEndRequest.unavailableReason);
+    async arenaBattleEnd(input) {
+      const encoded = codecs.ArenaBattleEndReq.encode(input);
+      const wire = await transport.call("ArenaBattleEndRequest", encoded);
+      const body = codecs.ArenaBattleEndResp.decode(wire);
+      onReply({ requestClass: "ArenaBattleEndRequest", body });
+      return body;
     },
-    async arenaBattleRestart(_input) {
-      throw new Error(requestMetadata.ArenaBattleRestartRequest.unavailableReason);
+    async arenaBattleRestart(input) {
+      const encoded = codecs.ArenaPlainReq.encode(input);
+      const wire = await transport.call("ArenaBattleRestartRequest", encoded);
+      const body = codecs.ArenaBattleStartResp.decode(wire);
+      onReply({ requestClass: "ArenaBattleRestartRequest", body });
+      return body;
     },
-    async arenaBattleStart(_input) {
-      throw new Error(requestMetadata.ArenaBattleStartRequest.unavailableReason);
+    async arenaBattleStart(input) {
+      const encoded = codecs.ArenaBattleStartReq.encode(input);
+      const wire = await transport.call("ArenaBattleStartRequest", encoded);
+      const body = codecs.ArenaBattleStartResp.decode(wire);
+      onReply({ requestClass: "ArenaBattleStartRequest", body });
+      return body;
     },
-    async arenaFriendList(_input) {
-      throw new Error(requestMetadata.ArenaFriendListRequest.unavailableReason);
+    async arenaFriendList(input) {
+      const encoded = codecs.ArenaPlainReq.encode(input);
+      const wire = await transport.call("ArenaFriendListRequest", encoded);
+      const body = codecs.ArenaFriendListResp.decode(wire);
+      onReply({ requestClass: "ArenaFriendListRequest", body });
+      return body;
     },
-    async arenaInfo(_input) {
-      throw new Error(requestMetadata.ArenaInfoRequest.unavailableReason);
+    async arenaInfo(input) {
+      const encoded = codecs.ArenaPlainReq.encode(input);
+      const wire = await transport.call("ArenaInfoRequest", encoded);
+      const body = codecs.ColosseumHubResp.decode(wire);
+      onReply({ requestClass: "ArenaInfoRequest", body });
+      return body;
     },
-    async arenaMatching(_input) {
-      throw new Error(requestMetadata.ArenaMatchingRequest.unavailableReason);
+    async arenaMatching(input) {
+      const encoded = codecs.ArenaMatchingReq.encode(input);
+      const wire = await transport.call("ArenaMatchingRequest", encoded);
+      const body = codecs.ArenaMatchingResp.decode(wire);
+      onReply({ requestClass: "ArenaMatchingRequest", body });
+      return body;
     },
-    async arenaRetire(_input) {
-      throw new Error(requestMetadata.ArenaRetireRequest.unavailableReason);
+    async arenaRetire(input) {
+      const encoded = codecs.ArenaBattleEndReq.encode(input);
+      const wire = await transport.call("ArenaRetireRequest", encoded);
+      const body = codecs.ArenaRetireResp.decode(wire);
+      onReply({ requestClass: "ArenaRetireRequest", body });
+      return body;
     },
-    async arenaStart(_input) {
-      throw new Error(requestMetadata.ArenaStartRequest.unavailableReason);
+    async arenaStart(input) {
+      const encoded = codecs.ArenaPlainReq.encode(input);
+      const wire = await transport.call("ArenaStartRequest", encoded);
+      const body = codecs.ArenaStandingResp.decode(wire);
+      onReply({ requestClass: "ArenaStartRequest", body });
+      return body;
     },
     async badgeInfo(_input) {
       throw new Error(requestMetadata.BadgeInfoRequest.unavailableReason);
@@ -6789,26 +9600,54 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async collabReward(_input) {
       throw new Error(requestMetadata.CollabRewardRequest.unavailableReason);
     },
-    async colosseumBattleEnd(_input) {
-      throw new Error(requestMetadata.ColosseumBattleEndRequest.unavailableReason);
+    async colosseumBattleEnd(input) {
+      const encoded = codecs.ColosseumBattleEndReq.encode(input);
+      const wire = await transport.call("ColosseumBattleEndRequest", encoded);
+      const body = codecs.ColosseumBattleEndResp.decode(wire);
+      onReply({ requestClass: "ColosseumBattleEndRequest", body });
+      return body;
     },
-    async colosseumBattleRestart(_input) {
-      throw new Error(requestMetadata.ColosseumBattleRestartRequest.unavailableReason);
+    async colosseumBattleRestart(input) {
+      const encoded = codecs.ColosseumClassReq.encode(input);
+      const wire = await transport.call("ColosseumBattleRestartRequest", encoded);
+      const body = codecs.ColosseumBattleStartResp.decode(wire);
+      onReply({ requestClass: "ColosseumBattleRestartRequest", body });
+      return body;
     },
-    async colosseumBattleStart(_input) {
-      throw new Error(requestMetadata.ColosseumBattleStartRequest.unavailableReason);
+    async colosseumBattleStart(input) {
+      const encoded = codecs.ColosseumBattleStartReq.encode(input);
+      const wire = await transport.call("ColosseumBattleStartRequest", encoded);
+      const body = codecs.ColosseumBattleStartResp.decode(wire);
+      onReply({ requestClass: "ColosseumBattleStartRequest", body });
+      return body;
     },
-    async colosseumDeckEdit(_input) {
-      throw new Error(requestMetadata.ColosseumDeckEditRequest.unavailableReason);
+    async colosseumDeckEdit(input) {
+      const encoded = codecs.ColosseumDeckEditReq.encode(input);
+      const wire = await transport.call("ColosseumDeckEditRequest", encoded);
+      const body = codecs.ColosseumDeckEditResp.decode(wire);
+      onReply({ requestClass: "ColosseumDeckEditRequest", body });
+      return body;
     },
-    async colosseumFriendList(_input) {
-      throw new Error(requestMetadata.ColosseumFriendListRequest.unavailableReason);
+    async colosseumFriendList(input) {
+      const encoded = codecs.ColosseumClassReq.encode(input);
+      const wire = await transport.call("ColosseumFriendListRequest", encoded);
+      const body = codecs.ColosseumFriendListResp.decode(wire);
+      onReply({ requestClass: "ColosseumFriendListRequest", body });
+      return body;
     },
-    async colosseumGetRewardInfo(_input) {
-      throw new Error(requestMetadata.ColosseumGetRewardInfoRequest.unavailableReason);
+    async colosseumGetRewardInfo(input) {
+      const encoded = codecs.ColosseumGetRewardInfoReq.encode(input);
+      const wire = await transport.call("ColosseumGetRewardInfoRequest", encoded);
+      const body = codecs.ColosseumRewardResp.decode(wire);
+      onReply({ requestClass: "ColosseumGetRewardInfoRequest", body });
+      return body;
     },
-    async colosseumRewardReceipt(_input) {
-      throw new Error(requestMetadata.ColosseumRewardReceiptRequest.unavailableReason);
+    async colosseumRewardReceipt(input) {
+      const encoded = codecs.ColosseumRewardReceiptReq.encode(input);
+      const wire = await transport.call("ColosseumRewardReceiptRequest", encoded);
+      const body = codecs.ColosseumRewardResp.decode(wire);
+      onReply({ requestClass: "ColosseumRewardReceiptRequest", body });
+      return body;
     },
     async controlCenterEnter(_input) {
       throw new Error(requestMetadata.ControlCenterEnterRequest.unavailableReason);
@@ -6990,7 +9829,7 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async frontierGateRestart(input) {
       const encoded = codecs.FrontierGateRestartReq.encode(input);
       const wire = await transport.call("FrontierGateRestartRequest", encoded);
-      const body = codecs.FrontierGateRunStateResp.decode(wire);
+      const body = codecs.EmptyAck.decode(wire);
       onReply({ requestClass: "FrontierGateRestartRequest", body });
       return body;
     },
@@ -7004,7 +9843,7 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async frontierGateSave(input) {
       const encoded = codecs.FrontierGateSaveReq.encode(input);
       const wire = await transport.call("FrontierGateSaveRequest", encoded);
-      const body = codecs.FrontierGateRunStateResp.decode(wire);
+      const body = codecs.EmptyAck.decode(wire);
       onReply({ requestClass: "FrontierGateSaveRequest", body });
       return body;
     },
@@ -7079,17 +9918,29 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async guildBattleScoreInfo(_input) {
       throw new Error(requestMetadata.GuildBattleScoreInfoRequest.unavailableReason);
     },
-    async guildBoardInfo(_input) {
-      throw new Error(requestMetadata.GuildBoardInfoRequest.unavailableReason);
+    async guildBoardInfo(input) {
+      const encoded = codecs.GuildBoardInfoReq.encode(input);
+      const wire = await transport.call("GuildBoardInfoRequest", encoded);
+      const body = codecs.GuildBoardResp.decode(wire);
+      onReply({ requestClass: "GuildBoardInfoRequest", body });
+      return body;
     },
-    async guildBoardPost(_input) {
-      throw new Error(requestMetadata.GuildBoardPostRequest.unavailableReason);
+    async guildBoardPost(input) {
+      const encoded = codecs.GuildBoardPostReq.encode(input);
+      const wire = await transport.call("GuildBoardPostRequest", encoded);
+      const body = codecs.GuildBoardResp.decode(wire);
+      onReply({ requestClass: "GuildBoardPostRequest", body });
+      return body;
     },
     async guildCamp(_input) {
       throw new Error(requestMetadata.GuildCampRequest.unavailableReason);
     },
-    async guildCreate(_input) {
-      throw new Error(requestMetadata.GuildCreateRequest.unavailableReason);
+    async guildCreate(input) {
+      const encoded = codecs.GuildCreateReq.encode(input);
+      const wire = await transport.call("GuildCreateRequest", encoded);
+      const body = codecs.GuildInfoResp.decode(wire);
+      onReply({ requestClass: "GuildCreateRequest", body });
+      return body;
     },
     async guildDeckActivate(_input) {
       throw new Error(requestMetadata.GuildDeckActivateRequest.unavailableReason);
@@ -7097,29 +9948,61 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async guildDeckEdit(_input) {
       throw new Error(requestMetadata.GuildDeckEditRequest.unavailableReason);
     },
-    async guildGuardianSummonContribute(_input) {
-      throw new Error(requestMetadata.GuildGuardianSummonContributeRequest.unavailableReason);
+    async guildGuardianSummonContribute(input) {
+      const encoded = codecs.GuildGuardianSummonContributeReq.encode(input);
+      const wire = await transport.call("GuildGuardianSummonContributeRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "GuildGuardianSummonContributeRequest", body });
+      return body;
     },
-    async guildInfo(_input) {
-      throw new Error(requestMetadata.GuildInfoRequest.unavailableReason);
+    async guildInfo(input) {
+      const encoded = codecs.GuildInfoReq.encode(input);
+      const wire = await transport.call("GuildInfoRequest", encoded);
+      const body = codecs.GuildInfoResp.decode(wire);
+      onReply({ requestClass: "GuildInfoRequest", body });
+      return body;
     },
-    async guildInviteManage(_input) {
-      throw new Error(requestMetadata.GuildInviteManageRequest.unavailableReason);
+    async guildInviteManage(input) {
+      const encoded = codecs.GuildInviteManageReq.encode(input);
+      const wire = await transport.call("GuildInviteManageRequest", encoded);
+      const body = codecs.GuildMembershipChangeResp.decode(wire);
+      onReply({ requestClass: "GuildInviteManageRequest", body });
+      return body;
     },
-    async guildJoin(_input) {
-      throw new Error(requestMetadata.GuildJoinRequest.unavailableReason);
+    async guildJoin(input) {
+      const encoded = codecs.GuildJoinReq.encode(input);
+      const wire = await transport.call("GuildJoinRequest", encoded);
+      const body = codecs.GuildMembershipChangeResp.decode(wire);
+      onReply({ requestClass: "GuildJoinRequest", body });
+      return body;
     },
-    async guildJoinedList(_input) {
-      throw new Error(requestMetadata.GuildJoinedListRequest.unavailableReason);
+    async guildJoinedList(input) {
+      const encoded = codecs.GuildInfoReq.encode(input);
+      const wire = await transport.call("GuildJoinedListRequest", encoded);
+      const body = codecs.GuildJoinedListResp.decode(wire);
+      onReply({ requestClass: "GuildJoinedListRequest", body });
+      return body;
     },
-    async guildMemberGuildInfo(_input) {
-      throw new Error(requestMetadata.GuildMemberGuildInfoRequest.unavailableReason);
+    async guildMemberGuildInfo(input) {
+      const encoded = codecs.GuildMemberGuildInfoReq.encode(input);
+      const wire = await transport.call("GuildMemberGuildInfoRequest", encoded);
+      const body = codecs.GuildMemberGuildInfoResp.decode(wire);
+      onReply({ requestClass: "GuildMemberGuildInfoRequest", body });
+      return body;
     },
-    async guildMemberUpdate(_input) {
-      throw new Error(requestMetadata.GuildMemberUpdateRequest.unavailableReason);
+    async guildMemberUpdate(input) {
+      const encoded = codecs.GuildMemberUpdateReq.encode(input);
+      const wire = await transport.call("GuildMemberUpdateRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "GuildMemberUpdateRequest", body });
+      return body;
     },
-    async guildPreviousRanking(_input) {
-      throw new Error(requestMetadata.GuildPreviousRankingRequest.unavailableReason);
+    async guildPreviousRanking(input) {
+      const encoded = codecs.GuildPreviousRankingReq.encode(input);
+      const wire = await transport.call("GuildPreviousRankingRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "GuildPreviousRankingRequest", body });
+      return body;
     },
     async guildQuestClaim(_input) {
       throw new Error(requestMetadata.GuildQuestClaimRequest.unavailableReason);
@@ -7190,17 +10073,33 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async guildRaidRoomUpdated(_input) {
       throw new Error(requestMetadata.GuildRaidRoomUpdatedRequest.unavailableReason);
     },
-    async guildRankingDetail(_input) {
-      throw new Error(requestMetadata.GuildRankingDetailRequest.unavailableReason);
+    async guildRankingDetail(input) {
+      const encoded = codecs.GuildRankingDetailReq.encode(input);
+      const wire = await transport.call("GuildRankingDetailRequest", encoded);
+      const body = codecs.GuildRankingDetailResp.decode(wire);
+      onReply({ requestClass: "GuildRankingDetailRequest", body });
+      return body;
     },
-    async guildRanking(_input) {
-      throw new Error(requestMetadata.GuildRankingRequest.unavailableReason);
+    async guildRanking(input) {
+      const encoded = codecs.GuildRankingReq.encode(input);
+      const wire = await transport.call("GuildRankingRequest", encoded);
+      const body = codecs.GuildRankingResp.decode(wire);
+      onReply({ requestClass: "GuildRankingRequest", body });
+      return body;
     },
-    async guildRecomendedMember(_input) {
-      throw new Error(requestMetadata.GuildRecomendedMemberRequest.unavailableReason);
+    async guildRecomendedMember(input) {
+      const encoded = codecs.GuildInfoReq.encode(input);
+      const wire = await transport.call("GuildRecomendedMemberRequest", encoded);
+      const body = codecs.GuildRecomendedMemberResp.decode(wire);
+      onReply({ requestClass: "GuildRecomendedMemberRequest", body });
+      return body;
     },
-    async guildResearchInfo(_input) {
-      throw new Error(requestMetadata.GuildResearchInfoRequest.unavailableReason);
+    async guildResearchInfo(input) {
+      const encoded = codecs.GuildInfoReq.encode(input);
+      const wire = await transport.call("GuildResearchInfoRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "GuildResearchInfoRequest", body });
+      return body;
     },
     async guildRoundBattleSummary(_input) {
       throw new Error(requestMetadata.GuildRoundBattleSummaryRequest.unavailableReason);
@@ -7208,23 +10107,43 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async guildRoundSumarry(_input) {
       throw new Error(requestMetadata.GuildRoundSumarryRequest.unavailableReason);
     },
-    async guildSearch(_input) {
-      throw new Error(requestMetadata.GuildSearchRequest.unavailableReason);
+    async guildSearch(input) {
+      const encoded = codecs.GuildSearchReq.encode(input);
+      const wire = await transport.call("GuildSearchRequest", encoded);
+      const body = codecs.GuildSearchResp.decode(wire);
+      onReply({ requestClass: "GuildSearchRequest", body });
+      return body;
     },
     async guildShopUse(_input) {
       throw new Error(requestMetadata.GuildShopUseRequest.unavailableReason);
     },
-    async guildTrade(_input) {
-      throw new Error(requestMetadata.GuildTradeRequest.unavailableReason);
+    async guildTrade(input) {
+      const encoded = codecs.GuildTradeReq.encode(input);
+      const wire = await transport.call("GuildTradeRequest", encoded);
+      const body = codecs.ExchangeResp.decode(wire);
+      onReply({ requestClass: "GuildTradeRequest", body });
+      return body;
     },
-    async guildUpdate(_input) {
-      throw new Error(requestMetadata.GuildUpdateRequest.unavailableReason);
+    async guildUpdate(input) {
+      const encoded = codecs.GuildUpdateReq.encode(input);
+      const wire = await transport.call("GuildUpdateRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "GuildUpdateRequest", body });
+      return body;
     },
-    async guildUpgradeCont(_input) {
-      throw new Error(requestMetadata.GuildUpgradeContRequest.unavailableReason);
+    async guildUpgradeCont(input) {
+      const encoded = codecs.GuildUpgradeContReq.encode(input);
+      const wire = await transport.call("GuildUpgradeContRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "GuildUpgradeContRequest", body });
+      return body;
     },
-    async guildUpgrade(_input) {
-      throw new Error(requestMetadata.GuildUpgradeRequest.unavailableReason);
+    async guildUpgrade(input) {
+      const encoded = codecs.GuildUpgradeReq.encode(input);
+      const wire = await transport.call("GuildUpgradeRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "GuildUpgradeRequest", body });
+      return body;
     },
     async guilldBattleMove(_input) {
       throw new Error(requestMetadata.GuilldBattleMoveRequest.unavailableReason);
@@ -7232,8 +10151,12 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async homeInfo(_input) {
       throw new Error(requestMetadata.HomeInfoRequest.unavailableReason);
     },
-    async inboxMessageManage(_input) {
-      throw new Error(requestMetadata.InboxMessageManageRequest.unavailableReason);
+    async inboxMessageManage(input) {
+      const encoded = codecs.InboxMessageManageReq.encode(input);
+      const wire = await transport.call("InboxMessageManageRequest", encoded);
+      const body = codecs.MessageInboxResp.decode(wire);
+      onReply({ requestClass: "InboxMessageManageRequest", body });
+      return body;
     },
     async initialize(input) {
       const encoded = codecs.InitializeReq.encode(input);
@@ -7359,116 +10282,264 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
       onReply({ requestClass: "PresentReceiptRequest", body });
       return body;
     },
-    async raidAgreement(_input) {
-      throw new Error(requestMetadata.RaidAgreementRequest.unavailableReason);
+    async raidAgreement(input) {
+      const encoded = codecs.RaidBareReq.encode(input);
+      const wire = await transport.call("RaidAgreementRequest", encoded);
+      const body = codecs.RaidUserInfoResp.decode(wire);
+      onReply({ requestClass: "RaidAgreementRequest", body });
+      return body;
     },
-    async raidCampRestEnd(_input) {
-      throw new Error(requestMetadata.RaidCampRestEndRequest.unavailableReason);
+    async raidCampRestEnd(input) {
+      const encoded = codecs.RaidRunReq.encode(input);
+      const wire = await transport.call("RaidCampRestEndRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidCampRestEndRequest", body });
+      return body;
     },
-    async raidCampRestGet(_input) {
-      throw new Error(requestMetadata.RaidCampRestGetRequest.unavailableReason);
+    async raidCampRestGet(input) {
+      const encoded = codecs.RaidRunReq.encode(input);
+      const wire = await transport.call("RaidCampRestGetRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidCampRestGetRequest", body });
+      return body;
     },
-    async raidCampRestStart(_input) {
-      throw new Error(requestMetadata.RaidCampRestStartRequest.unavailableReason);
+    async raidCampRestStart(input) {
+      const encoded = codecs.RaidRunReq.encode(input);
+      const wire = await transport.call("RaidCampRestStartRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidCampRestStartRequest", body });
+      return body;
     },
-    async raidEnter(_input) {
-      throw new Error(requestMetadata.RaidEnterRequest.unavailableReason);
+    async raidEnter(input) {
+      const encoded = codecs.RaidRoomInputReq.encode(input);
+      const wire = await transport.call("RaidEnterRequest", encoded);
+      const body = codecs.RaidRoomResp.decode(wire);
+      onReply({ requestClass: "RaidEnterRequest", body });
+      return body;
     },
-    async raidExit(_input) {
-      throw new Error(requestMetadata.RaidExitRequest.unavailableReason);
+    async raidExit(input) {
+      const encoded = codecs.RaidRoomInputReq.encode(input);
+      const wire = await transport.call("RaidExitRequest", encoded);
+      const body = codecs.RaidUserInfoResp.decode(wire);
+      onReply({ requestClass: "RaidExitRequest", body });
+      return body;
     },
-    async raidFriendRemove(_input) {
-      throw new Error(requestMetadata.RaidFriendRemoveRequest.unavailableReason);
+    async raidFriendRemove(input) {
+      const encoded = codecs.RaidRoomInputReq.encode(input);
+      const wire = await transport.call("RaidFriendRemoveRequest", encoded);
+      const body = codecs.RaidRunExitResp.decode(wire);
+      onReply({ requestClass: "RaidFriendRemoveRequest", body });
+      return body;
     },
-    async raidFrlendSelect(_input) {
-      throw new Error(requestMetadata.RaidFrlendSelectRequest.unavailableReason);
+    async raidFrlendSelect(input) {
+      const encoded = codecs.RaidHelperSelectReq.encode(input);
+      const wire = await transport.call("RaidFrlendSelectRequest", encoded);
+      const body = codecs.RaidRoomResp.decode(wire);
+      onReply({ requestClass: "RaidFrlendSelectRequest", body });
+      return body;
     },
-    async raidGetChatLog(_input) {
-      throw new Error(requestMetadata.RaidGetChatLogRequest.unavailableReason);
+    async raidGetChatLog(input) {
+      const encoded = codecs.RaidRoomPollReq.encode(input);
+      const wire = await transport.call("RaidGetChatLogRequest", encoded);
+      const body = codecs.RaidChatResp.decode(wire);
+      onReply({ requestClass: "RaidGetChatLogRequest", body });
+      return body;
     },
-    async raidGetPlayerInfo(_input) {
-      throw new Error(requestMetadata.RaidGetPlayerInfoRequest.unavailableReason);
+    async raidGetPlayerInfo(input) {
+      const encoded = codecs.RaidBareReq.encode(input);
+      const wire = await transport.call("RaidGetPlayerInfoRequest", encoded);
+      const body = codecs.RaidPlayerInfoResp.decode(wire);
+      onReply({ requestClass: "RaidGetPlayerInfoRequest", body });
+      return body;
     },
-    async raidItemDelete(_input) {
-      throw new Error(requestMetadata.RaidItemDeleteRequest.unavailableReason);
+    async raidItemDelete(input) {
+      const encoded = codecs.RaidBagDeleteReq.encode(input);
+      const wire = await transport.call("RaidItemDeleteRequest", encoded);
+      const body = codecs.RaidItemsResp.decode(wire);
+      onReply({ requestClass: "RaidItemDeleteRequest", body });
+      return body;
     },
-    async raidItemEdit(_input) {
-      throw new Error(requestMetadata.RaidItemEditRequest.unavailableReason);
+    async raidItemEdit(input) {
+      const encoded = codecs.RaidSetEditReq.encode(input);
+      const wire = await transport.call("RaidItemEditRequest", encoded);
+      const body = codecs.RaidItemsResp.decode(wire);
+      onReply({ requestClass: "RaidItemEditRequest", body });
+      return body;
     },
-    async raidItemMix(_input) {
-      throw new Error(requestMetadata.RaidItemMixRequest.unavailableReason);
+    async raidItemMix(input) {
+      const encoded = codecs.RaidBagMixReq.encode(input);
+      const wire = await transport.call("RaidItemMixRequest", encoded);
+      const body = codecs.RaidItemsResp.decode(wire);
+      onReply({ requestClass: "RaidItemMixRequest", body });
+      return body;
     },
-    async raidLimitedUseItem(_input) {
-      throw new Error(requestMetadata.RaidLimitedUseItemRequest.unavailableReason);
+    async raidLimitedUseItem(input) {
+      const encoded = codecs.RaidUseItemReq.encode(input);
+      const wire = await transport.call("RaidLimitedUseItemRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidLimitedUseItemRequest", body });
+      return body;
     },
-    async raidMissionBattleEnd(_input) {
-      throw new Error(requestMetadata.RaidMissionBattleEndRequest.unavailableReason);
+    async raidMissionBattleEnd(input) {
+      const encoded = codecs.RaidBattleCloseReq.encode(input);
+      const wire = await transport.call("RaidMissionBattleEndRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidMissionBattleEndRequest", body });
+      return body;
     },
-    async raidMissionBattleRestart(_input) {
-      throw new Error(requestMetadata.RaidMissionBattleRestartRequest.unavailableReason);
+    async raidMissionBattleRestart(input) {
+      const encoded = codecs.RaidBattleResumeReq.encode(input);
+      const wire = await transport.call("RaidMissionBattleRestartRequest", encoded);
+      const body = codecs.RaidBattleOpenResp.decode(wire);
+      onReply({ requestClass: "RaidMissionBattleRestartRequest", body });
+      return body;
     },
-    async raidMissionBattleStart(_input) {
-      throw new Error(requestMetadata.RaidMissionBattleStartRequest.unavailableReason);
+    async raidMissionBattleStart(input) {
+      const encoded = codecs.RaidBattleOpenReq.encode(input);
+      const wire = await transport.call("RaidMissionBattleStartRequest", encoded);
+      const body = codecs.RaidBattleOpenResp.decode(wire);
+      onReply({ requestClass: "RaidMissionBattleStartRequest", body });
+      return body;
     },
-    async raidMissionEnd(_input) {
-      throw new Error(requestMetadata.RaidMissionEndRequest.unavailableReason);
+    async raidMissionEnd(input) {
+      const encoded = codecs.RaidRunCloseReq.encode(input);
+      const wire = await transport.call("RaidMissionEndRequest", encoded);
+      const body = codecs.RaidMissionEndResp.decode(wire);
+      onReply({ requestClass: "RaidMissionEndRequest", body });
+      return body;
     },
-    async raidMissionExit(_input) {
-      throw new Error(requestMetadata.RaidMissionExitRequest.unavailableReason);
+    async raidMissionExit(input) {
+      const encoded = codecs.RaidRunCloseReq.encode(input);
+      const wire = await transport.call("RaidMissionExitRequest", encoded);
+      const body = codecs.RaidRunExitResp.decode(wire);
+      onReply({ requestClass: "RaidMissionExitRequest", body });
+      return body;
     },
-    async raidMissionHarvest(_input) {
-      throw new Error(requestMetadata.RaidMissionHarvestRequest.unavailableReason);
+    async raidMissionHarvest(input) {
+      const encoded = codecs.RaidFieldPollReq.encode(input);
+      const wire = await transport.call("RaidMissionHarvestRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidMissionHarvestRequest", body });
+      return body;
     },
-    async raidMissionInfoLight(_input) {
-      throw new Error(requestMetadata.RaidMissionInfoLightRequest.unavailableReason);
+    async raidMissionInfoLight(input) {
+      const encoded = codecs.RaidRunReq.encode(input);
+      const wire = await transport.call("RaidMissionInfoLightRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidMissionInfoLightRequest", body });
+      return body;
     },
-    async raidMissionInfo(_input) {
-      throw new Error(requestMetadata.RaidMissionInfoRequest.unavailableReason);
+    async raidMissionInfo(input) {
+      const encoded = codecs.RaidFieldPollReq.encode(input);
+      const wire = await transport.call("RaidMissionInfoRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidMissionInfoRequest", body });
+      return body;
     },
-    async raidMissionSelect(_input) {
-      throw new Error(requestMetadata.RaidMissionSelectRequest.unavailableReason);
+    async raidMissionSelect(input) {
+      const encoded = codecs.RaidRoomInputReq.encode(input);
+      const wire = await transport.call("RaidMissionSelectRequest", encoded);
+      const body = codecs.RaidRoomResp.decode(wire);
+      onReply({ requestClass: "RaidMissionSelectRequest", body });
+      return body;
     },
-    async raidMissionStart(_input) {
-      throw new Error(requestMetadata.RaidMissionStartRequest.unavailableReason);
+    async raidMissionStart(input) {
+      const encoded = codecs.RaidRunStartReq.encode(input);
+      const wire = await transport.call("RaidMissionStartRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidMissionStartRequest", body });
+      return body;
     },
-    async raidMissionUseItem(_input) {
-      throw new Error(requestMetadata.RaidMissionUseItemRequest.unavailableReason);
+    async raidMissionUseItem(input) {
+      const encoded = codecs.RaidUseItemReq.encode(input);
+      const wire = await transport.call("RaidMissionUseItemRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidMissionUseItemRequest", body });
+      return body;
     },
-    async raidQuickStart(_input) {
-      throw new Error(requestMetadata.RaidQuickStartRequest.unavailableReason);
+    async raidQuickStart(input) {
+      const encoded = codecs.RaidQuickRoomReq.encode(input);
+      const wire = await transport.call("RaidQuickStartRequest", encoded);
+      const body = codecs.RaidQuickStartResp.decode(wire);
+      onReply({ requestClass: "RaidQuickStartRequest", body });
+      return body;
     },
-    async raidRoomDissolve(_input) {
-      throw new Error(requestMetadata.RaidRoomDissolveRequest.unavailableReason);
+    async raidRoomDissolve(input) {
+      const encoded = codecs.RaidRoomInputReq.encode(input);
+      const wire = await transport.call("RaidRoomDissolveRequest", encoded);
+      const body = codecs.RaidUserInfoResp.decode(wire);
+      onReply({ requestClass: "RaidRoomDissolveRequest", body });
+      return body;
     },
-    async raidRoomFriendGet(_input) {
-      throw new Error(requestMetadata.RaidRoomFriendGetRequest.unavailableReason);
+    async raidRoomFriendGet(input) {
+      const encoded = codecs.RaidRoomInputReq.encode(input);
+      const wire = await transport.call("RaidRoomFriendGetRequest", encoded);
+      const body = codecs.RaidRoomFriendGetResp.decode(wire);
+      onReply({ requestClass: "RaidRoomFriendGetRequest", body });
+      return body;
     },
-    async raidRoomInfo(_input) {
-      throw new Error(requestMetadata.RaidRoomInfoRequest.unavailableReason);
+    async raidRoomInfo(input) {
+      const encoded = codecs.RaidRoomPollReq.encode(input);
+      const wire = await transport.call("RaidRoomInfoRequest", encoded);
+      const body = codecs.RaidRoomResp.decode(wire);
+      onReply({ requestClass: "RaidRoomInfoRequest", body });
+      return body;
     },
-    async raidRoomKick(_input) {
-      throw new Error(requestMetadata.RaidRoomKickRequest.unavailableReason);
+    async raidRoomKick(input) {
+      const encoded = codecs.RaidMemberReq.encode(input);
+      const wire = await transport.call("RaidRoomKickRequest", encoded);
+      const body = codecs.RaidRoomResp.decode(wire);
+      onReply({ requestClass: "RaidRoomKickRequest", body });
+      return body;
     },
-    async raidRoomList(_input) {
-      throw new Error(requestMetadata.RaidRoomListRequest.unavailableReason);
+    async raidRoomList(input) {
+      const encoded = codecs.RaidRoomInputReq.encode(input);
+      const wire = await transport.call("RaidRoomListRequest", encoded);
+      const body = codecs.RaidRoomListResp.decode(wire);
+      onReply({ requestClass: "RaidRoomListRequest", body });
+      return body;
     },
-    async raidRoonItemEdit(_input) {
-      throw new Error(requestMetadata.RaidRoonItemEditRequest.unavailableReason);
+    async raidRoonItemEdit(input) {
+      const encoded = codecs.RaidRoomItemsReq.encode(input);
+      const wire = await transport.call("RaidRoonItemEditRequest", encoded);
+      const body = codecs.RaidRoomItemsResp.decode(wire);
+      onReply({ requestClass: "RaidRoonItemEditRequest", body });
+      return body;
     },
-    async raidSendChat(_input) {
-      throw new Error(requestMetadata.RaidSendChatRequest.unavailableReason);
+    async raidSendChat(input) {
+      const encoded = codecs.RaidStampReq.encode(input);
+      const wire = await transport.call("RaidSendChatRequest", encoded);
+      const body = codecs.RaidChatResp.decode(wire);
+      onReply({ requestClass: "RaidSendChatRequest", body });
+      return body;
     },
-    async raidShopUse(_input) {
-      throw new Error(requestMetadata.RaidShopUseRequest.unavailableReason);
+    async raidShopUse(input) {
+      const encoded = codecs.RaidPurchaseReq.encode(input);
+      const wire = await transport.call("RaidShopUseRequest", encoded);
+      const body = codecs.RaidShopUseResp.decode(wire);
+      onReply({ requestClass: "RaidShopUseRequest", body });
+      return body;
     },
-    async raidUpDataRoomInfo(_input) {
-      throw new Error(requestMetadata.RaidUpDataRoomInfoRequest.unavailableReason);
+    async raidUpDataRoomInfo(input) {
+      const encoded = codecs.RaidRoomInputReq.encode(input);
+      const wire = await transport.call("RaidUpDataRoomInfoRequest", encoded);
+      const body = codecs.RaidRoomResp.decode(wire);
+      onReply({ requestClass: "RaidUpDataRoomInfoRequest", body });
+      return body;
     },
-    async raidUpDataUserReady(_input) {
-      throw new Error(requestMetadata.RaidUpDataUserReadyRequest.unavailableReason);
+    async raidUpDataUserReady(input) {
+      const encoded = codecs.RaidMemberReq.encode(input);
+      const wire = await transport.call("RaidUpDataUserReadyRequest", encoded);
+      const body = codecs.RaidRoomResp.decode(wire);
+      onReply({ requestClass: "RaidUpDataUserReadyRequest", body });
+      return body;
     },
-    async raidUpDateCash(_input) {
-      throw new Error(requestMetadata.RaidUpDateCashRequest.unavailableReason);
+    async raidUpDateCash(input) {
+      const encoded = codecs.RaidBareReq.encode(input);
+      const wire = await transport.call("RaidUpDateCashRequest", encoded);
+      const body = codecs.EmptyAck.decode(wire);
+      onReply({ requestClass: "RaidUpDateCashRequest", body });
+      return body;
     },
     async raidUpScenarioInfo(input) {
       const encoded = codecs.RaidUpScenarioInfoReq.encode(input);
@@ -7477,17 +10548,33 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
       onReply({ requestClass: "RaidUpScenarioInfoRequest", body });
       return body;
     },
-    async raidUpdateBlackList(_input) {
-      throw new Error(requestMetadata.RaidUpdateBlackListRequest.unavailableReason);
+    async raidUpdateBlackList(input) {
+      const encoded = codecs.RaidBlockReq.encode(input);
+      const wire = await transport.call("RaidUpdateBlackListRequest", encoded);
+      const body = codecs.RaidBlackListResp.decode(wire);
+      onReply({ requestClass: "RaidUpdateBlackListRequest", body });
+      return body;
     },
-    async raidUpdateProgress(_input) {
-      throw new Error(requestMetadata.RaidUpdateProgressRequest.unavailableReason);
+    async raidUpdateProgress(input) {
+      const encoded = codecs.RaidBattleProgressReq.encode(input);
+      const wire = await transport.call("RaidUpdateProgressRequest", encoded);
+      const body = codecs.RaidFieldResp.decode(wire);
+      onReply({ requestClass: "RaidUpdateProgressRequest", body });
+      return body;
     },
-    async raidUserInfo(_input) {
-      throw new Error(requestMetadata.RaidUserInfoRequest.unavailableReason);
+    async raidUserInfo(input) {
+      const encoded = codecs.RaidBareReq.encode(input);
+      const wire = await transport.call("RaidUserInfoRequest", encoded);
+      const body = codecs.RaidUserInfoResp.decode(wire);
+      onReply({ requestClass: "RaidUserInfoRequest", body });
+      return body;
     },
-    async raidWorloInfo(_input) {
-      throw new Error(requestMetadata.RaidWorloInfoRequest.unavailableReason);
+    async raidWorloInfo(input) {
+      const encoded = codecs.RaidBareReq.encode(input);
+      const wire = await transport.call("RaidWorloInfoRequest", encoded);
+      const body = codecs.RaidWorldInfoResp.decode(wire);
+      onReply({ requestClass: "RaidWorloInfoRequest", body });
+      return body;
     },
     async reinforcement(_input) {
       throw new Error(requestMetadata.ReinforcementRequest.unavailableReason);
@@ -7507,8 +10594,12 @@ export function createApi(transport: WireTransport, onReply: OnReply): Api {
     async setPurchaseInfo(_input) {
       throw new Error(requestMetadata.SetPurchaseInfoRequest.unavailableReason);
     },
-    async shopUse(_input) {
-      throw new Error(requestMetadata.ShopUseRequest.unavailableReason);
+    async shopUse(input) {
+      const encoded = codecs.ShopUseReq.encode(input);
+      const wire = await transport.call("ShopUseRequest", encoded);
+      const body = codecs.ShopUseResp.decode(wire);
+      onReply({ requestClass: "ShopUseRequest", body });
+      return body;
     },
     async slotAction(_input) {
       throw new Error(requestMetadata.SlotActionRequest.unavailableReason);

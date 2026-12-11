@@ -49,3 +49,20 @@ json TrialDeckResp {
         optional #true
     }
 }
+
+// MissionStartRequest::createBody @0x13aaf9c. The same row is used for the
+// response, where the private server may omit the flag.
+extend MissionStartInfo {
+    field ep3_flg type="i32::str" {
+        key "jkldTrhL"
+        optional #true
+    }
+}
+
+// MissionEndRequest::createBody @0x13a8270, BattleLog::getSummonerOneAttackDamage.
+extend MissionBattleResultInfo {
+    field summoner_one_attack_damage type="i64::str" {
+        key "6Xd2b0Iy"
+        optional #true
+    }
+}

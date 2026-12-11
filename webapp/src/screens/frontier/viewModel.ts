@@ -15,6 +15,19 @@ export const orderedGates = (gates: readonly Gate[], now = Date.now()) =>
 
 export const floorText = (g: Pick<Gate, 'progress' | 'progress_max'>) => (g.progress_max > 0 ? `Floor ${Math.min(g.progress, g.progress_max)}/${g.progress_max}` : '');
 
+/** Project the charge after a successful Retry from the current Hunter header. */
+export function frontierRetryState(
+  team: { aube: number; aube_rest_timer: number },
+  refillSeconds: number,
+) {
+  const cost = team.aube > 0 ? 1 : 0;
+  return {
+    cost,
+    aube: Math.max(0, team.aube - cost),
+    aube_rest_timer: cost && team.aube_rest_timer <= 0 ? refillSeconds : team.aube_rest_timer,
+  };
+}
+
 /** Survey Office phase (ChallengeUserInfo.frohun_stat). */
 export const HUNTER_PHASE: Record<number, string> = { 1: 'Survey in progress', 2: 'Calculating results', 3: 'Rewards ready to claim', 4: 'Results' };
 export const phaseText = (stat: number) => HUNTER_PHASE[stat] ?? 'Survey Office';

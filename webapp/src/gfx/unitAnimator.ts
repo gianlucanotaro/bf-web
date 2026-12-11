@@ -242,3 +242,30 @@ export class UnitAnimator {
     return b;
   }
 }
+
+/** The key battle scenes use to find a fighter's loaded animation (unit id, or the monster art for a boss without a unit model). */
+export const animationKey = (f: { unitId: number; art?: { cgg: string } }): string => (f.art ? `monster:${f.art.cgg}` : String(f.unitId));
+
+/** A monster with its own art (content/monster/{cgg,cgs,img}): same frame and sequence format as units. */
+export async function loadMonsterAnimation(art: { cgg: string; img: string; cgs: string }, loader: Pick<typeof assets, 'image' | 'text'> = assets): Promise<UnitAnimData> {
+  const key = `monster:${art.cgg}`;
+  const base = '/content/monster';
+  const cgg = await firstText([`${base}/cgg/${art.cgg}`], loader);
+  const frames = parseCgg(cgg.text);
+  const anims: Partial<Record<AnimName, CgsStep[]>> = {};
+  await Promise.all(ANIM_NAMES.map(async name => {
+    try {
+      const { text } = await firstText([`${base}/cgs/monster_${name}_cgs_${art.cgs}.csv`], loader);
+      const steps = parseCgs(text).filter(s => s.frameIndex < frames.length);
+      if (steps.length) anims[name] = steps;
+    } catch (e) {
+      if (!(e instanceof AssetMissing)) throw e;
+    }
+  }));
+  if (!anims.idle) throw new UnsupportedAnimation(key, 'no idle animation found');
+  anims.move ??= anims.idle;
+  anims.atk ??= anims.idle;
+  anims.skill ??= anims.atk;
+  const sheet = await loader.image(`${base}/img/${art.img}`);
+  return { unitId: key, animId: key, frames, anims, sheets: [sheet] };
+}

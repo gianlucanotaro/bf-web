@@ -1,7 +1,10 @@
-import type { FriendInfo, GachaInfoMst, MissionRewardInfo } from '../api/generated.ts';
+import type { InfoKind } from './info/scene.ts';
+import type { RaidMissionEndResp, ColosseumBattleEndResp, ArenaBattleEndResp, ArenaSuggestEnemy, FriendInfo, GachaInfoMst, MissionRewardInfo } from '../api/generated.ts';
 import type { SummonResult } from '../game/services/summon.ts';
 import type { HelperChoice } from './helper/scene.ts';
 import { stackRouter } from '../ui/router.ts';
+import type { ArenaResultView } from './arena/resultScene.ts';
+import type { FrontierResult } from './frontier/resultModel.ts';
 import type { Router, Scene } from '../ui/scene.ts';
 
 export interface DungeonSelection {
@@ -56,6 +59,21 @@ interface Routes {
   lab: () => Scene;
   vortexGate: () => Scene;
   frontier: () => Scene;
+  arena: () => Scene;
+  strategyParty: (mission: { id: number; title: string; background: string }) => Scene;
+  info: (kind: InfoKind) => Scene;
+  raid: () => Scene;
+  raidField: () => Scene;
+  raidFight: () => Scene;
+  raidResult: (reply: RaidMissionEndResp, title: string) => Scene;
+  guild: () => Scene;
+  colosseum: () => Scene;
+  colosseumFight: () => Scene;
+  colosseumResult: (end: ColosseumBattleEndResp, className: string) => Scene;
+  arenaDeck: () => Scene;
+  arenaBattle: (enemy: ArenaSuggestEnemy) => Scene;
+  arenaResult: (view: ArenaResultView) => Scene;
+  frontierResult: (result: FrontierResult) => Scene;
   trialParty: (mission: { id: number; title: string; background: string }) => Scene;
   story: (file: string, scenarioId?: number, next?: (router: Router) => Promise<void>) => Scene;
   itemSell: () => Scene;
@@ -306,4 +324,66 @@ export function openDailySpin(router: Router): Promise<void> {
 
 export function openFriendDetail(router: Router, friend: FriendInfo): Promise<void> {
   return router.push(() => routes.friendDetail(friend));
+}
+
+/** The Frontier result replaces the finished battle; Back pops to the lobby. */
+export function openFrontierResult(router: Router, result: FrontierResult): Promise<void> {
+  return router.replace(() => routes.frontierResult(result));
+}
+
+export function openArena(router: Router): Promise<void> {
+  return router.push(routes.arena);
+}
+
+/** The Arena result replaces the finished battle; Back returns to the hub. */
+export function openArenaResult(router: Router, view: ArenaResultView): Promise<void> {
+  return router.replace(() => routes.arenaResult(view));
+}
+
+/** Accepting an opponent: the battle replaces the offer screen's place on the stack top. */
+export function openArenaBattle(router: Router, enemy: ArenaSuggestEnemy): Promise<void> {
+  return router.push(() => routes.arenaBattle(enemy));
+}
+
+export function openArenaDeck(router: Router): Promise<void> {
+  return router.push(routes.arenaDeck);
+}
+
+export function openColosseum(router: Router): Promise<void> {
+  return router.push(routes.colosseum);
+}
+
+/** A Colosseum fight (Attack then Defence); the first replaces the lobby's top, the second replaces the first. */
+export function openColosseumFight(router: Router, replace = false): Promise<void> {
+  return replace ? router.replace(routes.colosseumFight) : router.push(routes.colosseumFight);
+}
+
+export function openColosseumResult(router: Router, end: ColosseumBattleEndResp, className: string): Promise<void> {
+  return router.replace(() => routes.colosseumResult(end, className));
+}
+
+export function openGuild(router: Router): Promise<void> {
+  return router.push(routes.guild);
+}
+
+export function openRaid(router: Router): Promise<void> {
+  return router.push(routes.raid);
+}
+export function openRaidField(router: Router): Promise<void> {
+  return router.push(routes.raidField);
+}
+export function openRaidFight(router: Router): Promise<void> {
+  return router.push(routes.raidFight);
+}
+export function openRaidResult(router: Router, reply: RaidMissionEndResp, title: string): Promise<void> {
+  return router.replace(() => routes.raidResult(reply, title));
+}
+
+export function openInfo(router: Router, kind: InfoKind): Promise<void> {
+  return router.push(() => routes.info(kind));
+}
+
+/** A Strategy Zone mission: choose the field and reserve squads first; the battle replaces this screen. */
+export function openStrategyParty(router: Router, mission: { id: number; title: string; background: string }): Promise<void> {
+  return router.push(() => routes.strategyParty(mission));
 }

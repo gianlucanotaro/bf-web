@@ -8,5 +8,9 @@ Server notes: `server/docs/features/RESEARCH_LAB.md`, `TRIAL_003.md`. The lab is
 - Engine (`battle/engine.ts`): `Battle.reserves` holds the waiting squads. When the active squad is wiped (player phase or enemy phase) the next one is spliced into `party` (the array keeps its identity), `acted` is cleared and a `squad` event is emitted; the enemies keep their HP, buffs and wave. The battle is lost only when no squad is left. The battle scene rebuilds the field actors and unit panels on that event and shows "Squad n/m". Keys of reserve squads are prefixed (`s1p0`...). Test: `tests/squads.test.ts`.
 - Live: `tests/trial.wire.test.ts` (squads round-trip) and `tests/items.wire.test.ts` (the seeded account saves three squads, starts Trial No. 001 and abandons it).
 
+## Follow-up
+
+[Ep3 Battle Hall and Research Lab replays](TRIAL_EP3_SPEC.md) documents the service, deck rules and server changes. The Energy cost above applies to first attempts at a clear.
+
 ## Not done
-Strategy Zone (type 8: five units plus reserves, helper friend, `layout_new_trial_party_*`), the Ep3 trial squad, shared item bar rules and "no Gem revive" (this client has no revive-with-Gems), free replays of cleared trials, the original Research Lab hub (`layout_trial_top.csv`) and the guild research screens (`layout_guild_research_*`, a guild feature, #41), the original party-setup art.
+Strategy Zone (type 8: five units plus reserves, helper friend, `layout_new_trial_party_*`), shared item bar rules and "no Gem revive" (this client has no revive-with-Gems), the original Research Lab hub (`layout_trial_top.csv`) and the guild research screens (`layout_guild_research_*`, a guild feature, #41), the original party-setup art.

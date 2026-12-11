@@ -21,7 +21,12 @@ import { Hud } from '../../battle/view/hud.ts';
 import { loadBattleLayout, PARTY_POS, OFFSET_Y } from '../../battle/view/layout.ts';
 import { loadTable } from '../../data/tables.ts';
 import { itemDef, type ItemRow } from '../../battle/items.ts';
+import { arenaBattleUi, RIVAL_POS, ROW_TOP as ARENA_ROW_TOP, type ArenaHeader } from '../arena/battleUi.ts';
+import type { RaidBattleController } from '../../battle/raid.ts';
+import { StrategyBattle, type StrategyRoster, type StrategyRules } from '../../battle/strategy.ts';
+import type { ArenaBattle, ArenaBattleResult } from '../../battle/arena.ts';
 import { openResult } from '../routes.ts';
+import { animationKey } from '../../gfx/unitAnimator.ts';
 import { createTally } from '../../frontier/tally.ts';
 import { scoreFrontierRun, type FrontierMission } from '../../frontier/score.ts';
 import { battleAssets, battleBackground, preloadBattleAssets } from './assets.ts';
@@ -38,6 +43,12 @@ export const battleScene = (
   gate?: { run: FrontierRun; progress: number; boost?: { hp: number; atk: number; def: number; rec: number }; carry?: { key: string; hp: number; bc: number }[]; save?(party: Fighter[]): void; done(router: Router, win: boolean, reward: MissionRewardInfo, end: MissionEndResp | undefined): Promise<void> },
   /** Frontier Hunter: the event and quest scoring rows; the run is scored by the client (frontier/score.ts) and `done` shows the result. */
   hunter?: { eventId: number; mission: FrontierMission; done(router: Router, win: boolean, reward: MissionRewardInfo, end: MissionEndResp | undefined, score: bigint, previousBest: string | undefined): Promise<void> },
+  /** Classic Arena: both sides fight on AI (battle/arena.ts); `done` settles the result and opens the Arena result. */
+  arena?: { header: ArenaHeader; build(): Promise<ArenaBattle>; done(router: Router, result: ArenaBattleResult, battle: ArenaBattle): Promise<void>; abort(battleId: number): Promise<void> },
+  /** Co-op raid encounter: the controller drives the shared state (battle/raid.ts); `done` returns to the field. */
+  /** Strategy Zone (dungeon type 8): individual swaps with a reserve bench (battle/strategy.ts). */
+  strategy?: { build(): Promise<{ roster: StrategyRoster; rules: StrategyRules }> },
+  raid?: { build(): Promise<RaidBattleController>; done(router: Router, win: boolean, retreated: boolean): Promise<void> },
 ): Scene => {
   let onBack: Scene['onBack'];
   return {
@@ -49,14 +60,22 @@ export const battleScene = (
       // The battle is authored for 320x568. On a taller screen the extra height goes to the top: the field
       // background extends upward (as the original does) and the whole battle sits at the bottom.
       const extra = STAGE_H - 568;
-      if (extra > 0) {
+      // An Arena fight draws ONE backdrop from the top of the stage down to its unit rows (no seam between two crops).
+      if (arena) {
+        const whole = el('img', { x: 0, y: 0, w: 320, h: Math.max(0, extra) + ARENA_ROW_TOP, objectFit: 'cover', objectPosition: 'center bottom' }, stageRoot);
+        whole.src = contentUrl(battleBackground(bgImg));
+      } else if (extra > 0) {
         const top = el('img', { x: 0, y: 0, w: 320, h: extra + 40, objectFit: 'cover', objectPosition: 'center top' }, stageRoot);
         top.src = contentUrl(battleBackground(bgImg));
       }
       const root = extra > 0 ? el('div', { x: 0, y: extra, w: 320, h: 568 }, stageRoot) : stageRoot;
-      const bg = el('img', { x: 0, y: 40, w: 320, h: FIELD_H - 40, objectFit: 'cover', objectPosition: 'center bottom' }, root);
-      bg.src = contentUrl(battleBackground(bgImg));
-      el('div', { x: 0, y: FIELD_H, w: 320, h: 568 - FIELD_H, background: '#05060a' }, root);
+      // An Arena fight shows the arena backdrop down to where its unit rows start (taller than the quest field).
+      const fieldBottom = arena ? ARENA_ROW_TOP : FIELD_H;
+      if (!arena) {
+        const bg = el('img', { x: 0, y: 40, w: 320, h: fieldBottom - 40, objectFit: 'cover', objectPosition: 'center bottom' }, root);
+        bg.src = contentUrl(battleBackground(bgImg));
+      }
+      el('div', { x: 0, y: fieldBottom, w: 320, h: 568 - fieldBottom, background: '#05060a' }, root);
 
       const clock = new BattleClock(signal);
       onDispose(() => {
@@ -65,7 +84,16 @@ export const battleScene = (
 
       let submitted = false;
       let abandoning: Promise<void> | undefined;
-      const [party, L, reserves] = await Promise.all([buildParty(units, helper ? helperUnit(helper) : undefined), loadBattleLayout(), Promise.all(extraSquads.map((squad, i) => buildParty(squad, undefined, `s${i + 1}`)))]);
+      const ab = arena ? await arena.build() : undefined;
+      const rc = raid ? await raid.build() : undefined;
+      const st = strategy ? await strategy.build() : undefined;
+      signal.throwIfAborted();
+      const [initialParty, L, reserves] = ab
+        ? [[...ab.party] as Fighter[], await loadBattleLayout(), [] as Fighter[][]] as const
+        : rc ? [rc.battle.party as Fighter[], await loadBattleLayout(), [] as Fighter[][]] as const
+        : st ? [[...st.roster.main, ...(st.roster.helpers ?? []).slice(0, 1)] as Fighter[], await loadBattleLayout(), [] as Fighter[][]] as const
+        : await Promise.all([buildParty(units, helper ? helperUnit(helper) : undefined), loadBattleLayout(), Promise.all(extraSquads.map((squad, i) => buildParty(squad, undefined, `s${i + 1}`)))]);
+      let party = initialParty;
       signal.throwIfAborted();
       if (gate?.boost) for (const f of party) {
         const b = gate.boost;
@@ -76,23 +104,28 @@ export const battleScene = (
         const f = party.find(p => p.key === c.key);
         if (f) { f.hp = Math.min(f.maxHp, c.hp); f.bc = c.bc; }
       }
-      const attempt = await questService.start(missionId, helper, gate?.run, hunter?.eventId);
-      const abandon = () => abandoning ??= attempt.abandon();
+      const attempt = ab || rc ? (undefined as never) : await questService.start(missionId, helper, gate?.run, hunter?.eventId);
+      const abandon = () => abandoning ??= ab ? arena!.abort(ab.battleId) : rc ? Promise.resolve() : attempt.abandon();
       onDispose(() => {
         if (!submitted) void abandon().catch(error => console.error('Quest reconciliation failed', error));
       });
       signal.throwIfAborted();
-      const waves = buildWaves(attempt.waves);
+      const waves = rc ? rc.battle.waves : ab ? [[...ab.rivals].map((r, i) => Object.assign(r, { pos: { x: 2 * (RIVAL_POS[i] ?? RIVAL_POS[0]!)[0], y: 2 * (RIVAL_POS[i] ?? RIVAL_POS[0]!)[1] } })) as Fighter[]] : buildWaves(attempt.waves);
       // Monster AI rows (public/ai.json) and monster skills; without the table the monsters just attack.
-      await fetch('/ai.json').then(r => r.json() as Promise<AiTable>)
+      if (!ab && !rc) await fetch('/ai.json').then(r => r.json() as Promise<AiTable>)
         .then(table => attachEnemyBehaviour(waves, table, (attempt.waves.skills ?? []) as never))
         .catch(error => console.warn('enemy AI unavailable, monsters will only attack', error));
       signal.throwIfAborted();
-      const { lease, animations } = await preloadBattleAssets([...party, ...reserves.flat()], waves, signal);
+      const bench = st ? [...st.roster.reserves, ...(st.roster.helpers ?? [])] : [];
+      const { lease, animations } = await preloadBattleAssets([...party, ...bench, ...reserves.flat()], waves, signal);
       onDispose(() => lease.release());
       signal.throwIfAborted();
-      const battle = new Battle(party, waves);
-      battle.reserves = reserves;
+      // An Arena fight has no player input: this facade gives the scene what it reads from a Battle, and every side turn comes from ab.step().
+      const battle = ab
+        ? ({ waves, reserves: [], get over() { return ab.result !== undefined; }, result: { itemsUsed: {} }, acted: new Set<string>(), canBurst: () => false, canAct: () => false, allActed: false, start: () => ab.start(), autoOrders: () => [], endPlayerPhase: () => [], useItem: () => [], act: () => [] } as unknown as Battle)
+        : rc ? rc.battle : st ? new StrategyBattle(st.roster, waves, st.rules) : new Battle(party, waves);
+      if (st) party = battle.party as Fighter[];
+      if (!ab && !rc && !st) battle.reserves = reserves;
       const f = new Field(root, clock);
       const fx = new BattleFx(root, signal);
       const statusLayer = new StatusLayer(root, FIELD_H);
@@ -112,8 +145,15 @@ export const battleScene = (
         if (leaving || signal.aborted) return false;
         if (submitFailed) return true;
         if (finished || battle.over) return false;
-        const confirmed = await confirmDialog(root, 'Give up this quest?', { signal });
+        const confirmed = await confirmDialog(root, ab ? 'Surrender this fight?' : 'Give up this quest?', { signal });
         if (!confirmed || battle.over || signal.aborted) return false;
+        if (ab) { void run(ab.surrender()); return false; }
+        if (rc) {
+          leaving = true;
+          try { await rc.finish(true); } catch (error) { await alertDialog(root, error instanceof Error ? error.message : String(error), { signal }); leaving = false; return false; }
+          await raid!.done(router, false, true);
+          return false;
+        }
         leaving = true;
         try {
           await abandon();
@@ -122,7 +162,8 @@ export const battleScene = (
         }
         return !signal.aborted;
       };
-      const hud = new Hud(root, L, clock, () => {
+      // An Arena fight has its own header and status rows; the quest HUD still receives its calls, into a hidden container.
+      const hud = new Hud(ab ? el('div', { x: 0, y: 0, w: 1, h: 1, display: 'none' }, root) : root, L, clock, () => {
         if (leaving || finished || battle.over) return;
         auto = !auto;
         hud.setAuto(auto);
@@ -149,8 +190,10 @@ export const battleScene = (
       }
       if (stock.size) drawItems();
       const panels = new Map<string, UnitPanel>();
+      const arenaUi = ab && arena ? arenaBattleUi(root, arena.header, ab.party, ab.rivals, onDispose, { speed: fast => { clock.speed = fast ? 2.5 : 1; }, surrender: () => void onBack?.() }) : undefined;
       const refresh = () => {
         if (signal.aborted || leaving) return;
+        if (ab) arenaUi?.update(show, Math.ceil(ab.remainingTicks / 60));
         for (const p of party) {
           const s = show(p);
           panels.get(p.key)?.update({ hp: s.hp, bc: s.bc, acting: acting.has(p.key), acted: battle.acted.has(p.key) && !acting.has(p.key) }, battle.canBurst(p) && s.bc >= (p.burst?.cost ?? Infinity));
@@ -171,17 +214,17 @@ export const battleScene = (
           const slot = p.slot ?? i;
           used.add(slot);
           const [x, y] = PARTY_POS[slot] ?? PARTY_POS[0]!;
-          f.addActor(p, x, y + OFFSET_Y, 1, animations.get(String(p.unitId)));
-          panels.set(p.key, new UnitPanel(root, p, slot, L, clock, (k) => command(k, 'attack'), (k) => command(k, 'burst'), (k) => command(k, 'guard')));
+          f.addActor(p, x, y + OFFSET_Y, 1, animations.get(animationKey(p)));
+          if (!ab) panels.set(p.key, new UnitPanel(root, p, slot, L, clock, (k) => command(k, 'attack'), (k) => command(k, 'burst'), (k) => command(k, 'guard')));
         });
-        for (let i = 0; i < 6; i++) if (!used.has(i)) emptyPanels.push(emptyPanel(root, i, L));
+        if (!ab) for (let i = 0; i < 6; i++) if (!used.has(i)) emptyPanels.push(emptyPanel(root, i, L));
       };
       placeParty();
       const placeWave = (enemies: Fighter[]) => {
         f.removeEnemies();
         for (const e of enemies) {
           show(e);
-          f.addActor(e, (e.pos?.x ?? 240) / 2, (e.pos?.y ?? 300) / 2 + OFFSET_Y, -1, animations.get(String(e.unitId)));
+          f.addActor(e, (e.pos?.x ?? 240) / 2, (e.pos?.y ?? 300) / 2 + OFFSET_Y, -1, animations.get(animationKey(e)));
         }
         f.targetKey = undefined;
       };
@@ -285,7 +328,9 @@ export const battleScene = (
               const next = nextIdx >= 0 ? events.splice(nextIdx, 1)[0] : undefined;
               const apply = () => {
                 if (signal.aborted || leaving) return;
-                const s = show(to?.f ?? party.find((p) => p.key === e.to)!);
+                const who = to?.f ?? party.find((p) => p.key === e.to);
+                if (!who) return;
+                const s = show(who);
                 if (next?.t === 'bc') s.bc = next.bc;
                 if (next?.t === 'heal') { s.hp = Math.min(to?.f.maxHp ?? s.hp, s.hp + next.amount); if (to) f.popNumber(to, next.amount, 'heal'); }
                 panels.get(e.to)?.pulse();
@@ -307,7 +352,7 @@ export const battleScene = (
               if (!from) add(e.zel, e.karma);
               break;
             }
-            case 'bc': show(party.find((p) => p.key === e.target)!).bc = e.bc; refresh(); break;
+            case 'bc': { const who = actorOf(e.target)?.f ?? party.find((p) => p.key === e.target); if (who) show(who).bc = e.bc; refresh(); break; }
             case 'heal': {
               const t = actorOf(e.target);
               if (t) { const s = show(t.f); s.hp = Math.min(t.f.maxHp, s.hp + e.amount); f.popNumber(t, e.amount, 'heal'); }
@@ -318,6 +363,14 @@ export const battleScene = (
               const t = actorOf(e.target);
               if (t) { show(t.f).hp = 0; void f.fadeOut(t, t.f.side === 'enemy' ? 600 : 400); }
               if (f.targetKey === e.target) f.targetKey = undefined;
+              refresh();
+              break;
+            }
+            case 'strategySwap': {
+              await finishAction();
+              await Promise.all([...tasks].filter((x) => x !== me.p));
+              if (signal.aborted || leaving) return;
+              placeParty();
               refresh();
               break;
             }
@@ -397,20 +450,90 @@ export const battleScene = (
         if (signal.aborted || leaving || lock || finished || battle.over) return;
         const p = party.find((x) => x.key === key);
         if (!p || !battle.canAct(p)) return;
-        const ev = battle.act(key, action === 'guard' ? 'guard' : action === 'burst' && battle.canBurst(p) ? 'burst' : 'attack', f.targetKey);
+        const ev = (rc ? rc.act.bind(rc) : battle.act.bind(battle))(key, action === 'guard' ? 'guard' : action === 'burst' && battle.canBurst(p) ? 'burst' : 'attack', f.targetKey);
         if (!ev.length) return;
         if (ev.some((x) => x.t === 'wave' || x.t === 'end')) lock = true;
         refresh();
         void run(ev).then(() => { if (ev.some((x) => x.t === 'wave' || x.t === 'end')) lock = false; afterAction(); });
       };
 
+      // Strategy Zone: swap a field unit for a reserve (an overlay of the bench), required when the whole field is down.
+      let picking = false;
+      const openSwap = (forced: boolean) => {
+        const sb = battle as unknown as StrategyBattle;
+        if (picking || finished || leaving || lock || tasks.size || sb.phase !== 'player') return;
+        picking = true;
+        const shade = el('div', { x: 0, y: 0, w: 320, h: 568, zIndex: '70', background: 'rgba(0,0,0,0.85)' }, root);
+        const done = () => { shade.remove(); picking = false; };
+        const title = el('div', { x: 0, y: 14, w: 320, h: 20, color: '#ffe080', fontSize: '14px', textAlign: 'center' }, shade);
+        title.className = 'label';
+        title.textContent = forced ? 'Your squad is down: choose a reserve' : 'Swap in a reserve';
+        const chosen: { incoming?: string } = {};
+        const list = el('div', { x: 10, y: 44, w: 300, h: 470 }, shade);
+        Object.assign(list.style, { overflowY: 'auto' });
+        const row = (y: number, f: Fighter, note: string, enabled: boolean, tap: () => void) => {
+          const r = el('div', { x: 0, y, w: 296, h: 48 }, list);
+          Object.assign(r.style, { background: enabled ? 'rgba(30,60,120,0.9)' : 'rgba(40,40,40,0.8)', border: '1px solid #c9a44a', borderRadius: '3px', boxSizing: 'border-box', cursor: enabled ? 'pointer' : 'default', opacity: enabled ? '1' : '0.55' });
+          r.setAttribute('role', 'button'); r.setAttribute('aria-label', `${f.name}`);
+          const n = el('div', { x: 8, y: 6, w: 180, h: 16, color: '#fff', fontSize: '12px' }, r); n.className = 'label'; n.textContent = f.name;
+          const m = el('div', { x: 8, y: 26, w: 280, h: 14, color: '#cde', fontSize: '10px' }, r); m.className = 'label'; m.textContent = `HP ${Math.max(0, Math.round(f.hp))}/${f.maxHp} · ${note}`;
+          if (enabled) r.onclick = tap;
+        };
+        const chooseOutgoing = () => {
+          list.replaceChildren();
+          title.textContent = 'Swap out which unit?';
+          const mine = sb.party.filter(f => sb.canSwap(f.key, chosen.incoming!));
+          mine.forEach((f, i) => row(i * 52, f, f.hp > 0 ? 'on the field' : 'down', true, () => {
+            const ev = sb.swap(f.key, chosen.incoming!);
+            done();
+            if (ev.length) { refresh(); void run(ev); }
+          }));
+          if (!mine.length) { done(); }
+        };
+        sb.reserveUnits.forEach((f, i) => {
+          const rest = sb.restTurnsLeft(f.key) ?? 0;
+          const usable = f.hp > 0 && rest === 0 && sb.party.some(p => sb.canSwap(p.key, f.key));
+          row(i * 52, f, rest > 0 ? `resting ${rest} turn${rest > 1 ? 's' : ''}` : f.hp > 0 ? 'ready' : 'down', usable, () => {
+            chosen.incoming = f.key;
+            if (forced) {
+              const out = sb.party.find(p => sb.canSwap(p.key, f.key));
+              if (out) { const ev = sb.swap(out.key, f.key); done(); if (ev.length) { refresh(); void run(ev); } }
+            } else chooseOutgoing();
+          });
+        });
+        if (!forced) {
+          const close = el('div', { x: 110, y: 524, w: 100, h: 30 }, shade);
+          Object.assign(close.style, { background: 'linear-gradient(#555,#222)', border: '1px solid #c9a44a', borderRadius: '4px', boxSizing: 'border-box', cursor: 'pointer', color: '#fff', textAlign: 'center', lineHeight: '28px', fontSize: '12px' });
+          close.setAttribute('role', 'button'); close.setAttribute('aria-label', 'Close swap');
+          close.textContent = 'Close';
+          close.onclick = done;
+        }
+      };
+      if (strategy) {
+        const swapBtn = el('div', { x: 6, y: 244, w: 64, h: 24, zIndex: '20' }, root);
+        Object.assign(swapBtn.style, { background: 'rgba(10,14,30,0.85)', border: '1px solid #c9a44a', borderRadius: '3px', boxSizing: 'border-box', cursor: 'pointer', color: '#fff', textAlign: 'center', lineHeight: '22px', fontSize: '11px' });
+        swapBtn.setAttribute('role', 'button'); swapBtn.setAttribute('aria-label', 'Swap');
+        swapBtn.textContent = 'Swap';
+        swapBtn.onclick = () => openSwap(false);
+      }
       let phaseRunning = false;
       const afterAction = () => {
         if (signal.aborted || leaving || finished || phaseRunning || tasks.size || lock) return;
         if (battle.over) return;
+        if (strategy && (battle as unknown as StrategyBattle).needsReserve && !picking) { openSwap(true); return; }
+        if (ab) {
+          phaseRunning = true;
+          lock = true;
+          void run(ab.step()).then(() => { phaseRunning = false; lock = false; refresh(); });
+          return;
+        }
         if (battle.allActed) {
           phaseRunning = true;
           lock = true;
+          if (rc) {
+            void rc.endTurn().then(r => run(r.events)).catch(e => alertDialog(root, e instanceof Error ? e.message : String(e), { signal })).finally(() => { phaseRunning = false; lock = false; refresh(); if (auto) autoStep(); });
+            return;
+          }
           const ev = battle.endPlayerPhase();
           void run(ev).then(() => { phaseRunning = false; lock = false; refresh(); if (auto) autoStep(); });
         } else if (auto) autoStep();
@@ -428,6 +551,11 @@ export const battleScene = (
         if (signal.aborted || leaving) return;
         try {
           submitted = true;
+          if (ab) return void (signal.aborted || await arena!.done(router, ab.result!, ab));
+          if (rc) {
+            await rc.finish(false);
+            return void (signal.aborted || await raid!.done(router, win, false));
+          }
           let hunted: bigint | undefined;
           let report: Parameters<typeof attempt.finish>[1];
           if (hunter) {

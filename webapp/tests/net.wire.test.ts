@@ -87,7 +87,8 @@ test("live typed session bootstraps new and returning guests and recovers from r
   assert.equal(session.name, "SessionTest");
   assert.ok(session.userId);
   assert.ok(session.team?.level);
-  assert.equal(session.units.length, 3);
+  // The three starters, plus the five maxed Omni Ken Kaneki every test account is given (scripts/grant_kaneki.sql).
+  assert.ok(session.units.length === 3 || session.units.length === 8, `unexpected starter roster: ${session.units.length}`);
   assert.ok(session.user?.partyDeckInfo?.length);
   const selected = session.units.find(unit => unit.unit_id === starter.unitId);
   assert.ok(selected, "the selected starter is in the roster");
@@ -107,7 +108,7 @@ test("live typed session bootstraps new and returning guests and recovers from r
   assert.deepEqual(requests, ["InitializeRequest", "GetUserInfoRequest"]);
   assert.ok(session.gumiId === guest && session.userId === owner, "relogin restores the same account");
   assert.equal(session.name, "SessionTest");
-  assert.equal(session.units.length, 3);
+  assert.ok(session.units.length === 3 || session.units.length === 8, `unexpected roster: ${session.units.length}`);
   assert.ok(session.units.some(unit => unit.user_unit_id === selected.user_unit_id &&
     unit.unit_id === starter.unitId), "relogin restores the same owned starter");
 });
